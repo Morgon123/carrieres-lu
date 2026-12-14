@@ -8,13 +8,14 @@ import binascii
 from secrets import compare_digest
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
 
 from app.engine.accessoires import supplement_55
+from app.export_excel import exporter_fiche, remarques
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -154,7 +155,7 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
                      natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
                      sous_groupes=ref.sous_groupes, developpement=developpement,
                      hypotheses_accessoires=hypotheses_accessoires,
-                     est_maximum=lambda e: ref.terminal(resultat.carriere_id, e.situation)),
+                     remarque=lambda e: remarques(e, resultat, ref, NATURES)),
         status_code=422 if erreur else 200,
     )
 
@@ -169,6 +170,7 @@ def accueil(request: Request):
     return page(request)
 
 
+@app.post("/exporter")
 @app.post("/calculer", response_class=HTMLResponse)
 async def calcul(request: Request):
     form = await request.form()
@@ -187,6 +189,10 @@ async def calcul(request: Request):
     try:
         dossier = construire_dossier(v)
         resultat = calculer(dossier, ref)
+        if request.url.path == "/exporter":
+            fichier = exporter_fiche(dossier, resultat, ref, NATURES, FINS)
+            return Response(fichier, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            headers={"Content-Disposition": 'attachment; filename="Fiche_de_traitement.xlsx"'})
         return page(request, v, resultat, dossier)
     except ErreurCalcul as exc:
         return page(request, v, erreur=str(exc))
