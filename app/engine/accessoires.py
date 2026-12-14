@@ -33,6 +33,8 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
     extension_transport = date(2022, 5, 1)
     examen_requis = any(t.examen for (cid, _), t in ref.transitions.items() if cid == c)
     hypotheses = set()
+    if d.est_employe:
+        hypotheses.add("Supplément à 55 ans simulé selon les règles communes indiquées ; base conventionnelle propre aux employés à confirmer.")
     dispense = False
 
     def montant(s: Situation, jour: date) -> int:
@@ -61,7 +63,7 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
     lignes = [LigneTraitement(e) for e in r.computation]
     par_date = {}
     for e in r.carriere:
-        if e.nature != "NOMINATION_PROVISOIRE":
+        if e.nature not in ("NOMINATION_PROVISOIRE", "INITIATION_DEUXIEME_ANNEE"):
             par_date.setdefault(e.date, []).append(e)
     seuils = {age}
     if examen:
