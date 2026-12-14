@@ -44,7 +44,7 @@ Début fictif 2022-01-01; nomination définitive 2025-01-01.
 ### Blocage au dernier échelon
 Dernier échelon atteint le 2030-01-01; promotion le 2034-07-01 vers un échelon non terminal : prochaine échéance 2036-07-01. Si le nouveau classement est terminal, aucune échéance.
 
-## À préciser
-- Présentation de la computation fictive séparément des événements de carrière réels.
+## Présentation confirmée
+Un tableau unique, sans ligne de nomination provisoire, avec Date (début fictif, nomination définitive, changements de grade), Gr./Éch., Échéance (avancements en échelon fictifs et réels), Points et Remarques. Les événements simultanés restent sur des lignes distinctes. La computation fictive reste séparée dans le moteur uniquement.
 
 Statut : règles implémentées dans app/engine/calcul.py; premiers tests automatisés réussis. Validation métier indépendante à effectuer.
