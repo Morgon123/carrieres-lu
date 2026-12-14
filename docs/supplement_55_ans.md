@@ -12,7 +12,7 @@ Base communiquée par l'utilisateur : RGD du 28.07.2017, art. 26 (8); RGD du 25.
 - Fiche : les montants sont des états successifs et non des sommes cumulées. Les points restent ceux du traitement de base.
 
 ## Employés communaux
-Règle spécifique communiquée par l'utilisateur le 14 décembre 2026 (référence réglementaire précise à confirmer).
+Base réglementaire confirmée : art. 35 du RGD modifié du 28.07.2017 déterminant le régime et les indemnités des employés communaux (consolidation au 01.08.2026, p. 10-11). Voir [audit employés](bases_legales_employes.md).
 - Conditions cumulatives : âge de 55 ans (premier du mois suivant l'anniversaire), 240 mois depuis le début de carrière, classement au dernier grade accessible compte tenu des conditions d'examen. Ni l'avant-dernier ni l'antépénultième grade ne donnent droit au supplément en tant que tels.
 - Examen de carrière réussi, dispense légale, ou absence d'examen obligatoire. La date vide conserve la convention de simulation d'examen supposé réussi.
 - Sans examen réussi mais avec dispense, le grade final accessible est 9 en B1 (338 points), 6 en C1 (279), 4 en C2 (224). Avec examen réussi, ou absence d'examen obligatoire, le plafond est celui du dernier grade statutaire (A1 530, A2 470, B1 435, C1 317, C2 259).
