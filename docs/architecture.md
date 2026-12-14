@@ -3,9 +3,9 @@
 Statut : architecture proposée; périmètre initial validé le 14 décembre 2026.
 
 ## Périmètre validé
-- Fonctionnaires communaux uniquement, sous le régime statutaire actuel.
-- Pas de reconstitution de situations relevant d'anciens régimes, ni de prise en charge des fonctionnaires de l'État ou des employés communaux dans la première version.
-- Simulation jusqu'au dernier échelon du dernier grade accessible, sans limite d'âge; aucune interruption de carrière en V1. Durée normale du service provisoire au choix (24 ou 36 mois). Le supplément personnel à 55 ans est implémenté; voir supplement_55_ans.md.
+- Fonctionnaires et employés communaux, sous les régimes actuels.
+- Pas de reconstitution de situations relevant d'anciens régimes, ni de prise en charge des fonctionnaires de l'État, du groupe D1 des employés ou des droits transitoires.
+- Simulation jusqu'au dernier échelon du dernier grade accessible, sans limite d'âge; aucune interruption de carrière en V1. Durée normale du service provisoire au choix (24 ou 36 mois), initiation des employés de 24 mois. Le supplément personnel à 55 ans est implémenté; voir supplement_55_ans.md.
 - Les règles, les données et leur version juridique restent séparées afin de permettre les mises à jour ultérieures.
 - La date de référence, les textes applicables, les cas particuliers et les modalités exactes de calcul restent à valider.
 
@@ -19,13 +19,14 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 
 ## Étapes
 - [x] Initialisation documentaire
-- [x] Saisie des sept grilles de carrière et des paramètres initiaux (validation juridique indépendante non effectuée)
+- [x] Saisie des douze grilles de carrière (sept fonctionnaires, cinq employés) et des paramètres initiaux (validation juridique indépendante non effectuée)
 - [ ] Formalisation des règles légales et cas limites
 - [x] Première implémentation du moteur de calcul (13 tests automatisés réussis)
 - [x] Validation de trois cas pratiques B1 (hors accessoires); autres carrières à valider indépendamment
 - [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
 - [x] Affichage des résultats et impression PDF (A4 en couleurs, conditions sur une page séparée)
-- [x] Supplément personnel à 55 ans (périmètre V1)
+- [x] Supplément personnel à 55 ans (périmètre V1; base conventionnelle employés à confirmer)
+- [x] Extension employés communaux : [règles spécifiques](employes_communaux.md)
 - [x] Export Excel (fiche A4 et feuille Conditions)
 - [ ] Déploiement Docker
 
