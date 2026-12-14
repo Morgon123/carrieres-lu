@@ -8,9 +8,13 @@ Les données sont transcrites de A1.pdf et CARR.pdf sans vérification législat
 - Plafonnement du classement : si l'échelon supplémentaire n'existe pas dans le grade de destination, conserver le dernier échelon. Les deux cas C2bis et leurs variantes simultanées sont résolus (avancement_grade.md).
 - Ces corrections constituent les paramètres métier retenus pour le projet, sans vérification législative indépendante.
 
+- Durée normale du service provisoire : choix 24 ou 36 mois.
+- C2bis transport : date du deuxième examen facultative; si vide, grade 7 maximum (sous réserve des autres conditions), avec progression jusqu'au dernier échelon.
+- Fin de simulation au dernier échelon du dernier grade accessible, sans limite d'âge. Interruptions exclues; premier accessoire après validation du moteur.
+
 ## Autres questions
 - Dispense d'examen à 50 ans et reprise de progression après réussite ultérieure confirmées en B1; voir examen_promotion.md. Application analogue aux autres carrières soumises à l'examen déduite du principe du dernier avancement sans examen, à confirmer si particularité. Option de saisie « examen non réussi / non présenté » proposée pour distinguer l'absence de réussite de la date vide supposée remplie.
-- Dates facultatives : prise d'effet au premier du mois suivant sauf si la date est déjà un premier du mois (confirmé). Restent à préciser les autres modalités de date d'effet, notamment le cumul des formations, le rang utile et les décisions nécessaires.
+- Dates facultatives : prise d'effet au premier du mois suivant sauf si la date est déjà un premier du mois (confirmé). Restent à préciser les autres modalités de date d'effet, notamment le cumul des formations et les décisions nécessaires. Pour le rang utile transport, aucun champ distinct demandé; hypothèse proposée : condition présumée satisfaite si date du deuxième examen renseignée.
 - Avancement en échelon : progression et blocage au dernier échelon confirmés (voir avancement_echelon.md). Classement après avancement/promotion et choix de l'ordre simultané confirmés (avancement_grade.md). Plafonnement confirmé; reste à préciser la simultanéité à la nomination définitive. Si une future grille ne comporte aucun échelon strictement supérieur dès la recherche initiale, la règle applicable devra être précisée.
 - Bonification : chevauchements interdits; aucune période déclarée après la nomination provisoire; nomination provisoire obligatoirement le premier du mois (confirmé). Convention technique proposée : fin égale au début de la période suivante autorisée, sans double comptage. Voir bonification_anciennete.md.
 - Date de référence du jeu de données et bases légales précises.
