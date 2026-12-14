@@ -126,7 +126,7 @@ STRUCTURE_CARRIERE;C1;;;F_ART12_4;DIRECT;Niveau général et supérieur de la ca
 STRUCTURE_CARRIERE;C2;;;F_ART12_6;DIRECT;Niveau général et supérieur de la carrière prise en charge
 STRUCTURE_CARRIERE;C2bis_TRANSPORT;;;F_ART12_5_1;DIRECT;Niveau général et supérieur de la carrière prise en charge
 STRUCTURE_CARRIERE;C2bis_MUNICIPAL;;;F_ART12_5_2;DIRECT;Niveau général et supérieur de la carrière prise en charge
-REDUCTION_ADMISSIBILITE;;;;;SOURCE_COMPLEMENTAIRE;Conditions et modalités déléguées au RGD du 14.08.2017
+REDUCTION_ADMISSIBILITE;;;;R20170814_ART2;DIRECT;Conditions communes : réduction maximale d'un an et possibilité d'accomplir la formation pendant le service provisoire
 NOMINATION_PROVISOIRE;;;;L1985_ART3;DIRECT;Décision du conseil communal
 NOMINATION_DEFINITIVE;;;;L1985_ART5;DIRECT;Effet à échéance du service provisoire sous réserve des conditions d'admission
 CALCUL_NOMINATION_DEFINITIVE;;;;L1985_ART4_1;APPLICATION;Durée normale diminuée de la réduction admise
@@ -140,3 +140,20 @@ CONDITIONS_PRESUMEES;;;;L1985_ART6BIS;CONVENTION;Appréciation des performances 
 CONDITIONS_PRESUMEES;;;;L1985_ART7_1;CONVENTION;Qualités professionnelles et morales et absence de suspension présumées
 ANNEES_GRADE;;;;L1985_ART32_8;DIRECT;Temps partiel intégral pour progression et admission à examen - rémunération proportionnelle
 TRAITEMENT_BASE;;;;L1985_ART22;DIRECT;Habilitation réglementaire distincte pour fonctionnaires et employés
+REDUCTION_SERVICE_PROVISOIRE;;;;R20170814_ART2;DIRECT;Maximum d'un an - réduction saisie manuellement
+REDUCTION_ADMISSIBILITE;;;;R20170814_ART1;DIRECT;Champ d'application du chapitre 2 aux agents en service provisoire
+REDUCTION_CHANGEMENT_GROUPE;;;;R20170814_ART2;HORS_PERIMETRE;Un mois par quatre mois de service dans groupe initial - prorata du degré d'occupation - périodes inférieures à quatre mois exclues
+REDUCTION_ADMISSIBILITE;A1;;;R20170814_ART3;HORS_PERIMETRE;Stage judiciaire réussi, diplôme supplémentaire pertinent ou activité professionnelle correspondant à la formation universitaire
+REDUCTION_ADMISSIBILITE;A2;;;R20170814_ART3;HORS_PERIMETRE;Stage judiciaire réussi, diplôme supplémentaire pertinent ou activité professionnelle correspondant à la formation universitaire
+REDUCTION_ADMISSIBILITE;B1;;;R20170814_ART4;HORS_PERIMETRE;Expérience professionnelle pertinente - un mois par quatre mois - maximum un an
+REDUCTION_ADMISSIBILITE;C1;;;R20170814_ART5;HORS_PERIMETRE;Expérience pertinente - un mois par quatre mois - maximum un an - volontariat Armée au moins 36 mois donne un an
+REDUCTION_ADMISSIBILITE;C2;;;R20170814_ART5;HORS_PERIMETRE;Expérience pertinente - un mois par quatre mois - maximum un an - volontariat Armée au moins 36 mois donne un an
+REDUCTION_ADMISSIBILITE;C2bis_TRANSPORT;;;R20170814_ART5;HORS_PERIMETRE;Expérience pertinente - un mois par quatre mois - maximum un an - volontariat Armée au moins 36 mois donne un an
+REDUCTION_ADMISSIBILITE;C2bis_MUNICIPAL;;;R20170814_ART5;HORS_PERIMETRE;Expérience pertinente - un mois par quatre mois - maximum un an - volontariat Armée au moins 36 mois donne un an
+REDUCTION_FORMATION;;;;R20170814_ART6_7;HORS_PERIMETRE;Programme individuel INAP et examens adaptés
+REDUCTION_PROCEDURE;;;;R20170814_ART9;A_REVOIR;Procédure et justificatifs selon texte fourni - vérifier maintien de l'approbation ministérielle
+BONIFICATION_PROCEDURE;;;;R20170814_ART9;A_REVOIR;Décision et justificatifs selon texte fourni - vérifier maintien de l'approbation ministérielle
+BONIFICATION;;;;CIRC3757_1_2;APPLICATION;Depuis 01.01.2020 intégralité des périodes professionnelles et du service provisoire indépendamment du taux d'occupation - computation troisième échelon
+BONIFICATION_ANCIENNE;;;;R20170814_ART8;NON_APPLIQUE;Règle de 50 pour cent pour tâche privée au plus égale à mi-temps incompatible avec art. 5 (1) du RGD traitements actuel - abrogation formelle non vérifiée
+BONIFICATION_SERVICE_PROVISOIRE;;;;CIRC3757_1_2;APPLICATION;Service provisoire intégralement bonifié depuis 01.01.2020
+ECHELON_DEBUT;;;;CIRC3757_1_2;APPLICATION;Troisième échelon depuis 01.01.2020 dans carrières ordinaires
