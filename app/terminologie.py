@@ -15,7 +15,7 @@ def termes(employe=False):
             "avant_entree": "l’engagement",
             "avant_debut": "le début de carrière",
             "fichier": "Fiche_indemnite",
-            "reference_55": "Supplément à 55 ans simulé selon les règles communes indiquées ; base conventionnelle propre aux employés à confirmer.",
+            "reference_55": "Supplément à 55 ans des employés : dernier grade accessible compte tenu des conditions d’examen, 20 ans de service depuis le début de carrière et âge de 55 ans (règle communiquée par l’utilisateur). Référence réglementaire précise à confirmer.",
         }
     return {
         "statut": "Fonctionnaire communal",
