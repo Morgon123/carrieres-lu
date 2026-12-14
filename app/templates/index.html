@@ -91,10 +91,10 @@
       {% endfor %}
     </form>
     <div class="summary">
+      <div><small>Nomination provisoire</small><strong>{{ dossier.nomination_provisoire|date_fr }}</strong></div>
       <div><small>Nomination définitive</small><strong>{{ r.nomination_definitive|date_fr }}</strong></div>
       <div><small>Bonification d'ancienneté</small><strong>{{ r.bonification_mois // 12 }} a. {{ r.bonification_mois % 12 }} m.</strong></div>
       <div><small>Début fictif de la carrière</small><strong>{{ r.debut_fictif|date_fr }}</strong></div>
-      <div><small>Dernier classement simulé</small><strong>{{ r.carriere[-1].situation.points }} points</strong><small>Grade {{ r.carriere[-1].situation.grade }}, éch. {{ r.carriere[-1].situation.echelon }} · {{ r.carriere[-1].date|date_fr }}</small></div>
     </div>
     <section class="panel result-panel">
       <h3>Périodes computables</h3>
