@@ -23,8 +23,8 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 - mois_depuis_nomination : seuil depuis nomination définitive.
 - mois_depuis_avancement_precedent : délai minimal depuis l'avancement ou la promotion précédente.
 - type_formation et jours_formation_min : type et durée de formation (cycle de management public distinct de formation continue).
-- examen_promotion_requis : premier examen; 1 = requis, 0 = non indiqué comme condition directe de cette transition.
-- age_dispense_examen_dernier_avancement : âge de dispense pour un **dernier** avancement; ne pas en déduire un accès automatique aux grades suivants.
+- examen_promotion_requis : premier examen; 1 = requis, 0 = non indiqué comme condition directe de cette transition. B1 9 → 10 explicitement requis (confirmation utilisateur). En outre, une dispense utilisée ne vaut pas réussite pour les transitions ultérieures; appliquer la règle commune décrite dans examen_promotion.md.
+- age_dispense_examen_dernier_avancement : âge de dispense pour un **dernier** avancement sans examen; effet au premier jour du mois qui suit le mois du 50e anniversaire. L'examen reste requis pour la poursuite ultérieure de la carrière.
 - deuxieme_examen_requis, rang_utile_requis : conditions d'accès au niveau supérieur du transport.
 - Les conditions sont cumulatives sauf la dispense d'examen explicitement prévue. Une cellule vide n'est pas zéro; pour les paramètres d'avancement elle indique un seuil non renseigné dans la source.
 - Les modalités de date d'effet, d'ancienneté, de formation et de classement restent à définir avant implémentation.
