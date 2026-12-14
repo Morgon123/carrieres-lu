@@ -115,3 +115,68 @@ class SupplementTests(unittest.TestCase):
         self.assertEqual(ce_jour[-1].evenement.nature, "SUPPLEMENT_55_ANS")
         self.assertGreater(ce_jour[-1].prime, 0)
         self.assertEqual(ce_jour[-1].evenement.ordre, ce_jour[-2].evenement.ordre + 1)
+
+    def test_employes_dernier_grade_et_vingt_ans(self):
+        for groupe, final, plafond in [
+            ("A1","15",530), ("A2","13",470), ("B1","12",435),
+            ("C1","7bis",317), ("C2","5",259),
+        ]:
+            with self.subTest(groupe=groupe):
+                d = self.dossier("E_"+groupe+"_ADMIN")
+                lignes = self.projection(d)
+                primes = [x for x in lignes if x.prime]
+                self.assertTrue(primes)
+                for x in primes:
+                    self.assertGreaterEqual(x.evenement.date, date(2030,8,1))
+                    self.assertEqual(x.evenement.situation.grade, final)
+                    self.assertEqual(x.prime, plafond-x.evenement.situation.points)
+                self.assertEqual(lignes[-1].prime, 0)
+                self.assertTrue(all(x.prime == 0 for x in lignes
+                                    if x.evenement.situation.grade != final))
+
+    def test_employes_dispense(self):
+        for groupe, grade, plafond in [("B1","9",338),("C1","6",279),("C2","4",224)]:
+            with self.subTest(groupe=groupe):
+                # Début de carrière tardif : la dispense intervient après
+                # 8 ans, et le supplément ne peut commencer qu'après 20 ans.
+                d = Dossier("Exercice fictif",date(1969,2,26),date(2023,1,1),
+                            "E_"+groupe+"_ADMIN",examen_non_reussi=True)
+                lignes = self.projection(d)
+                for x in lignes:
+                    if x.prime:
+                        self.assertGreaterEqual(x.evenement.date,date(2045,1,1))
+                        self.assertEqual(x.evenement.situation.grade,grade)
+                        self.assertEqual(x.prime,plafond-x.evenement.situation.points)
+                self.assertEqual(lignes[-1].evenement.situation.grade,grade)
+                self.assertEqual(lignes[-1].prime,0)
+
+    def test_employes_seuils_independants_et_examen_tardif(self):
+        # Etats de classement isolés pour vérifier l'accessoire sans dépendre
+        # des échéances du moteur de base.
+        for naissance, attendu in [(date(1960,2,26),date(2030,8,1)),
+                                    (date(1977,2,26),date(2032,3,1))]:
+            d = self.dossier("E_C1_ADMIN", naissance=naissance)
+            ev = (Evenement(date(2029,8,1),1,"PROMOTION",Situation("7bis",8,270)),)
+            r = Resultat("E_C1",d.sous_groupe_id,date(2010,8,1),date(2008,8,1),
+                         24,(),(),ev,"PLAFOND_CARRIERE",())
+            lignes,_ = supplement_55(d,r,self.ref)
+            self.assertEqual(lignes[0].prime,0)
+            self.assertEqual(lignes[-1].evenement.date,attendu)
+            self.assertEqual(lignes[-1].prime,47)
+
+        d = self.dossier("E_B1_ADMIN",examen=date(2032,2,15))
+        ev = (
+            Evenement(date(2020,8,1),1,"AVANCEMENT_GRADE",Situation("9",6,278),"Dispense examen à 50 ans"),
+            Evenement(date(2031,8,1),1,"AVANCEMENT_ECHELON",Situation("9",7,290)),
+            Evenement(date(2032,3,1),1,"AVANCEMENT_GRADE",Situation("10",7,314)),
+            Evenement(date(2035,8,1),1,"PROMOTION",Situation("12",8,410)),
+            Evenement(date(2037,8,1),1,"AVANCEMENT_ECHELON",Situation("12",9,425)),
+            Evenement(date(2039,8,1),1,"AVANCEMENT_ECHELON",Situation("12",10,435)),
+        )
+        r = Resultat("E_B1",d.sous_groupe_id,date(2010,8,1),date(2008,8,1),
+                     24,(),(),ev,"PLAFOND_CARRIERE",())
+        lignes,_ = supplement_55(d,r,self.ref)
+        self.assertEqual([(x.evenement.date,x.prime) for x in lignes if x.prime],
+                         [(date(2030,8,1),60),(date(2031,8,1),48),
+                          (date(2035,8,1),25),(date(2037,8,1),10)])
+        self.assertEqual(lignes[-1].prime,0)
