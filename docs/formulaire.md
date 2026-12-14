@@ -7,7 +7,7 @@
 - Date d'accomplissement des 12 jours de formation continue (cycle de management public pour A1) : facultative.
 - Date d'accomplissement des 30 jours de formation continue : facultative.
 - Nomination définitive : calculée à partir de la nomination provisoire, de la durée normale du service provisoire et de sa réduction.
-- Groupe de traitement et variante C2bis : sélection indispensable pour choisir la grille.
+- Groupe de traitement et sous-groupe de traitement : sélectionner le groupe puis un sous-groupe parmi les options correspondantes de data/sous_groupes.csv. Le sous-groupe est conservé dans les données individuelles et affiché dans le résultat et l'export Excel. Pour A1, A2, B1, C1 et C2, il n'a aucun effet sur le calcul; pour C2bis, il détermine la carrière. La sélection du sous-groupe est proposée comme obligatoire pour éviter une identification statutaire incomplète.
 
 ## Interprétation des dates facultatives
 Une date renseignée doit être utilisée dans le calcul de la condition correspondante. Si elle est vide, la condition est supposée remplie à la première date où elle est nécessaire. Cette hypothèse doit être signalée dans le résultat et l'export, et ne constitue pas un fait administratif constaté. Le traitement d'un examen non réussi, d'une dispense à 50 ans et des dates effectives reste à préciser.
