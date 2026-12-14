@@ -93,15 +93,26 @@
       {% for p in r.periodes %}<tr{% if p.automatique %} class="automatic"{% endif %}><td>{{ p.periode.employeur }}</td><td>{{ p.periode.debut|date_fr }}</td><td>{{ p.debut_retenu|date_fr }}</td><td>{{ p.periode.fin|date_fr }}</td><td>{{ p.fin_retenue|date_fr }}</td><td class="numeric">{{ p.mois // 12 }}</td><td class="numeric">{{ p.mois % 12 }}</td></tr>{% endfor %}
       </tbody><tfoot><tr><th colspan="5">Total</th><th class="numeric">{{ r.bonification_mois // 12 }}</th><th class="numeric">{{ r.bonification_mois % 12 }}</th></tr></tfoot></table></div>
     </section>
-    {% macro evenements(items, ident) %}
-    <div class="table-wrap"><table id="{{ ident }}"><thead><tr><th>Date</th><th>Événement</th><th>Grade</th><th>Échelon</th><th>Points</th><th>Remarques</th></tr></thead><tbody>
-      {% for e in items %}<tr data-ordre="{{ e.ordre }}"{% if e.nature in ['NOMINATION_DEFINITIVE','AVANCEMENT_GRADE','PROMOTION'] %} class="milestone"{% endif %}>
-        <td>{{ e.date|date_fr }}</td><td>{{ natures[e.nature] }}</td><td class="numeric">{{ e.situation.grade }}</td><td class="numeric">{{ e.situation.echelon }}</td><td class="numeric">{{ e.situation.points }}</td><td>{{ e.detail }}</td>
-      </tr>{% endfor %}
-    </tbody></table></div>
-    {% endmacro %}
-    <section class="panel result-panel"><h3>Computation fictive du traitement initial</h3><p class="muted">Calcul de référence, non assimilable au traitement réellement perçu.</p>{{ evenements(r.computation, 'table-computation') }}</section>
-    <section class="panel result-panel"><h3>Développement de la carrière</h3>{{ evenements(r.carriere, 'table-carriere') }}<p class="end-reason">{{ fins[r.motif_fin] }}</p></section>
+    <section class="panel result-panel">
+      <h3>Développement de la carrière</h3>
+      <p class="muted">Les lignes précédant la nomination définitive correspondent à la computation fictive du traitement initial.</p>
+      <div class="table-wrap"><table id="table-carriere" class="career-table">
+        <thead><tr><th>Date</th><th>Gr./Éch.</th><th>Échéance</th><th>Points</th><th>Remarques</th></tr></thead>
+        <tbody>
+        {% for e in developpement %}
+          {% set echelon = e.nature in ['ECHELON_FICTIF', 'AVANCEMENT_ECHELON'] %}
+          <tr data-ordre="{{ e.ordre }}"{% if not echelon %} class="milestone"{% endif %}>
+            <td class="date-cell">{% if not echelon %}{{ e.date|date_fr }}{% endif %}</td>
+            <td class="grade-cell">{{ e.situation.grade }}/{{ e.situation.echelon }}</td>
+            <td class="date-cell">{% if echelon %}{{ e.date|date_fr }}{% endif %}</td>
+            <td class="numeric">{{ e.situation.points }}</td>
+            <td>{% if not echelon %}{{ natures[e.nature] }}{% endif %}{% if e.detail %}{% if not echelon %} — {% endif %}{{ e.detail }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <p class="end-reason">{{ fins[r.motif_fin] }}</p>
+    </section>
     <section class="panel result-panel"><h3>Conditions et hypothèses</h3>
       <p>Date de naissance : {{ dossier.naissance|date_fr }} · Service provisoire : {{ dossier.duree_service }} mois, réduction : {{ dossier.reduction }} mois.</p>
       {% if dates_conditions %}<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Date saisie</th><th>Date d'effet</th></tr></thead><tbody>{% for libelle, saisie, effet in dates_conditions %}<tr><td>{{ libelle }}</td><td>{{ saisie|date_fr }}</td><td>{{ effet|date_fr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
