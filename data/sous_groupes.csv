@@ -1,0 +1,16 @@
+sous_groupe_id;groupe;libelle;carriere_id
+A1_ADMIN;A1;Administratif;A1
+A1_SCI_TECH;A1;Scientifique et technique;A1
+A1_EDU_PSYCHO;A1;Éducatif et psycho-social;A1
+A2_ADMIN;A2;Administratif;A2
+A2_SCI_TECH;A2;Scientifique et technique;A2
+A2_EDU_PSYCHO;A2;Éducatif et psycho-social;A2
+B1_ADMIN;B1;Administratif;B1
+B1_TECH;B1;Technique;B1
+B1_EDU_PSYCHO;B1;Éducatif et psycho-social;B1
+C1_ADMIN;C1;Administratif;C1
+C1_TECH;C1;Technique;C1
+C2_ADMIN;C2;Administratif;C2
+C2_TECH;C2;Technique;C2
+C2bis_TRANSPORT;C2bis;À attributions particulières – Agent de transport;C2bis_TRANSPORT
+C2bis_MUNICIPAL;C2bis;À attributions particulières – Agent municipal;C2bis_MUNICIPAL
