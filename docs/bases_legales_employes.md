@@ -4,7 +4,7 @@
 
 RGD modifié du 28 juillet 2017 déterminant le régime et les indemnités des employés communaux, **consolidation au 01.08.2026**, 29 pages, communiqué par l'utilisateur le 14.12.2026. [Legilux](https://legilux.public.lu/eli/etat/leg/rgd/2017/07/28/a680/consolide/20260801). Voir également [audit des fonctionnaires](bases_legales_fonctionnaires.md) et [spécification employés](employes_communaux.md).
 
-Contrôle documentaire sur cette consolidation; actualité au-delà de cette date non vérifiée. Le catalogue `data/regles_references.csv` utilise E_* pour les règles communes aux cinq carrières employées, et les identifiants E_A1 à E_C2 pour les règles spécifiques. Les anciennes lignes génériques du contrôle des fonctionnaires restent propres à ce régime. Aucun changement de comportement du moteur dans cet audit. Les champs de validité restent vides (date de consolidation distincte de l'entrée en vigueur de chaque disposition).
+Contrôle documentaire sur cette consolidation; actualité au-delà de cette date non vérifiée. Le catalogue `data/regles_references.csv` utilise E_* pour les règles communes aux cinq carrières employées, et les identifiants E_A1 à E_C2 pour les règles spécifiques. Les anciennes lignes génériques du contrôle des fonctionnaires restent propres à ce régime. Audit initial suivi de la correction du délai minimal (art. 22 (2)); le moteur commun applique désormais les paramètres CSV corrigés. Les champs de validité restent vides (date de consolidation distincte de l'entrée en vigueur de chaque disposition).
 
 ## Règles générales
 
@@ -19,7 +19,7 @@ Contrôle documentaire sur cette consolidation; actualité au-delà de cette dat
 | Début de carrière, bonification | Art. 21 (1), art. 5 du RGD traitements | 7 | Dès fin de période art. 20 (1), bonification d'office intégrale; début de carrière remplace nomination définitive |
 | Échelon de computation | Art. 21 (2) | 7 | Troisième échelon |
 | Date fictive, périodes, contrôles | Art. 21 (1) et renvoi art. 5 | 7 | Méthode de calcul et conventions communes aux fonctionnaires |
-| Délai minimal entre avancements | Art. 22 (2) | 7 | **Écart à corriger : un an entre deux changements de grade, absent du CSV employés actuel** |
+| Délai minimal entre avancements | Art. 22 (2) | 7 | Un an entre deux changements de grade, désormais appliqué aux 12 transitions concernées |
 | Années de grade | Art. 22 (3), art. 42 | 7, 12-13 | Bons et loyaux services depuis début de carrière; congés et interruptions non modélisés |
 | Classement | Art. 23 al. 1-2 | 7 | Même rédaction de principe que l'art. 8 (2) du RGD traitements; algorithme précis = interprétation métier |
 | Conservation de l'ancienneté d'échelon | Art. 23 al. 3 | 7 | Sauf ancien dernier échelon, le cas échéant allongé |
@@ -38,7 +38,7 @@ Contrôle documentaire sur cette consolidation; actualité au-delà de cette dat
 | E_C1 | 46 (2) | 4, 5, 6 | 7bis | 4, 7, 19 | Examen à partir de 6, 30 jours pour 7bis |
 | E_C2 | 47 | 2, 3, 4 | 5 | 3, 6, 19 | Examen à partir de 4, 30 jours pour 5 |
 
-17 transitions : seuils, grades, formation et principe de l'examen correspondent. Art. 22 (2) impose en plus un délai minimal d'un an entre deux avancements. Il faut renseigner 12 mois depuis l'avancement précédent pour les 12 transitions autres que le premier changement de grade de chacune des cinq carrières. Pour B1/C1/C2, l'examen est requis à partir du second avancement et pour les suivants, sauf dispense du second; le blocage après dispense est actuellement assuré par le moteur, même si les flags CSV des transitions ultérieures ne portent pas tous cette exigence. Les rendre explicites serait utile pour la traçabilité. Les équivalences et dispenses de formation sont traitées comme conditions acquises, sans validation administrative.
+17 transitions : seuils, grades, formation et principe de l'examen correspondent. Art. 22 (2) impose en plus un délai minimal d'un an entre deux avancements. Les 12 transitions autres que le premier changement de grade de chacune des cinq carrières comportent désormais 12 mois depuis l'avancement précédent. Pour B1/C1/C2, l'examen est requis à partir du second avancement et pour les suivants, sauf dispense du second; le blocage après dispense est actuellement assuré par le moteur, même si les flags CSV des transitions ultérieures ne portent pas tous cette exigence. Les rendre explicites serait utile pour la traçabilité. Les équivalences et dispenses de formation sont traitées comme conditions acquises, sans validation administrative.
 
 Les 239 valeurs de points de 22 grilles d'employés ont été comparées à l'annexe I (p. 23) et aux allongements : **aucun écart**. B1 grade 12 échelon 10 = 435 (art. 45); C1 grade 6 échelon 13 = 279 et grade 7bis échelon 13 = 317 (annexe I); C2 grade 5 échelon 12 = 259 (art. 47). Les plafonds normaux sont 530, 470, 435, 317 et 259.
 
@@ -60,4 +60,4 @@ Art. 35 (p. 10-11) : dernier grade accessible compte tenu des conditions d'exame
 
 ## Suite
 
-Correction à effectuer séparément : minimum légal de 12 mois depuis l'avancement précédent (art. 22 (2)), y compris lorsque l'examen tardif débloque des seuils déjà atteints; ajouter des tests de retard B1/C1/C2 et de formation tardive B1, puis vérifier les fiches de référence et les deux statuts. Ne pas imposer arbitrairement un délai de trois ans aux promotions des employés. Afficher la référence art. 35 dans les fiches employées lors de la mise à jour des références à l'écran. Aucune modification du moteur ou de la présentation dans le présent audit.
+Correction du délai minimal implémentée dans les données : 12 mois depuis le dernier avancement en grade (art. 22 (2)), y compris en cas d'examen tardif ou de formation tardive. Tests des cinq carrières, du retard B1/C1/C2, de la réussite après dispense et de la formation tardive B1. Les autres paramètres et le calendrier des échelons restent inchangés. Aucun délai supplémentaire de trois ans n'est imposé aux employés. Afficher la référence art. 35 dans les fiches employées lors de la mise à jour des références à l'écran.
