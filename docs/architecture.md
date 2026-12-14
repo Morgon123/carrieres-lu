@@ -25,7 +25,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Validation de trois cas pratiques B1 (hors accessoires); autres carrières à valider indépendamment
 - [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
 - [x] Affichage des résultats et impression PDF (A4 en couleurs, conditions sur une page séparée)
-- [x] Supplément personnel à 55 ans (périmètre V1; base conventionnelle employés à confirmer)
+- [x] Supplément personnel à 55 ans (périmètre V1; règles propres à chaque statut, référence réglementaire employés à confirmer)
 - [x] Extension employés communaux : [règles spécifiques](employes_communaux.md)
 - [x] Export Excel (fiche A4 et feuille Conditions)
 - [ ] Déploiement Docker
