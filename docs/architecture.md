@@ -1,6 +1,12 @@
 # Architecture et feuille de route
 
-Statut : proposition initiale à valider.
+Statut : architecture proposée; périmètre initial validé le 14 décembre 2026.
+
+## Périmètre validé
+- Fonctionnaires communaux uniquement, sous le régime statutaire actuel.
+- Pas de reconstitution de situations relevant d'anciens régimes, ni de prise en charge des fonctionnaires de l'État ou des employés communaux dans la première version.
+- Les règles, les données et leur version juridique restent séparées afin de permettre les mises à jour ultérieures.
+- La date de référence, les textes applicables, les cas particuliers et les modalités exactes de calcul restent à valider.
 
 ## Modules
 1. data/ : référentiels statutaires versionnés.
