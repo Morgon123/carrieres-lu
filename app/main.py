@@ -14,6 +14,8 @@ from fastapi.templating import Jinja2Templates
 
 from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
 
+from app.engine.accessoires import supplement_55
+
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
@@ -28,6 +30,7 @@ NATURES = {
     "AVANCEMENT_ECHELON": "Avancement en échelon",
     "AVANCEMENT_GRADE": "Avancement en traitement",
     "PROMOTION": "Promotion",
+    "SUPPLEMENT_55_ANS": "",
 }
 FINS = {
     "PLAFOND_CARRIERE": "Dernier échelon du dernier grade atteint.",
@@ -144,13 +147,13 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
         ):
             if d:
                 dates_conditions.append((libelle, d, reporter(d)))
-    developpement = (*resultat.computation, *(e for e in resultat.carriere
-                      if e.nature != "NOMINATION_PROVISOIRE")) if resultat else ()
+    developpement, hypotheses_accessoires = supplement_55(dossier, resultat, ref) if resultat else ((), ())
     return templates.TemplateResponse(
         request=request, name="index.html",
         context=dict(v=v, groupes=GROUPES, r=resultat, dossier=dossier, erreur=erreur,
                      natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
                      sous_groupes=ref.sous_groupes, developpement=developpement,
+                     hypotheses_accessoires=hypotheses_accessoires,
                      est_maximum=lambda e: ref.terminal(resultat.carriere_id, e.situation)),
         status_code=422 if erreur else 200,
     )
