@@ -7,7 +7,7 @@ Règles métier communiquées par l'utilisateur le 14 décembre 2026; pas de vé
 2. Premier avancement en échelon 12 mois après le début fictif.
 3. Avancements suivants tous les 24 mois, dans l'ordre des échelons de la grille applicable, jusqu'au dernier échelon du grade ou à la nomination définitive.
 4. Le traitement initial à la nomination définitive résulte de cette computation fictive. Ne pas confondre les points de cette computation avec le traitement réellement perçu pendant le service provisoire (échelon 4 du grade de computation).
-5. La nomination définitive ne réinitialise pas le délai en cours. Si l'échéance suivante est postérieure à la nomination, elle reste inchangée. Une échéance exactement à la nomination définitive est incluse dans le traitement initial; la prochaine échéance est alors à 24 mois, sauf classement terminal.
+5. La nomination définitive ne réinitialise pas le délai en cours. Si l'échéance suivante est postérieure à la nomination, elle reste inchangée. Une échéance exactement à la nomination définitive donne lieu à un avancement en échelon à cette date, mais doit apparaître distinctement dans le développement de la carrière : inscrire d'abord la nomination définitive avec le classement issu des échéances strictement antérieures, puis l'avancement en échelon à la même date. Le classement final de cette journée inclut l'avancement; la prochaine échéance est alors à 24 mois, sauf classement terminal. Ne pas compter cet avancement dans la computation fictive ET dans la carrière réelle.
 
 ## Règle commune après la nomination
 - Tant que l'agent n'est pas au dernier échelon de son grade, conserver la prochaine échéance de progression en échelon, même lorsqu'un avancement en grade ou une promotion intervient entre deux échéances.
@@ -30,6 +30,13 @@ Début fictif 2020-01-01; nomination définitive 2024-07-01.
 - 2023-01-01 : échelon 5, 360 points (fictif).
 - 2024-07-01 : nomination définitive, grade 12, échelon 5, 360 points; prochaine échéance 2025-01-01.
 - 2025-01-01 : échelon 6, 380 points.
+
+### Simultanéité avec la nomination définitive (A1)
+Début fictif 2022-01-01; nomination définitive 2025-01-01.
+- Computation fictive : 2022-01-01, grade 12, échelon 3 (320); 2023-01-01, échelon 4 (340).
+- Développement de la carrière : 2025-01-01, nomination définitive au grade 12, échelon 4 (340); deuxième ligne le même jour, avancement en échelon au grade 12, échelon 5 (360).
+- Prochaine échéance 2027-01-01, échelon 6 (380).
+- Les deux événements de 2025 sont conservés distinctement dans le résultat et l'export, dans cet ordre.
 
 ### Continuité lors d'un changement de grade
 Échéance suivante 2030-01-01; promotion 2029-07-01 vers un échelon non terminal alors que l'agent n'était pas au dernier échelon : échéance inchangée au 2030-01-01.
