@@ -49,4 +49,4 @@ Pour les trois premières lignes (la troisième est le service provisoire), tota
 ### Résultat et export
 Afficher employeur, dates originales, dates retenues, durée en années/mois, total de bonification et date de début fictif. Cette présentation est proposée pour l'interface et l'export Excel. Pas de données personnelles dans GitHub.
 
-Statut : spécification métier confirmée par l'utilisateur, pas de vérification législative indépendante; implémentation à venir.
+Statut : spécification métier confirmée par l'utilisateur, pas de vérification législative indépendante; moteur et tests automatisés implémentés; premier passage CI réussi.
