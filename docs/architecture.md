@@ -22,12 +22,14 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Saisie des sept grilles de carrière et des paramètres initiaux (validation juridique indépendante non effectuée)
 - [ ] Formalisation des règles légales et cas limites
 - [x] Première implémentation du moteur de calcul (13 tests automatisés réussis)
-- [ ] Validation métier par cas pratiques indépendants
-- [ ] Formulaire web dynamique
-- [ ] Affichage et export Excel
+- [x] Validation de trois cas pratiques B1 (hors accessoires); autres carrières à valider indépendamment
+- [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
+- [x] Affichage des résultats et impression
+- [ ] Export Excel
 - [ ] Déploiement Docker
 
 ## Saisie
+Prototype web disponible via app.main:app. Validation serveur indépendante des contrôles client; aucun stockage des dossiers. Les tests HTTP passent; la validation visuelle dans un navigateur et les tests interactifs restent à réaliser. Voir README pour le lancement local. Ne pas exposer le prototype sans authentification ni TLS.
 Voir [formulaire individuel](formulaire.md) pour les champs confirmés et les hypothèses de projection.
 
 ## Résultats
