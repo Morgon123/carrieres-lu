@@ -15,7 +15,7 @@ BONIFICATION_CONTROLES;;;;F_ART5_1;CONVENTION;Absence de chevauchement et interv
 DEBUT_FICTIF;;;;F_ART5_1;CONVENTION;Soustraction du total de mois à la nomination définitive
 DEBUT_FICTIF;;;;F_ART7;APPLICATION;Échéancier de computation
 NOMINATION_PREMIER_DU_MOIS;;;;F_ART6_1;CONVENTION;Saisie limitée au premier du mois - texte prévoit traitement dû dès entrée en fonctions
-REPORT_DATE_CONDITION;;;;F_ART6_2;A_REVOIR;Premier jour ouvrable et distinction entre date de condition et événement d'avancement
+REPORT_DATE_CONDITION;;;;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 ECHELON_PREMIER;;;;F_ART7;DIRECT;Un an de service ou service computable
 ECHELON_PERIODIQUE;;;;F_ART7;DIRECT;Deux années de bons et loyaux services
 ECHELON_PLAFOND;;;;F_ART8_2;APPLICATION;Dernier échelon effectif et arrêt des échéances
@@ -64,7 +64,7 @@ AVANCEMENT_GENERAL;B1;7;8;F_ART12_3;DIRECT;Seuils de grade et conditions express
 AVANCEMENT_GENERAL;B1;8;9;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;B1;8;9;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 DISPENSE_EXAMEN_50;B1;8;9;F_ART12_3;DIRECT;Dispense pour le second avancement uniquement
-DATE_DISPENSE_EXAMEN_50;B1;8;9;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+DATE_DISPENSE_EXAMEN_50;B1;8;9;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_PROMOTION;B1;8;9;F_ART12_3;DIRECT;Réussite exigée sauf exception du second avancement
 AVANCEMENT_GENERAL;B1;9;10;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;B1;9;10;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -78,7 +78,7 @@ AVANCEMENT_GENERAL;C1;4;5;F_ART12_4;DIRECT;Seuils de grade et conditions express
 AVANCEMENT_GENERAL;C1;5;6;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C1;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 DISPENSE_EXAMEN_50;C1;5;6;F_ART12_4;DIRECT;Dispense pour le second avancement uniquement
-DATE_DISPENSE_EXAMEN_50;C1;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+DATE_DISPENSE_EXAMEN_50;C1;5;6;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_PROMOTION;C1;5;6;F_ART12_4;DIRECT;Réussite exigée sauf exception du second avancement
 PROMOTION_SUPERIEUR;C1;6;7bis;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C1;6;7bis;F_ART12_4;DIRECT;12 jours ou équivalence ou dispense
@@ -88,7 +88,7 @@ AVANCEMENT_GENERAL;C2;2;3;F_ART12_6;DIRECT;Seuils de grade et conditions express
 AVANCEMENT_GENERAL;C2;3;4;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2;3;4;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 DISPENSE_EXAMEN_50;C2;3;4;F_ART12_6;DIRECT;Dispense pour le second avancement uniquement
-DATE_DISPENSE_EXAMEN_50;C2;3;4;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+DATE_DISPENSE_EXAMEN_50;C2;3;4;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_PROMOTION;C2;3;4;F_ART12_6;DIRECT;Réussite exigée sauf exception du second avancement
 PROMOTION_SUPERIEUR;C2;4;5;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C2;4;5;F_ART12_6;DIRECT;12 jours ou équivalence ou dispense
@@ -98,7 +98,7 @@ AVANCEMENT_GENERAL;C2bis_TRANSPORT;3;5;F_ART12_5_1;DIRECT;Seuils de grade et con
 AVANCEMENT_GENERAL;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 DISPENSE_EXAMEN_50;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Dispense pour le second avancement uniquement
-DATE_DISPENSE_EXAMEN_50;C2bis_TRANSPORT;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+DATE_DISPENSE_EXAMEN_50;C2bis_TRANSPORT;5;6;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_PROMOTION;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Réussite exigée sauf exception du second avancement
 AVANCEMENT_GENERAL;C2bis_TRANSPORT;6;7;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;6;7;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -113,7 +113,7 @@ AVANCEMENT_GENERAL;C2bis_MUNICIPAL;3;5;F_ART12_5_2;DIRECT;Seuils de grade et con
 AVANCEMENT_GENERAL;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2bis_MUNICIPAL;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 DISPENSE_EXAMEN_50;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Dispense pour le second avancement uniquement
-DATE_DISPENSE_EXAMEN_50;C2bis_MUNICIPAL;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+DATE_DISPENSE_EXAMEN_50;C2bis_MUNICIPAL;5;6;F_ART6_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_PROMOTION;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Réussite exigée sauf exception du second avancement
 PROMOTION_SUPERIEUR;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;12 jours ou équivalence ou dispense
@@ -177,7 +177,7 @@ ECHELON_DEBUT;E_*;;;EC_ART21_2;DIRECT;Computation au troisième échelon
 DEBUT_FICTIF;E_*;;;F_ART5_1;CONVENTION;Soustraction du total de mois au début de carrière
 BONIFICATION_CONTROLES;E_*;;;F_ART5_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
 NOMINATION_PREMIER_DU_MOIS;E_*;;;EC_ART14;CONVENTION;Restriction de saisie - indemnité due dès entrée en service avec exception premier jour ouvrable
-REPORT_DATE_CONDITION;E_*;;;EC_ART26;A_REVOIR;Texte vise naissance et entrée en service - premier jour ouvrable - effet examen et formation à préciser
+REPORT_DATE_CONDITION;E_*;;;EC_ART26;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 ECHELON_PREMIER;E_*;;;F_ART7;INTERPRETATION;Un an après point de départ fictif par assimilation - renvoi précis à confirmer
 ECHELON_PERIODIQUE;E_*;;;F_ART7;INTERPRETATION;Deux ans dans échelon par assimilation - renvoi précis à confirmer
 CLASSEMENT_GRADE;E_*;;;EC_ART23;INTERPRETATION;Algorithme de classement en deux étapes comme fonctionnaires
@@ -221,7 +221,7 @@ AVANCEMENT_GENERAL;E_B1;7;8;EC_ART45;DIRECT;Seuil réglementaire de 48 mois depu
 AVANCEMENT_GENERAL;E_B1;8;9;EC_ART45;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_B1;8;9;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART45;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
-DATE_DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+DATE_DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART26;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_CARRIERE;E_B1;8;9;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 AVANCEMENT_GENERAL;E_B1;9;10;EC_ART45;DIRECT;Seuil réglementaire de 132 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_B1;9;10;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
@@ -238,7 +238,7 @@ AVANCEMENT_GENERAL;E_C1;4;5;EC_ART46;DIRECT;Seuil réglementaire de 48 mois depu
 AVANCEMENT_GENERAL;E_C1;5;6;EC_ART46;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C1;5;6;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART46;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
-DATE_DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+DATE_DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART26;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_CARRIERE;E_C1;5;6;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_C1;6;7bis;EC_ART46;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C1;6;7bis;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
@@ -248,7 +248,7 @@ AVANCEMENT_GENERAL;E_C2;2;3;EC_ART47;DIRECT;Seuil réglementaire de 36 mois depu
 AVANCEMENT_GENERAL;E_C2;3;4;EC_ART47;DIRECT;Seuil réglementaire de 72 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C2;3;4;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART47;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
-DATE_DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+DATE_DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART26;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
 EXAMEN_CARRIERE;E_C2;3;4;EC_ART47;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_C2;4;5;EC_ART47;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C2;4;5;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
