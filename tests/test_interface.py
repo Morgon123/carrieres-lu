@@ -97,7 +97,9 @@ class InterfaceTests(unittest.TestCase):
                 self.assertTrue(all(bool(x[0]) != bool(x[2]) for x in rows))
                 self.assertFalse(any("Nomination provisoire" in x[4] for x in rows))
                 self.assertFalse(any("01/01/2022" in (x[0], x[2]) for x in rows))
-                self.assertTrue(any(x[0] == date_grade9 and x[1].startswith("9/") for x in rows))
+                self.assertTrue(any(x[0] == date_grade9 and x[1].startswith("9/")
+                                    and x[4].startswith("Avancement en traitement") for x in rows))
+                self.assertFalse(any("Avancement en grade" in x[4] for x in rows))
                 self.assertEqual(rows[-1][:4], ["", "13/10", fin, "470"])
                 self.assertEqual(len(self.lignes(r, "table-bonification")), 3)
 
