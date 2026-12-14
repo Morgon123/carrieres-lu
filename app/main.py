@@ -1,0 +1,159 @@
+"""Interface web de Carrières LU. Aucune persistance des dossiers."""
+from datetime import date
+from pathlib import Path
+import re
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
+
+ROOT = Path(__file__).resolve().parent
+app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+templates = Jinja2Templates(directory=ROOT / "templates")
+ref = Referentiel()
+
+NATURES = {
+    "DEBUT_FICTIF": "Début fictif de la carrière",
+    "ECHELON_FICTIF": "Avancement en échelon (fictif)",
+    "NOMINATION_PROVISOIRE": "Nomination provisoire",
+    "NOMINATION_DEFINITIVE": "Nomination définitive",
+    "AVANCEMENT_ECHELON": "Avancement en échelon",
+    "AVANCEMENT_GRADE": "Avancement en grade",
+    "PROMOTION": "Promotion",
+}
+FINS = {
+    "PLAFOND_CARRIERE": "Dernier échelon du dernier grade atteint.",
+    "EXAMEN_PROMOTION_NON_REUSSI": "Progression bloquée : examen de promotion non réussi.",
+    "DEUXIEME_EXAMEN_NON_REUSSI": "Progression bloquée : deuxième examen de promotion non renseigné.",
+}
+GROUPES = {}
+for ident, row in ref.sous_groupes.items():
+    GROUPES.setdefault(row["groupe"], []).append({"id": ident, "libelle": row["libelle"]})
+
+
+def date_fr(d):
+    return d.strftime("%d/%m/%Y") if d else "—"
+
+
+templates.env.filters["date_fr"] = date_fr
+
+
+@app.middleware("http")
+async def confidentialite(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
+
+
+def valeur_initiale():
+    return dict(nom="", naissance="", nomination_provisoire="", groupe="",
+                sous_groupe_id="", duree_service="24", reduction="0", examen="",
+                examen_non_reussi=False, formation_12="", formation_30="", examen_2="",
+                periodes=[])
+
+
+def lire_date(v, libelle, obligatoire=False):
+    if not v and not obligatoire:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        raise ErreurCalcul(f"{libelle} : date obligatoire ou invalide.")
+    try:
+        return date.fromisoformat(v)
+    except ValueError:
+        raise ErreurCalcul(f"{libelle} : date invalide.") from None
+
+
+def lire_entier(v, libelle, defaut=None):
+    if not v and defaut is not None:
+        return defaut
+    if not re.fullmatch(r"[0-9]{1,3}", v):
+        raise ErreurCalcul(f"{libelle} : nombre entier attendu.")
+    return int(v)
+
+
+def construire_dossier(v):
+    groupe = v["groupe"]
+    sous_groupe = v["sous_groupe_id"]
+    if groupe not in GROUPES or sous_groupe not in ref.sous_groupes:
+        raise ErreurCalcul("Sélectionnez un groupe et un sous-groupe de traitement.")
+    if ref.sous_groupes[sous_groupe]["groupe"] != groupe:
+        raise ErreurCalcul("Le sous-groupe ne correspond pas au groupe de traitement.")
+    periodes = []
+    for i, p in enumerate(v["periodes"], 1):
+        periodes.append(Periode(
+            p["employeur"].strip(),
+            lire_date(p["debut"], f"Période {i} — début", True),
+            lire_date(p["fin"], f"Période {i} — fin", True),
+        ))
+    return Dossier(
+        nom=v["nom"].strip(), naissance=lire_date(v["naissance"], "Date de naissance", True),
+        nomination_provisoire=lire_date(v["nomination_provisoire"], "Nomination provisoire", True),
+        sous_groupe_id=sous_groupe,
+        duree_service=lire_entier(v["duree_service"], "Durée du service provisoire"),
+        reduction=lire_entier(v["reduction"], "Réduction", 0),
+        periodes=tuple(periodes),
+        examen=lire_date(v["examen"], "Examen de promotion"),
+        examen_non_reussi=v["examen_non_reussi"],
+        formation_12=lire_date(v["formation_12"], "Formation 12 jours"),
+        formation_30=lire_date(v["formation_30"], "Formation 30 jours"),
+        examen_2=lire_date(v["examen_2"], "Deuxième examen"),
+    )
+
+
+def page(request, v=None, resultat=None, dossier=None, erreur=None):
+    v = v if v is not None else valeur_initiale()
+    dates_conditions = []
+    if dossier:
+        for libelle, d in (
+            ("Examen de promotion", dossier.examen),
+            ("Cycle de management public" if resultat.carriere_id == "A1" else "Formation 12 jours",
+             dossier.formation_12),
+            ("Formation 30 jours", dossier.formation_30),
+            ("Deuxième examen", dossier.examen_2),
+        ):
+            if d:
+                dates_conditions.append((libelle, d, reporter(d)))
+    return templates.TemplateResponse(
+        request=request, name="index.html",
+        context=dict(v=v, groupes=GROUPES, r=resultat, dossier=dossier, erreur=erreur,
+                     natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
+                     sous_groupes=ref.sous_groupes),
+        status_code=422 if erreur else 200,
+    )
+
+
+@app.get("/", response_class=HTMLResponse)
+def accueil(request: Request):
+    return page(request)
+
+
+@app.post("/calculer", response_class=HTMLResponse)
+async def calcul(request: Request):
+    form = await request.form()
+    v = valeur_initiale()
+    for cle in v:
+        if cle not in ("periodes", "examen_non_reussi"):
+            v[cle] = str(form.get(cle, ""))
+    v["examen_non_reussi"] = form.get("examen_non_reussi") == "1"
+    employeurs = form.getlist("employeur")
+    debuts = form.getlist("debut")
+    fins = form.getlist("fin")
+    if len(employeurs) != len(debuts) or len(debuts) != len(fins):
+        return page(request, v, erreur="Les champs des périodes sont incomplets.")
+    v["periodes"] = [dict(employeur=str(e), debut=str(a), fin=str(b))
+                    for e, a, b in zip(employeurs, debuts, fins)]
+    try:
+        dossier = construire_dossier(v)
+        resultat = calculer(dossier, ref)
+        return page(request, v, resultat, dossier)
+    except ErreurCalcul as exc:
+        return page(request, v, erreur=str(exc))
+    except (OverflowError, ValueError):
+        return page(request, v, erreur="Les dates saisies dépassent les limites du calcul.")
