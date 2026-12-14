@@ -3,7 +3,7 @@
 ## Périmètre et principes (14 décembre 2026)
 Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes sont équivalents sauf C2bis, qui distingue agent de transport et agent municipal. Sept structures principales sont donc définies. Tous les sous-groupes recensés dans les extraits fournis sont néanmoins sélectionnables dans le formulaire, via un référentiel séparé reliant chaque sous-groupe à sa carrière de calcul. Les paramètres initiaux des deux carrières C2bis ont été confirmés par l'utilisateur : grade 3, échelon 4 pour le service provisoire et échelon 3 comme base du traitement initial. La substitution du grade 4 pour certains agents de transport est exclue car elle n'existe plus en pratique selon l'utilisateur.
 
-Chaque carrière est identifiée par carriere_id, distinct du groupe. Les grades et échelons sont définis intégralement par carrière, sans héritage ni exceptions appliquées à la grille pendant le calcul. Les grades sont des chaînes de caractères (7bis, 8bis notamment); l'ordre explicite détermine la progression.
+Les employés communaux disposent de cinq carrières distinctes (E_A1, E_A2, E_B1, E_C1, E_C2), avec sous-groupes préfixés E_. Voir [employés communaux](employes_communaux.md). Chaque carrière est identifiée par carriere_id, distinct du groupe. Les grades et échelons sont définis intégralement par carrière, sans héritage ni exceptions appliquées à la grille pendant le calcul. Les grades sont des chaînes de caractères (7bis, 8bis notamment); l'ordre explicite détermine la progression.
 
 ## Fichiers
 CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
@@ -11,7 +11,7 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 | Fichier | Clé et objet |
 |---|---|
 | carrieres.csv | carriere_id; groupe, libellé, grade de computation, échelons de référence, statut des paramètres initiaux |
-| sous_groupes.csv | sous_groupe_id; groupe, libellé et carriere_id correspondant (15 options) |
+| sous_groupes.csv | sous_groupe_id; groupe, libellé et carriere_id correspondant (30 options) |
 | grades.csv | carriere_id + grade; niveau et ordre |
 | echelons.csv | carriere_id + grade + echelon; ordre et points indiciaires |
 | avancements.csv | carriere_id + grade_origine + grade_destination; conditions |
@@ -20,7 +20,7 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 
 ### Paramètres d'avancement
 - regle_id : AVANCEMENT_GENERAL ou PROMOTION_SUPERIEUR (fonctions communes à implémenter).
-- mois_depuis_nomination : seuil depuis nomination définitive.
+- mois_depuis_nomination : seuil depuis nomination définitive ou début de carrière.
 - mois_depuis_avancement_precedent : délai minimal depuis l'avancement ou la promotion précédente.
 - type_formation et jours_formation_min : type et durée de formation (cycle de management public distinct de formation continue).
 - examen_promotion_requis : premier examen; 1 = requis, 0 = non indiqué comme condition directe de cette transition. B1 9 → 10 explicitement requis (confirmation utilisateur). En outre, une dispense utilisée ne vaut pas réussite pour les transitions ultérieures; appliquer la règle commune décrite dans examen_promotion.md.
@@ -38,4 +38,6 @@ Unicité des clés et ordres, intégrité des références (dont la correspondan
 Le jeu de données doit être associé à une version et date de référence juridique (mécanisme à définir). Pas de dates de validité par ligne pour le moment.
 
 ## Statut
-7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Les paramètres initiaux sont renseignés pour les sept carrières. Moteur de calcul initial implémenté et testé; aucune validation indépendante de la législation. Les PDF fournis ne sont pas publiés dans le dépôt.
+Pour les employés : 5 carrières, 22 grades, 239 échelons, 17 transitions d'après CARREC.pdf. Totaux : 12 carrières, 61 grades, 681 échelons, 49 transitions.
+
+Pour les fonctionnaires : 7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Les paramètres initiaux sont renseignés pour les sept carrières. Moteur de calcul initial implémenté et testé; aucune validation indépendante de la législation. Les PDF fournis ne sont pas publiés dans le dépôt.
