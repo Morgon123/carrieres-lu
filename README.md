@@ -5,8 +5,8 @@ Application web d’établissement et de simulation des carrières des fonctionn
 ## Objectif
 Produire une chronologie explicable des grades, échelons et points indiciaires à partir de données individuelles et de règles statutaires, avec export Excel.
 
-## Périmètre initial proposé
-Fonctionnaires communaux; régime actuel en priorité. Les régimes historiques et étatiques seront ajoutés progressivement. Aucun calcul légal n'est encore implémenté ni validé.
+## Périmètre de la première version (validé le 14 décembre 2026)
+La première version est exclusivement consacrée aux fonctionnaires communaux relevant du régime statutaire actuellement applicable. Les fonctionnaires de l'État, les employés communaux, les anciens régimes et la reconstitution de carrières nécessitant des dispositions transitoires entre régimes sont hors périmètre initial. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Aucun calcul légal n'est encore implémenté ni validé.
 
 ## Architecture proposée
 - Python, FastAPI, Jinja2/HTMX, Pydantic, openpyxl, pytest.
