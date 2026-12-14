@@ -86,20 +86,20 @@ class InterfaceTests(unittest.TestCase):
                 self.assertIn("01/09/2015", r.text)
                 rows = self.lignes(r, "table-carriere")
                 self.assertEqual(rows[:6], [
-                    ["01/09/2015", "7/3", "", "194", "Début fictif de la carrière"],
-                    ["", "7/4", "01/09/2016", "203", ""],
-                    ["", "7/5", "01/09/2018", "212", ""],
-                    ["", "7/6", "01/09/2020", "221", ""],
-                    ["", "7/7", "01/09/2022", "230", ""],
-                    ["01/01/2024", "7/7", "", "230", "Nomination définitive"],
+                    ["01/09/2015", "7/3", "", "194", "", "Début fictif de la carrière"],
+                    ["", "7/4", "01/09/2016", "203", "", ""],
+                    ["", "7/5", "01/09/2018", "212", "", ""],
+                    ["", "7/6", "01/09/2020", "221", "", ""],
+                    ["", "7/7", "01/09/2022", "230", "", ""],
+                    ["01/01/2024", "7/7", "", "230", "", "Nomination définitive"],
                 ])
                 self.assertNotIn('id="table-computation"', r.text)
                 self.assertTrue(all(bool(x[0]) != bool(x[2]) for x in rows))
-                self.assertFalse(any("Nomination provisoire" in x[4] for x in rows))
+                self.assertFalse(any("Nomination provisoire" in x[5] for x in rows))
                 self.assertFalse(any("01/01/2022" in (x[0], x[2]) for x in rows))
                 self.assertTrue(any(x[0] == date_grade9 and x[1].startswith("9/")
-                                    and x[4].startswith("Avancement en traitement") for x in rows))
-                self.assertFalse(any("Avancement en grade" in x[4] for x in rows))
+                                    and x[5].startswith("Avancement en traitement") for x in rows))
+                self.assertFalse(any("Avancement en grade" in x[5] for x in rows))
                 self.assertEqual(rows[-1][:4], ["", "13/10", fin, "470"])
                 self.assertEqual(len(self.lignes(r, "table-bonification")), 3)
 
@@ -117,13 +117,28 @@ class InterfaceTests(unittest.TestCase):
                 rows = self.lignes(r, "table-carriere")
                 for row in rows:
                     grade, echelon = row[1].split("/")
-                    self.assertEqual("Max." in row[4],
+                    self.assertEqual("Max." in row[5],
                                      int(echelon) == len(ref.grilles[c, grade]), row)
-                self.assertIn("Max.", rows[-1][4])
+                self.assertIn("Max.", rows[-1][5])
         r = self.soumettre(examen="2039-11-19")
         rows = self.lignes(r, "table-carriere")
-        self.assertIn(["", "8/12", "01/09/2034", "311", "Max."], rows)
-        self.assertIn(["01/12/2046", "12/9", "", "425", "Promotion — Max."], rows)
+        self.assertIn(["", "8/12", "01/09/2034", "311", "", "Max."], rows)
+        self.assertIn(["01/12/2046", "12/9", "", "425", "45", "Promotion — Max."], rows)
+
+    def test_primes_b1(self):
+        for examen, attendu in [
+            ("", ["01/08/2045", "13/9", "", "455", "15", "55 ans"]),
+            ("2031-03-12", ["01/08/2045", "13/9", "", "455", "15", "55 ans"]),
+            ("2039-11-19", ["01/08/2045", "11/10", "", "380", "45", "55 ans"]),
+        ]:
+            with self.subTest(examen=examen):
+                r = self.soumettre(examen=examen)
+                rows = self.lignes(r, "table-carriere")
+                self.assertIn(attendu, rows)
+                self.assertEqual(rows[-1][4], "")
+        rows = self.lignes(self.soumettre(examen="2039-11-19"), "table-carriere")
+        self.assertIn(["", "11/11", "01/12/2045", "395", "30", "Max."], rows)
+        self.assertIn(["01/12/2046", "12/9", "", "425", "45", "Promotion — Max."], rows)
 
     def test_validation(self):
         for kw in [
@@ -163,8 +178,8 @@ class InterfaceTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", r.text)
         rows = [x for x in self.lignes(r, "table-carriere") if "01/01/2025" in (x[0], x[2])]
         self.assertEqual(rows, [
-            ["01/01/2025", "12/4", "", "340", "Nomination définitive"],
-            ["", "12/5", "01/01/2025", "360", ""],
+            ["01/01/2025", "12/4", "", "340", "", "Nomination définitive"],
+            ["", "12/5", "01/01/2025", "360", "", ""],
         ])
         self.assertIn('data-ordre="2"', r.text)
         self.assertNotIn("alert(1)", self.client.get("/").text)
