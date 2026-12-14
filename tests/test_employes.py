@@ -178,15 +178,25 @@ class EmployesTests(unittest.TestCase):
                           duree_service="24",reduction="0")
                 html=client.post("/calculer",data=data)
                 self.assertEqual(html.status_code,200)
-                self.assertIn(AVERTISSEMENT,html.text.split('id="resultats"',1)[1])
+                self.assertEqual(html.text.count(AVERTISSEMENT),1)
+                avant,resultat=html.text.split('id="resultats"',1)
+                self.assertIn(AVERTISSEMENT,avant)
+                self.assertNotIn(AVERTISSEMENT,resultat)
+                titre="Fiche de traitement" if statut=="FONCTIONNAIRE" else "Fiche d’indemnité"
+                self.assertIn(f'<h2 id="titre-resultats">{titre}</h2>',resultat)
                 pdf=client.post("/imprimer",data=data)
                 self.assertEqual(pdf.status_code,200)
                 pages=PdfReader(BytesIO(pdf.content)).pages
                 self.assertEqual(len(pages),2)
                 for page in pages:
                     self.assertIn(AVERTISSEMENT," ".join(page.extract_text().split()))
+                    self.assertTrue(any(op==b"rg" and len(args)==3 and
+                        all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(139,37,37)))
+                        for args,op in page.get_contents().operations))
                 xlsx=client.post("/exporter",data=data)
                 self.assertEqual(xlsx.status_code,200)
                 for sheet in load_workbook(BytesIO(xlsx.content)):
-                    self.assertTrue(any(c.value=="Avertissement : "+AVERTISSEMENT
-                                        for row in sheet for c in row))
+                    cell=next(c for row in sheet for c in row
+                              if c.value=="Avertissement : "+AVERTISSEMENT)
+                    self.assertEqual(cell.font.color.rgb,"FF8B2525")
+                    self.assertEqual(cell.fill.fgColor.rgb,"FFFDF0EE")
