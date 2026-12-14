@@ -10,7 +10,7 @@ from openpyxl.utils import get_column_letter
 
 from app.engine.calcul import ajouter_mois, reporter
 from app.engine.accessoires import supplement_55
-from app.terminologie import termes, libelles_evenements
+from app.terminologie import termes, libelles_evenements, AVERTISSEMENT
 
 DATE_FMT = "dd/mm/yyyy"
 BLEU = "DCE6F1"
@@ -147,6 +147,9 @@ def exporter_fiche(d, r, ref, natures, fins):
     row += 1
     ecrire(ws,row,2,23,"Projection V1 — seuls les points du supplément à 55 ans figurent dans Primes. Voir Conditions.",align="left",size=10)
     ws.row_dimensions[row].height = 28
+    row += 1
+    ecrire(ws,row,2,23,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=BLEU)
+    ws.row_dimensions[row].height = 48
     mise_en_page(ws,23,row)
     ws.print_title_rows = f"{header}:{header}"
 
@@ -181,6 +184,9 @@ def exporter_fiche(d, r, ref, natures, fins):
         row += 1
         ecrire(detail,row,2,5,note,align="left")
         detail.row_dimensions[row].height = 32
+    row += 1
+    ecrire(detail,row,2,5,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=BLEU)
+    detail.row_dimensions[row].height = 56
     mise_en_page(detail,5,row)
     stream = BytesIO()
     wb.save(stream)
