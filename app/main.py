@@ -17,7 +17,7 @@ from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calcu
 from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
 from app.export_pdf import exporter_pdf
-from app.terminologie import termes, libelles_fin
+from app.terminologie import termes, libelles_fin, AVERTISSEMENT
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -54,6 +54,7 @@ def date_fr(d):
 
 
 templates.env.filters["date_fr"] = date_fr
+templates.env.globals["avertissement"] = AVERTISSEMENT
 
 
 @app.middleware("http")
