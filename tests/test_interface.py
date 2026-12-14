@@ -2,7 +2,7 @@ from html.parser import HTMLParser
 import unittest
 
 from fastapi.testclient import TestClient
-from app.main import app
+from app.main import app, ref
 
 
 class Tableau(HTMLParser):
@@ -100,6 +100,28 @@ class InterfaceTests(unittest.TestCase):
                 self.assertTrue(any(x[0] == date_grade9 and x[1].startswith("9/") for x in rows))
                 self.assertEqual(rows[-1][:4], ["", "13/10", fin, "470"])
                 self.assertEqual(len(self.lignes(r, "table-bonification")), 3)
+
+    def test_maximum_par_grade(self):
+        for groupe, sous_groupe in [
+            ("A1", "A1_ADMIN"), ("A2", "A2_ADMIN"), ("B1", "B1_ADMIN"),
+            ("C1", "C1_ADMIN"), ("C2", "C2_ADMIN"),
+            ("C2bis", "C2bis_TRANSPORT"), ("C2bis", "C2bis_MUNICIPAL"),
+        ]:
+            with self.subTest(sous_groupe=sous_groupe):
+                c = ref.sous_groupes[sous_groupe]["carriere_id"]
+                r = self.soumettre(groupe=groupe, sous_groupe_id=sous_groupe,
+                                  examen_2="2040-04-15" if c == "C2bis_TRANSPORT" else "")
+                self.assertEqual(r.status_code, 200)
+                rows = self.lignes(r, "table-carriere")
+                for row in rows:
+                    grade, echelon = row[1].split("/")
+                    self.assertEqual("Max." in row[4],
+                                     int(echelon) == len(ref.grilles[c, grade]), row)
+                self.assertIn("Max.", rows[-1][4])
+        r = self.soumettre(examen="2039-11-19")
+        rows = self.lignes(r, "table-carriere")
+        self.assertIn(["", "8/12", "01/09/2034", "311", "Max."], rows)
+        self.assertIn(["01/12/2046", "12/9", "", "425", "Promotion — Max."], rows)
 
     def test_validation(self):
         for kw in [
