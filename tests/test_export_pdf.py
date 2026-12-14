@@ -35,6 +35,7 @@ class ExportPdfTests(unittest.TestCase):
                 for label in ("Fiche de traitement","Exercice B1","Périodes computables",
                               "Développement de la carrière","13/10","470","55 ans","Max."):
                     self.assertIn(label,fiche)
+                self.assertIn("B1 — Administratif",fiche)
                 self.assertIn("Nomination provisoire",fiche)
                 self.assertIn("01/01/2022",fiche)
                 self.assertLess(fiche.index("Nomination provisoire"),fiche.index("Nomination définitive"))
