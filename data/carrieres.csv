@@ -1,7 +1,7 @@
-groupe;echelon_depart
-A1;
-A2;
-B1;
-C1;
-C2;
-C2bis;
+groupe;grade_computation;echelon_service_provisoire;echelon_base_traitement_initial
+A1;12;4;3
+A2;;;
+B1;;;
+C1;;;
+C2;;;
+C2bis;;;
