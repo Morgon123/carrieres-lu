@@ -106,7 +106,7 @@
             <td class="grade-cell">{{ e.situation.grade }}/{{ e.situation.echelon }}</td>
             <td class="date-cell">{% if echelon %}{{ e.date|date_fr }}{% endif %}</td>
             <td class="numeric">{{ e.situation.points }}</td>
-            <td>{% if not echelon %}{{ natures[e.nature] }}{% endif %}{% if e.detail %}{% if not echelon %} — {% endif %}{{ e.detail }}{% endif %}</td>
+            <td>{% if not echelon %}{{ natures[e.nature] }}{% endif %}{% if e.detail %}{% if not echelon %} — {% endif %}{{ e.detail }}{% endif %}{% if est_maximum(e) %}{% if not echelon or e.detail %} — {% endif %}Max.{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
