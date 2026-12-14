@@ -64,6 +64,5 @@ $("periodes").addEventListener("click", e => {
   if (e.target.matches(".remove")) e.target.closest("tr").remove();
 });
 datesService();
-if ($("imprimer")) $("imprimer").addEventListener("click", () => window.print());
 if ($("resultats")) $("resultats").scrollIntoView({block:"start"});
 if ($("erreur")) $("erreur").scrollIntoView({block:"center"});
