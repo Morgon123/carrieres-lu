@@ -1,7 +1,7 @@
 # Règles de calcul
 
 ## Principes
-Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes sont sélectionnables pour l'identification et l'affichage, sans effet sur le calcul. Le moteur utilise carriere_id, obtenu par la correspondance dans sous_groupes.csv. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune à définir. Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
+Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes sont sélectionnables pour l'identification et l'affichage, sans effet sur le calcul. Le moteur utilise carriere_id, obtenu par la correspondance dans sous_groupes.csv. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune confirmée par l'utilisateur (voir avancement_echelon.md). Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
 
 ## Conditions transcrites
 - Au niveau général : seuils de 3, 6, et le cas échéant 9 ans après la nomination définitive; délai minimal d'un an entre deux avancements en grade.
@@ -20,6 +20,9 @@ Voir [formulaire.md](formulaire.md). La nomination définitive est calculée à 
 ## Bonification d'ancienneté (confirmée le 14 décembre 2026)
 Voir [bonification_anciennete.md](bonification_anciennete.md). Reporter chaque date de début et fin au premier du mois suivant si elle n'est pas déjà le premier. Calculer la différence en mois entiers, nulle pour des dates identiques. Ajouter automatiquement la période du service provisoire. Sommer les mois et les déduire de la nomination définitive pour obtenir la date de début fictif de la carrière. Interdire les chevauchements entre périodes déclarées et les périodes dépassant la nomination provisoire; contrôler les dates originales avant report. La nomination définitive et le début fictif sont toujours le premier du mois. Voir la convention technique de frontière dans la spécification dédiée.
 
+## Avancement en échelon et computation fictive (confirmé le 14 décembre 2026)
+Voir [avancement_echelon.md](avancement_echelon.md). Début fictif au grade et échelon de base du traitement initial, premier avancement après 12 mois, puis tous les 24 mois. Conserver l'échéance en cours à la nomination définitive, à l'avancement en grade ou à la promotion, sauf blocage au dernier échelon. En cas de blocage, attendre un changement de grade conduisant à un échelon non terminal; nouvelle échéance 24 mois après ce changement. Le classement en grade de destination et l'ordre des événements simultanés restent à définir.
+
 ## Accessoires de traitement (inventaire, hors grille)
 Majoration pour poste à responsabilités particulières : A1 37, A2 34, B1 32, C1 27, C2 22, transport 27, municipal 22 points, sous conditions.
 Autres accessoires mentionnés : A1 doctorat 20 points; B1 brevet de maîtrise/BTS 10 points les cinq premières années de service puis 15, et professions de santé 15; transport astreinte 22 et conduite 7; municipal astreinte 12, risque 22, police judiciaire 10; C2 supplément de 7 points plafonné au seuil de 150 points pour un traitement de base inférieur à 150. Conditions et caractère pensionnable/non pensionnable à reprendre avant implémentation; le périmètre des accessoires reste à valider.
@@ -28,6 +31,6 @@ Autres accessoires mentionnés : A1 doctorat 20 points; B1 brevet de maîtrise/B
 Identifiant, champ d'application, base légale et validité, données nécessaires, conditions cumulatives ou alternatives, méthode et date d'effet, priorité des événements simultanés, exceptions, cas pratiques attendus et statut de validation.
 
 ## À définir
-Traitement initial, modalités restantes de service provisoire, avancement en échelon, classement après changement de grade, dates d'effet, interruptions, formations et promotions, autres cas particuliers. Ne jamais présenter une promotion conditionnelle comme un droit acquis. Signaler toute donnée ou règle manquante.
+Modalités restantes du traitement initial et du service provisoire, ordre des événements simultanés, classement après changement de grade, dates d'effet, interruptions, formations et promotions, autres cas particuliers. Ne jamais présenter une promotion conditionnelle comme un droit acquis. Signaler toute donnée ou règle manquante.
 
 Sources : A1.pdf et CARR.pdf fournis par l'utilisateur; aucune vérification législative indépendante. Voir [points à clarifier](points_a_clarifier.md).
