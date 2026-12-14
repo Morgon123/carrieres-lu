@@ -1,0 +1,24 @@
+# Formulaire individuel
+
+## Champs confirmés le 14 décembre 2026
+- Nom (nom et prénom dans la maquette), date de naissance, date de nomination provisoire : obligatoires.
+- Réduction du service provisoire : facultative, nombre entier de mois, 0 par défaut.
+- Date de réussite de l'examen de promotion, si applicable : facultative.
+- Date d'accomplissement des 12 jours de formation continue (cycle de management public pour A1) : facultative.
+- Date d'accomplissement des 30 jours de formation continue : facultative.
+- Nomination définitive : calculée à partir de la nomination provisoire, de la durée normale du service provisoire et de sa réduction.
+- Groupe de traitement et variante C2bis : sélection indispensable pour choisir la grille.
+
+## Interprétation des dates facultatives
+Une date renseignée doit être utilisée dans le calcul de la condition correspondante. Si elle est vide, la condition est supposée remplie à la première date où elle est nécessaire. Cette hypothèse doit être signalée dans le résultat et l'export, et ne constitue pas un fait administratif constaté. Le traitement d'un examen non réussi, d'une dispense à 50 ans et des dates effectives reste à préciser.
+
+## Propositions techniques à confirmer
+- Taux de tâche durant le service provisoire : 100 % par défaut, 75 % ou 50 % en option (durée normale 24 ou 36 mois selon les sources fournies).
+- Réduction : entier de 0 à 12 mois, sans recalcul automatique du droit à réduction.
+- Date de nomination définitive : ajout de la durée nette en mois calendaires; convention de fin de mois et éventuelles autres règles de date à valider.
+- C2bis transport : prévoir la date du deuxième examen et du classement en rang utile; modalités de saisie à confirmer.
+
+## Bonification d'ancienneté
+Prochaine étape : définir les périodes à saisir, dates de début et fin, catégories, taux de tâche ou autres paramètres si requis, règles de décompte et de conversion en ancienneté reconnue. Aucune règle de calcul n'est encore validée. Ne pas imposer de convention de décompte des jours, taux ou arrondi avant clarification.
+
+Aucun dossier nominatif ne doit être enregistré dans GitHub.
