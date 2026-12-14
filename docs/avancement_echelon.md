@@ -14,7 +14,7 @@ Règles métier communiquées par l'utilisateur le 14 décembre 2026; pas de vé
 - À chaque échéance, avancer d'une position dans le grade applicable à cette date, puis fixer l'échéance suivante à 24 mois, sauf si le dernier échelon est atteint.
 - Au dernier échelon, suspendre le calendrier : aucun avancement en échelon et aucun cumul du temps d'attente en vue du prochain échelon.
 - Si un avancement ou une promotion classe l'agent à un échelon non terminal après une période au dernier échelon, repartir de la date de cet avancement ou promotion, avec une nouvelle échéance à 24 mois.
-- Si le nouveau classement est également au dernier échelon, rester en attente.
+- Si le nouveau classement est également au dernier échelon, rester en attente. Aucun avancement ne peut dépasser le dernier échelon de la grille; si un avancement ordinaire simultané à un changement de grade ne peut plus augmenter l'échelon, conserver le dernier échelon.
 - Si un changement de grade conduit directement au dernier échelon, suspendre le calendrier à cette date.
 
 Le classement dans le grade de destination relève de la règle distincte décrite dans [avancement_grade.md](avancement_grade.md). Le dernier échelon est déterminé d'après l'ordre de la grille de la carrière et du grade, allongements compris.
@@ -38,7 +38,6 @@ Début fictif 2020-01-01; nomination définitive 2024-07-01.
 Dernier échelon atteint le 2030-01-01; promotion le 2034-07-01 vers un échelon non terminal : prochaine échéance 2036-07-01. Si le nouveau classement est terminal, aucune échéance.
 
 ## À préciser
-- Classement et simultanéité : règles principales confirmées dans avancement_grade.md; cas limites au dernier échelon de destination à préciser.
 - Confirmer l'application de l'avancement en échelon à la date même de nomination définitive si l'échéance coïncide.
 - Présentation de la computation fictive séparément des événements de carrière réels.
 
