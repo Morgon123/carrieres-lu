@@ -12,17 +12,20 @@ Utiliser les grilles effectives de la carrière (allongements compris). Les éch
 
 ### Agent classé au dernier échelon du grade d'origine
 1. Chercher le premier échelon du grade de destination dont les points sont strictement supérieurs aux points actuels.
-2. Prendre l'échelon suivant dans le grade de destination.
-3. Retenir ce dernier échelon.
+2. Prendre l'échelon suivant dans le grade de destination s'il existe; sinon rester au dernier échelon.
+3. Retenir l'échelon ainsi obtenu.
 
 Les étapes intermédiaires ne sont pas des avancements en échelon ordinaires et ne consomment pas leur échéance. Appliquer le calendrier défini dans avancement_echelon.md au classement final de chaque événement réel.
+
+## Plafonnement (confirmé le 14 décembre 2026)
+Un classement ne peut jamais dépasser le dernier échelon de la grille effective du grade de destination. Si l'échelon suivant n'existe pas, conserver le dernier échelon. Aucun échelon ni point indiciaire supplémentaire fictif. Le calendrier des avancements ordinaires est suspendu tant que le classement est terminal.
 
 ## Simultanéité
 Si un avancement en échelon ordinaire et un changement de grade sont dus à la même date, simuler les deux ordres sur des copies indépendantes de la même situation initiale :
 - A : changement de grade, puis avancement en échelon ordinaire.
 - B : avancement en échelon ordinaire, puis changement de grade (retester si l'agent est au dernier échelon après l'avancement ordinaire).
 
-Comparer l'ordre des échelons finaux dans le même grade de destination. Retenir le plus élevé; à égalité, retenir A. Conserver la chronologie et les états intermédiaires de la branche choisie; ne pas mélanger les deux branches. L'échéance ordinaire consommée ne doit pas être consommée deux fois. Si le classement final n'est pas terminal, la prochaine échéance après un avancement ordinaire effectué à cette date est à 24 mois; sinon aucune échéance.
+Si l'ordre A conduit déjà au dernier échelon après le changement de grade, l'avancement ordinaire ne peut pas augmenter ce classement : conserver le dernier échelon et comparer avec B. Comparer l'ordre des échelons finaux dans le même grade de destination. Retenir le plus élevé; à égalité, retenir A. Conserver la chronologie et les états intermédiaires de la branche choisie; ne pas mélanger les deux branches. L'échéance ordinaire consommée ne doit pas être consommée deux fois. Si le classement final n'est pas terminal, la prochaine échéance après un avancement ordinaire effectué à cette date est à 24 mois; sinon aucune échéance.
 
 ## Cas pratiques issus des grilles CSV
 - A1, grade 12 échelon 5 (360) → grade 13 : échelon 6 origine (380), puis échelon 5 destination (395).
@@ -32,11 +35,10 @@ Comparer l'ordre des échelons finaux dans le même grade de destination. Reteni
 - A1, grade 12 échelon 3 (320), simultanéité vers grade 13 : A = échelon 3 (360) puis 4 (380); B = échelon 4 origine (340), intermédiaire échelon 5 origine (360), puis échelon 4 destination (380). Égalité : retenir A.
 Ces exemples testent la fonction de classement, sans supposer que toutes ces situations sont atteignables avec les règles de dates.
 
-## Cas limites détectés dans les grilles (à confirmer)
-L'application stricte des règles ne donne pas toujours un échelon existant.
-- C2bis_TRANSPORT : dernier échelon du grade 7bis = 320; premier échelon supérieur du grade 8 = échelon 14 (332), qui est déjà le dernier. Il n'existe pas d'échelon supplémentaire.
-- C2bis_MUNICIPAL : dernier échelon du grade 6 = 270; premier échelon supérieur du grade 7 = échelon 12 (272), qui est déjà le dernier.
-- En simultanéité depuis l'avant-dernier échelon des deux grades d'origine ci-dessus, l'ordre A arrive au dernier échelon avant l'avancement ordinaire; l'ordre B arrive au dernier échelon d'origine puis ne trouve pas d'échelon supplémentaire en destination. Préciser le plafonnement et le traitement de l'échéance.
-- Si aucun échelon strictement supérieur n'existe, ne pas inventer de règle; signaler l'impossibilité et demander validation métier. Les grilles actuelles ont été parcourues; aucun autre cas de classement ordinaire sans résultat n'a été détecté selon la règle stricte.
+## Cas limites résolus par plafonnement
+- C2bis_TRANSPORT : dernier échelon du grade 7bis (320) → grade 8, échelon 14 (332), dernier échelon; aucun ajout supplémentaire.
+- C2bis_MUNICIPAL : dernier échelon du grade 6 (270) → grade 7, échelon 12 (272), dernier échelon; aucun ajout supplémentaire.
+- En simultanéité depuis l'avant-dernier échelon des deux grades d'origine ci-dessus, les deux ordres aboutissent au dernier échelon de destination. Retenir A (grade puis échelon, sans augmentation au-delà du plafond). Aucune prochaine échéance ordinaire tant que l'agent est au dernier échelon.
+- Si aucun échelon strictement supérieur n'existe dès la recherche initiale (cas distinct du plafonnement de l'échelon supplémentaire), signaler l'impossibilité; règle à définir si ce cas se présente dans une future grille. Aucun cas de ce type n'a été détecté dans les grilles actuelles.
 
-Statut : règle principale confirmée; traitement des plafonds à préciser. Pas de moteur ni tests automatisés implémentés.
+Statut : règles de classement, simultanéité et plafonnement confirmées pour les grilles actuelles. Pas de moteur ni tests automatisés implémentés.
