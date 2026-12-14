@@ -4,7 +4,7 @@ Règle B1 confirmée par l'utilisateur le 14 décembre 2026; application analogu
 
 ## Dates et conditions
 - Date d'effet de la réussite : date de réussite si premier du mois, sinon premier du mois suivant.
-- Date d'effet de la dispense : premier du mois qui suit le mois du 50e anniversaire. Interprétation littérale de « premier du mois après le 50e anniversaire » : même si l'anniversaire est un premier du mois, la dispense intervient le mois suivant.
+- Date d'effet de la dispense : conserver la date du 50e anniversaire si elle est le premier du mois, sinon reporter au premier du mois suivant (application administrative confirmée le 14.12.2026). Pour les employés, respecter en outre les huit ans depuis le début de carrière. Le supplément à 55 ans conserve sa règle distincte du mois suivant l'anniversaire.
 - L'avancement concerné requiert les conditions ordinaires d'ancienneté et de délai depuis l'avancement précédent, ainsi que l'une des deux conditions alternatives : réussite de l'examen ou dispense. Retenir la première date admissible entre examen et dispense, sans avancer avant les autres conditions cumulatives.
 - La dispense ne vaut pas réussite de l'examen. Après cet avancement, aucun changement de grade tant que l'examen n'est pas réussi. Les avancements ordinaires en échelon continuent jusqu'au dernier échelon du grade.
 - Une réussite ultérieure lève ce blocage sans modifier rétroactivement la date de l'avancement obtenu par dispense. Les délais ordinaires se calculent à partir de la date réelle de l'avancement précédent.
