@@ -5,7 +5,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 ## Périmètre validé
 - Fonctionnaires communaux uniquement, sous le régime statutaire actuel.
 - Pas de reconstitution de situations relevant d'anciens régimes, ni de prise en charge des fonctionnaires de l'État ou des employés communaux dans la première version.
-- Simulation jusqu'au dernier échelon du dernier grade accessible, sans limite d'âge; aucune interruption de carrière en V1. Durée normale du service provisoire au choix (24 ou 36 mois). Le premier accessoire de traitement sera ajouté après validation du moteur de base.
+- Simulation jusqu'au dernier échelon du dernier grade accessible, sans limite d'âge; aucune interruption de carrière en V1. Durée normale du service provisoire au choix (24 ou 36 mois). Le supplément personnel à 55 ans est implémenté; voir supplement_55_ans.md.
 - Les règles, les données et leur version juridique restent séparées afin de permettre les mises à jour ultérieures.
 - La date de référence, les textes applicables, les cas particuliers et les modalités exactes de calcul restent à valider.
 
@@ -25,6 +25,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Validation de trois cas pratiques B1 (hors accessoires); autres carrières à valider indépendamment
 - [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
 - [x] Affichage des résultats et impression
+- [x] Supplément personnel à 55 ans (périmètre V1)
 - [ ] Export Excel
 - [ ] Déploiement Docker
 
@@ -33,7 +34,7 @@ Prototype web disponible via app.main:app. Validation serveur indépendante des 
 Voir [formulaire individuel](formulaire.md) pour les champs confirmés et les hypothèses de projection.
 
 ## Résultats
-Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). Les événements simultanés sont conservés sur des lignes distinctes, à date identique, avec un ordre stable et le classement après chaque événement : nomination définitive puis échelon, ou ordre le plus favorable pour changement de grade et échelon. La fiche présente la computation fictive et le développement de la carrière dans un seul tableau (Date, Gr./Éch., Échéance, Points, Remarques), sans ligne de nomination provisoire. Date est réservée au début fictif, à la nomination définitive, aux avancements en grade et promotions; Échéance est réservée aux avancements en échelon, fictifs ou non. La colonne Remarques contient « Max. » pour tout classement au dernier échelon du grade effectif, allongements compris, sans supprimer les remarques existantes. Les deux séries restent distinctes dans le moteur. L'export doit reprendre cette présentation et permettre de retracer les paramètres et versions des règles.
+Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). Les événements simultanés sont conservés sur des lignes distinctes, à date identique, avec un ordre stable et le classement après chaque événement : nomination définitive puis échelon, ou ordre le plus favorable pour changement de grade et échelon. La fiche présente la computation fictive et le développement de la carrière dans un seul tableau (Date, Gr./Éch., Échéance, Points, Primes, Remarques), sans ligne de nomination provisoire. Date est réservée au début fictif, à la nomination définitive, aux avancements en grade et promotions, ainsi qu'aux événements propres au supplément à 55 ans; Échéance est réservée aux avancements en échelon, fictifs ou non. La colonne Remarques contient « Max. » pour tout classement au dernier échelon du grade effectif, allongements compris, sans supprimer les remarques existantes. Les deux séries restent distinctes dans le moteur. L'export doit reprendre cette présentation et permettre de retracer les paramètres et versions des règles.
 
 ## Confidentialité
 Pas de données nominatives dans GitHub, les tests, les journaux ou la télémétrie. Pas de persistance des dossiers par défaut.
