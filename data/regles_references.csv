@@ -40,7 +40,7 @@ SUPPLEMENT_55_ANS;;;;F_ART26_8;DIRECT;55 ans - différence avec plafond pertinen
 SUPPLEMENT_55_ANS;C2bis_TRANSPORT;7;;F_ART26_8;DIRECT;Cible 320 - 12 ans depuis nomination définitive et 12 jours formation
 SUPPLEMENT_55_ANS;C2bis_TRANSPORT;7bis;;F_ART26_8;DIRECT;Cible grade 8 allongé = 332
 SUPPLEMENT_EXAMEN;;;;F_ART26_8;DIRECT;Examen réussi sauf dispense ou absence d'examen
-SUPPLEMENT_DISPENSE_50;;;;F_ART26_8;INTERPRETATION;Équivalence de la dispense âge 50 à confirmer
+SUPPLEMENT_DISPENSE_50;;;;F_ART26_8;INTERPRETATION;Application administrative confirmée le 14.12.2026 : dispense du second avancement à 50 ans ne vaut pas dispense de l'examen pour le supplément à 55 ans
 SUPPLEMENT_REPORT_55;;;;F_ART26_8;DIRECT;Premier du mois suivant 55e anniversaire
 SUPPLEMENT_RECALCUL;;;;F_ART26_8;APPLICATION;Recalcul sur classement courant et cible applicable
 SUPPLEMENT_DATE_TRANSPORT;C2bis_TRANSPORT;7;;F_ART26_8;SOURCE_COMPLEMENTAIRE;Date 01.05.2022 issue de la règle métier - vérifier acte modificateur du 25.03.2022
@@ -196,10 +196,10 @@ ALLONGEMENT;E_C2;5;;EC_ART47;DIRECT;Grade 5 échelon 12 = 259
 EXAMEN_CARRIERE;E_*;;;EC_ART38;DIRECT;Conditions d'admission et procédure - non vérifiées dans la simulation
 SUPPLEMENT_55_ANS;E_*;;;EC_ART35;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
 SUPPLEMENT_EXAMEN;E_*;;;EC_ART35;DIRECT;Examen réussi sauf dispense légale ou absence d'examen
-SUPPLEMENT_DISPENSE_50;E_*;;;EC_ART35;INTERPRETATION;Dispense pour second avancement assimilée à dispense au sens du supplément - à confirmer
+SUPPLEMENT_DISPENSE_50;E_*;;;EC_ART35;INTERPRETATION;Application administrative confirmée le 14.12.2026 : dispense du second avancement à 50 ans ne vaut pas dispense de l'examen pour le supplément à 55 ans
 SUPPLEMENT_REPORT_55;E_*;;;EC_ART35;DIRECT;Premier du mois suivant le 55e anniversaire
 SUPPLEMENT_RECALCUL;E_*;;;EC_ART35;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
-SUPPLEMENT_EXAMEN_TARDIF;E_*;;;EC_ART35;INTERPRETATION;Cessation temporaire si réussite ouvre accès à un grade final supérieur non atteint
+SUPPLEMENT_EXAMEN_TARDIF;E_*;;;EC_ART35;APPLICATION;Aucun supplément avant réussite de l'examen et accès au dernier grade statutaire, sous réserve des autres conditions
 PLAFOND_SIMULATION;E_*;;;EC_ART39;CONVENTION;Projection sans cessation de fonctions ni limite d'âge - ne vaut pas droit réel
 CONDITIONS_PRESUMEES;E_*;;;EC_ART18_19;CONVENTION;Admission et classement ordinaire présumés - dérogations individuelles non modélisées
 CHANGEMENT_GROUPE;E_*;;;EC_ART24;HORS_PERIMETRE;Reconstitution ou avancement en grade - à implémenter ultérieurement
