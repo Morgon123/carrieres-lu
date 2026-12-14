@@ -99,6 +99,17 @@ class EmployesTests(unittest.TestCase):
         d=replace(d,formation_30=j("2052-07-15"))
         self.assertEqual(self.transitions(d)["12"].date,j("2052-08-01"))
 
+    def test_report_anniversaire_50_ans(self):
+        for sg,grade in [("B1_ADMIN","9"),("C1_ADMIN","6"),("C2_ADMIN","4"),
+                         ("C2bis_TRANSPORT","6"),("C2bis_MUNICIPAL","6"),
+                         ("E_B1_ADMIN","9"),("E_C1_ADMIN","6"),("E_C2_ADMIN","4")]:
+            for naissance,attendu in [("1990-06-01","2040-06-01"),
+                                       ("1990-06-02","2040-07-01")]:
+                with self.subTest(sous_groupe=sg,naissance=naissance):
+                    d=self.dossier(sous_groupe_id=sg,naissance=j(naissance),
+                                   examen_non_reussi=True)
+                    self.assertEqual(self.transitions(d)[grade].date,j(attendu))
+
     def test_initiation(self):
         d=self.dossier()
         r=calculer(d,self.ref)
