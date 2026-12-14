@@ -16,6 +16,7 @@ from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calcu
 
 from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
+from app.export_pdf import exporter_pdf
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -170,6 +171,7 @@ def accueil(request: Request):
     return page(request)
 
 
+@app.post("/imprimer")
 @app.post("/exporter")
 @app.post("/calculer", response_class=HTMLResponse)
 async def calcul(request: Request):
@@ -189,6 +191,10 @@ async def calcul(request: Request):
     try:
         dossier = construire_dossier(v)
         resultat = calculer(dossier, ref)
+        if request.url.path == "/imprimer":
+            fichier = exporter_pdf(dossier, resultat, ref, NATURES, FINS)
+            return Response(fichier, media_type="application/pdf",
+                            headers={"Content-Disposition": 'attachment; filename="Fiche_de_traitement.pdf"'})
         if request.url.path == "/exporter":
             fichier = exporter_fiche(dossier, resultat, ref, NATURES, FINS)
             return Response(fichier, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
