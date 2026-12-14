@@ -14,7 +14,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 2. app/engine/ : calcul chronologique, ancienneté, traitement initial, avancements et promotions.
 3. app/rules/ : règles propres aux régimes et périodes.
 4. app/templates/ : formulaire et présentation des résultats.
-5. app/export/ : export Excel.
+5. app/export_excel.py : export Excel.
 6. tests/ : tests unitaires, intégration et cas pratiques.
 
 ## Étapes
@@ -26,7 +26,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
 - [x] Affichage des résultats et impression
 - [x] Supplément personnel à 55 ans (périmètre V1)
-- [ ] Export Excel
+- [x] Export Excel (fiche A4 et feuille Conditions)
 - [ ] Déploiement Docker
 
 ## Saisie
@@ -34,7 +34,7 @@ Prototype web disponible via app.main:app. Validation serveur indépendante des 
 Voir [formulaire individuel](formulaire.md) pour les champs confirmés et les hypothèses de projection.
 
 ## Résultats
-Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). Les événements simultanés sont conservés sur des lignes distinctes, à date identique, avec un ordre stable et le classement après chaque événement : nomination définitive puis échelon, ou ordre le plus favorable pour changement de grade et échelon. La fiche présente la computation fictive et le développement de la carrière dans un seul tableau (Date, Gr./Éch., Échéance, Points, Primes, Remarques), sans ligne de nomination provisoire. Date est réservée au début fictif, à la nomination définitive, aux avancements en grade et promotions, ainsi qu'aux événements propres au supplément à 55 ans; Échéance est réservée aux avancements en échelon, fictifs ou non. La colonne Remarques contient « Max. » pour tout classement au dernier échelon du grade effectif, allongements compris, sans supprimer les remarques existantes. Les deux séries restent distinctes dans le moteur. L'export doit reprendre cette présentation et permettre de retracer les paramètres et versions des règles.
+Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). Les événements simultanés sont conservés sur des lignes distinctes, à date identique, avec un ordre stable et le classement après chaque événement : nomination définitive puis échelon, ou ordre le plus favorable pour changement de grade et échelon. La fiche présente la computation fictive et le développement de la carrière dans un seul tableau (Date, Gr./Éch., Échéance, Points, Primes, Remarques), sans ligne de nomination provisoire. Date est réservée au début fictif, à la nomination définitive, aux avancements en grade et promotions, ainsi qu'aux événements propres au supplément à 55 ans; Échéance est réservée aux avancements en échelon, fictifs ou non. La colonne Remarques contient « Max. » pour tout classement au dernier échelon du grade effectif, allongements compris, sans supprimer les remarques existantes. Les deux séries restent distinctes dans le moteur. L'export reprend cette présentation, les dates originales et retenues, les conditions et hypothèses; le classeur contient les résultats calculés et non des formules indépendantes.
 
 ## Confidentialité
 Pas de données nominatives dans GitHub, les tests, les journaux ou la télémétrie. Pas de persistance des dossiers par défaut.
