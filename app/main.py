@@ -2,9 +2,13 @@
 from datetime import date
 from pathlib import Path
 import re
+import os
+import base64
+import binascii
+from secrets import compare_digest
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -44,7 +48,27 @@ templates.env.filters["date_fr"] = date_fr
 
 @app.middleware("http")
 async def confidentialite(request, call_next):
-    response = await call_next(request)
+    utilisateur = os.getenv("CARRIERES_USER", "")
+    mot_de_passe = os.getenv("CARRIERES_PASSWORD", "")
+    railway = bool(os.getenv("RAILWAY_PROJECT_ID") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
+    protection = bool(railway or utilisateur or mot_de_passe)
+    if protection and (not utilisateur or not mot_de_passe):
+        response = PlainTextResponse("Configuration d'accès manquante.", status_code=503)
+    elif protection and request.url.path != "/health":
+        attendu = (utilisateur + ":" + mot_de_passe).encode("utf-8")
+        try:
+            scheme, token = request.headers.get("authorization", "").split(" ", 1)
+            valide = scheme.lower() == "basic" and compare_digest(
+                base64.b64decode(token, validate=True), attendu)
+        except (ValueError, binascii.Error):
+            valide = False
+        if valide:
+            response = await call_next(request)
+        else:
+            response = PlainTextResponse("Authentification requise.", status_code=401,
+                headers={"WWW-Authenticate": 'Basic realm="Carrieres LU", charset="UTF-8"'})
+    else:
+        response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -127,6 +151,11 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
                      sous_groupes=ref.sous_groupes),
         status_code=422 if erreur else 200,
     )
+
+
+@app.get("/health", response_class=PlainTextResponse)
+def health():
+    return "OK"
 
 
 @app.get("/", response_class=HTMLResponse)
