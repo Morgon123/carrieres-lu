@@ -26,7 +26,7 @@ NATURES = {
     "NOMINATION_PROVISOIRE": "Nomination provisoire",
     "NOMINATION_DEFINITIVE": "Nomination définitive",
     "AVANCEMENT_ECHELON": "Avancement en échelon",
-    "AVANCEMENT_GRADE": "Avancement en grade",
+    "AVANCEMENT_GRADE": "Avancement en traitement",
     "PROMOTION": "Promotion",
 }
 FINS = {
