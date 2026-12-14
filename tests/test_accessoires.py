@@ -97,15 +97,32 @@ class SupplementTests(unittest.TestCase):
         self.assertTrue(any(x.prime and x.evenement.situation.grade == "7bis" for x in lignes))
         self.assertEqual(lignes[-1].prime, 0)
 
-    def test_dispense_et_examen(self):
-        # La dispense réglementaire du premier examen est considérée suffisante.
-        d = self.dossier("C1_ADMIN", examen_non_reussi=True)
+    def test_dispense_ne_donne_pas_droit_au_supplement(self):
+        for sg, grade in [
+            ("B1_ADMIN","9"),("C1_ADMIN","6"),("C2_ADMIN","4"),
+            ("C2bis_TRANSPORT","6"),("C2bis_MUNICIPAL","6"),
+        ]:
+            with self.subTest(sous_groupe=sg):
+                d = self.dossier(sg, examen_non_reussi=True)
+                lignes = self.projection(d)
+                self.assertEqual(lignes[-1].evenement.situation.grade,grade)
+                self.assertTrue(any("Dispense examen à 50 ans" in x.evenement.detail
+                                    for x in lignes))
+                self.assertTrue(all(x.prime == 0 for x in lignes))
+
+    def test_fonctionnaire_examen_tardif_apres_dispense(self):
+        # C1 : l'accès au grade 6 à 50 ans ne suffit pas. L'examen
+        # réussi après 55 ans ouvre le droit dès sa date d'effet
+        # si le classement est admissible et les autres conditions réunies.
+        d = self.dossier("C1_ADMIN", examen=date(2025,2,15))
         lignes = self.projection(d)
-        self.assertTrue(any(x.prime for x in lignes))
-        self.assertEqual(lignes[-1].evenement.situation.grade, "6")
-        self.assertEqual(lignes[-1].prime, 320 - lignes[-1].evenement.situation.points)
-        d = self.dossier("B1_ADMIN", examen_non_reussi=True)
-        self.assertTrue(all(x.prime == 0 for x in self.projection(d)))
+        effet = date(2025,3,1)
+        self.assertTrue(any("Dispense examen à 50 ans" in x.evenement.detail
+                            for x in lignes))
+        self.assertTrue(all(x.prime == 0 for x in lignes if x.evenement.date < effet))
+        premier = next(x for x in lignes if x.prime)
+        self.assertEqual(premier.evenement.date,effet)
+        self.assertGreater(premier.prime,0)
 
     def test_coincidence_age_et_avancement(self):
         # 55 ans effectifs le jour du changement de grade : événement distinct.
@@ -147,21 +164,24 @@ class SupplementTests(unittest.TestCase):
                 self.assertTrue(all(x.prime == 0 for x in lignes
                                     if x.evenement.situation.grade != final))
 
-    def test_employes_dispense(self):
-        for groupe, grade, plafond in [("B1","9",338),("C1","6",279),("C2","4",224)]:
+    def test_employes_dispense_ne_donne_pas_droit(self):
+        for groupe, grade in [("B1","9"),("C1","6"),("C2","4")]:
             with self.subTest(groupe=groupe):
-                # Début de carrière tardif : la dispense intervient après
-                # 8 ans, et le supplément ne peut commencer qu'après 20 ans.
                 d = Dossier("Exercice fictif",date(1969,2,26),date(2023,1,1),
                             "E_"+groupe+"_ADMIN",examen_non_reussi=True)
                 lignes = self.projection(d)
-                for x in lignes:
-                    if x.prime:
-                        self.assertGreaterEqual(x.evenement.date,date(2045,1,1))
-                        self.assertEqual(x.evenement.situation.grade,grade)
-                        self.assertEqual(x.prime,plafond-x.evenement.situation.points)
                 self.assertEqual(lignes[-1].evenement.situation.grade,grade)
-                self.assertEqual(lignes[-1].prime,0)
+                self.assertTrue(any("Dispense examen à 50 ans" in x.evenement.detail
+                                    for x in lignes))
+                self.assertTrue(all(x.prime == 0 for x in lignes))
+                # Situation isolée non terminale : même avec 20 ans
+                # de service et un écart positif au plafond, aucun droit.
+                grille = self.ref.grilles["E_"+groupe,grade]
+                ev = (Evenement(date(2045,1,1),1,"AVANCEMENT_GRADE",
+                                Situation(grade,3,grille[2]),"Dispense examen à 50 ans"),)
+                res = Resultat("E_"+groupe,d.sous_groupe_id,date(2025,1,1),
+                               date(2023,1,1),24,(),(),ev,"PLAFOND_CARRIERE",())
+                self.assertTrue(all(x.prime == 0 for x in supplement_55(d,res,self.ref)[0]))
 
     def test_employes_seuils_independants_et_examen_tardif(self):
         # Etats de classement isolés pour vérifier l'accessoire sans dépendre
@@ -190,6 +210,5 @@ class SupplementTests(unittest.TestCase):
                      24,(),(),ev,"PLAFOND_CARRIERE",())
         lignes,_ = supplement_55(d,r,self.ref)
         self.assertEqual([(x.evenement.date,x.prime) for x in lignes if x.prime],
-                         [(date(2030,8,1),60),(date(2031,8,1),48),
-                          (date(2035,8,1),25),(date(2037,8,1),10)])
+                         [(date(2035,8,1),25),(date(2037,8,1),10)])
         self.assertEqual(lignes[-1].prime,0)
