@@ -10,5 +10,6 @@ Les données sont transcrites de A1.pdf et CARR.pdf sans vérification législat
 ## Autres questions
 - Dispense d'examen à 50 ans : traitement du dernier avancement et conséquences d'une réussite ultérieure.
 - Date d'effet des avancements/promotions, seniorité, cumul des formations, rang utile et décisions nécessaires.
-- Modalités d'avancement en échelon, de classement après avancement et de bonification d'ancienneté.
+- Modalités d'avancement en échelon et de classement après avancement.
+- Bonification : confirmer le traitement des périodes qui se chevauchent, la date d'ancrage si la nomination définitive n'est pas un premier du mois et la convention de soustraction en fin de mois. Voir bonification_anciennete.md.
 - Date de référence du jeu de données et bases légales précises.
