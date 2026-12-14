@@ -5,6 +5,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 ## Périmètre validé
 - Fonctionnaires communaux uniquement, sous le régime statutaire actuel.
 - Pas de reconstitution de situations relevant d'anciens régimes, ni de prise en charge des fonctionnaires de l'État ou des employés communaux dans la première version.
+- Simulation jusqu'au dernier échelon du dernier grade accessible, sans limite d'âge; aucune interruption de carrière en V1. Durée normale du service provisoire au choix (24 ou 36 mois). Le premier accessoire de traitement sera ajouté après validation du moteur de base.
 - Les règles, les données et leur version juridique restent séparées afin de permettre les mises à jour ultérieures.
 - La date de référence, les textes applicables, les cas particuliers et les modalités exactes de calcul restent à valider.
 
