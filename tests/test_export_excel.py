@@ -44,7 +44,7 @@ class ExportExcelTests(unittest.TestCase):
         self.assertIn((datetime(2046,12,1),"12/9",None,425,45,"Promotion — Max."),rows)
         self.assertEqual(rows[-1],(None,"13/10",datetime(2051,12,1),470,None,"Max."))
         self.assertTrue(all(bool(x[0]) != bool(x[2]) for x in rows))
-        self.assertEqual(ws.page_setup.paperSize,ws.PAPERSIZE_A4)
+        self.assertEqual(str(ws.page_setup.paperSize),str(ws.PAPERSIZE_A4))
         self.assertEqual(ws.page_setup.fitToWidth,1)
         self.assertEqual(ws.page_setup.fitToHeight,0)
         self.assertEqual(wb["Conditions"]["D6"].value,datetime(2039,12,1))
