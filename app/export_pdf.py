@@ -27,6 +27,7 @@ AUTO = colors.HexColor("#f0f5f8")
 CALLOUT = colors.HexColor("#edf5f8")
 NAVY = colors.HexColor("#17384b")
 BLUE = colors.HexColor("#164e66")
+WARNING = colors.HexColor("#8b2525")
 
 MARGIN = 28
 WIDTH = A4[0] - 2 * MARGIN - 12  # marges internes de la Frame ReportLab
@@ -200,7 +201,7 @@ def mesurer(story):
 
 def pied(canvas, doc):
     canvas.saveState()
-    avertissement = para("Avertissement : " + AVERTISSEMENT,8,color=MUTED)
+    avertissement = para("Avertissement : " + AVERTISSEMENT,8,color=WARNING)
     avertissement.wrap(A4[0]-2*MARGIN,MARGE_BASSE)
     avertissement.drawOn(canvas,MARGIN,26)
     canvas.setStrokeColor(LINE)
