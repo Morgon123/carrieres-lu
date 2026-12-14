@@ -190,6 +190,12 @@ class EmployesTests(unittest.TestCase):
                 self.assertEqual(len(pages),2)
                 for page in pages:
                     self.assertIn(AVERTISSEMENT," ".join(page.extract_text().split()))
+                    fragments=[]
+                    page.extract_text(visitor_text=lambda txt,cm,tm,font,size:
+                                      fragments.append((txt,font)))
+                    self.assertTrue(any("Avertissement" in txt and font and
+                                        "Bold" in str(font.get("/BaseFont",""))
+                                        for txt,font in fragments))
                     self.assertTrue(any(op==b"rg" and len(args)==3 and
                         all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(139,37,37)))
                         for args,op in page.get_contents().operations))
@@ -198,8 +204,12 @@ class EmployesTests(unittest.TestCase):
                         for args,op in page.get_contents().operations))
                 xlsx=client.post("/exporter",data=data)
                 self.assertEqual(xlsx.status_code,200)
-                for sheet in load_workbook(BytesIO(xlsx.content)):
+                for sheet in load_workbook(BytesIO(xlsx.content),rich_text=True):
                     cell=next(c for row in sheet for c in row
-                              if c.value=="Avertissement : "+AVERTISSEMENT)
+                              if str(c.value)=="Avertissement : "+AVERTISSEMENT)
+                    self.assertTrue(cell.value[0].font.b)
+                    self.assertFalse(cell.value[1].font.b)
+                    self.assertEqual(cell.value[0].font.color.rgb,"FF8B2525")
+                    self.assertEqual(cell.value[1].font.color.rgb,"FF8B2525")
                     self.assertEqual(cell.font.color.rgb,"FF8B2525")
                     self.assertEqual(cell.fill.fgColor.rgb,"FFFDF0EE")
