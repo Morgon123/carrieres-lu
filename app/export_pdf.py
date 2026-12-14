@@ -98,8 +98,6 @@ def entete(d, r, ref, size):
         ("RIGHTPADDING",(0,0),(-1,-1),9),
     ]))
     return [
-        para("RÉSULTAT DE LA SIMULATION", 8, True, ACCENT),
-        Spacer(1,3),
         para("Fiche de traitement", 19, True),
         Spacer(1,3),
         identite,
