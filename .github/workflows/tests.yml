@@ -13,3 +13,11 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: node --check app/static/formulaire.js
       - run: python -m unittest discover -s tests -v
+      - name: Vérifier le conteneur Railway
+        run: |
+          docker build -t carrieres-lu:test .
+          docker run -d --name carrieres-test -p 127.0.0.1:8081:8081 -e PORT=8081 -e RAILWAY_PROJECT_ID=fictif -e CARRIERES_USER=test -e CARRIERES_PASSWORD=mot-de-passe-fictif carrieres-lu:test
+          trap 'docker logs carrieres-test; docker rm -f carrieres-test' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:8081/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 401
+          curl --fail -u test:mot-de-passe-fictif http://127.0.0.1:8081/ -o /dev/null
