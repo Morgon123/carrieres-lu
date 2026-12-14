@@ -16,13 +16,13 @@ Les carrières E_A1, E_A2, E_B1, E_C1 et E_C2 et leurs sous-groupes E_... sont d
 | C1 | 4, 5, 6, 7bis | 4, 7, 19 | grade 6 : examen; 7bis : 30 jours |
 | C2 | 2, 3, 4, 5 | 3, 6, 19 | grade 4 : examen; 5 : 30 jours |
 
-22 grades, 239 échelons, 17 transitions. Plafonds : A1 530, A2 470, B1 435, C1 317, C2 259 points. Le récapitulatif initial ne précisait pas de délai minimal supplémentaire. L'art. 22 (2) du RGD employés impose pourtant un an entre deux avancements en grade. Le CSV actuel ne l'applique pas encore : correction nécessaire, documentée dans l'audit juridique. Une réussite tardive ne peut pas légalement débloquer plusieurs changements de grade le même jour.
+22 grades, 239 échelons, 17 transitions. Plafonds : A1 530, A2 470, B1 435, C1 317, C2 259 points. L'art. 22 (2) du RGD employés impose un an entre deux avancements en grade. Le CSV applique un délai de 12 mois à chacune des 12 transitions suivant le premier avancement des cinq carrières. La date retenue est la plus tardive des échéances applicables : seuil depuis début de carrière, dernier avancement + 12 mois, examen ou dispense, formation. Un examen tardif ne peut pas débloquer plusieurs changements de grade le même jour. Le calendrier des échelons reste inchangé.
 
 ## Règles partagées et particularités
 
 Même computation fictive à partir de l'échelon 3, même bonification, mêmes avancements en échelon et classements lors d'un changement de grade, même convention de report des dates, même absence d'interruptions et de limite d'âge. La période d'initiation est fixée à 24 mois conformément au PDF; réduction manuelle 0 à 12 mois. Un engagement doit prendre effet le premier du mois selon la convention générale de simulation. Échelon 3 la première année d'initiation, échelon 4 la deuxième, si celle-ci existe après réduction; ces événements ne figurent pas dans le tableau de développement, comme le service provisoire des fonctionnaires.
 
-Dispense d'examen de carrière en B1, C1 et C2 : date la plus tardive entre le premier du mois suivant le 50e anniversaire et huit ans depuis le début de carrière. Sans examen réussi, le dernier avancement est respectivement aux grades 9, 6 et 4. Une réussite ultérieure débloque la progression selon les conditions ordinaires; application de la règle commune donnée pour les fonctionnaires. Date d'examen ou de formation vide = condition supposée remplie à la première date utile, comme pour les fonctionnaires.
+Dispense d'examen de carrière en B1, C1 et C2 : date la plus tardive entre le premier du mois suivant le 50e anniversaire et huit ans depuis le début de carrière. Sans examen réussi, le dernier avancement est respectivement aux grades 9, 6 et 4. Une réussite ultérieure débloque la progression sous réserve des conditions ordinaires et du minimum de 12 mois depuis le dernier avancement en grade. Date d'examen ou de formation vide = condition supposée remplie à la première date utile, comme pour les fonctionnaires.
 
 ## Accessoires et limites
 
