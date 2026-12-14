@@ -1,13 +1,16 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const groupe = $("groupe"), sous = $("sous_groupe_id");
+const groupe = $("groupe"), sous = $("sous_groupe_id"), statut = $("statut");
+const estEmploye = () => statut.value === "EMPLOYE";
+const option36 = $("duree_service").querySelector('option[value="36"]');
+const optionC2bis = groupe.querySelector('option[value="C2bis"]');
 const allOptions = [...sous.querySelectorAll("optgroup")].map(node => node.cloneNode(true));
 
 function synchroniserGroupes() {
   const ancienne = sous.value;
   sous.replaceChildren(new Option("Sélectionner", ""));
   for (const opt of allOptions) {
-    if (opt.dataset.groupe === groupe.value) sous.append(opt.cloneNode(true));
+    if (opt.dataset.groupe === groupe.value && opt.dataset.statut === statut.value) sous.append(opt.cloneNode(true));
   }
   if ([...sous.options].some(o => o.value === ancienne)) sous.value = ancienne;
   else sous.value = "";
@@ -16,19 +19,45 @@ function synchroniserGroupes() {
 }
 function synchroniserExamens() {
   const premier = !["A1", "A2", ""].includes(groupe.value);
-  const second = sous.value === "C2bis_TRANSPORT";
+  const second = !estEmploye() && sous.value === "C2bis_TRANSPORT";
+  const formation12 = !estEmploye() || groupe.value === "B1";
+  $("champ_formation_12").hidden = !formation12;
+  $("champ_formation_12").querySelector("input").disabled = !formation12;
   $("premier_examen").hidden = !premier;
   $("examen_non_reussi").disabled = !premier;
   $("examen").disabled = !premier || $("examen_non_reussi").checked;
   $("deuxieme_examen").hidden = !second;
   $("examen_2").disabled = !second;
-  $("label_formation_12").textContent = groupe.value === "A1" ?
+  $("label_formation_12").textContent = groupe.value === "A1" && !estEmploye() ?
     "Accomplissement du cycle de management public" : "Accomplissement des 12 jours de formation continue";
 }
+function synchroniserStatut() {
+  const employe = estEmploye();
+  if (employe && groupe.value === "C2bis") groupe.value = "";
+  optionC2bis.hidden = employe;
+  optionC2bis.disabled = employe;
+  option36.hidden = employe;
+  option36.disabled = employe;
+  if (employe) $("duree_service").value = "24";
+  const labels = {
+    label_groupe: ["Groupe de traitement", "Groupe d’indemnité"],
+    label_sous_groupe: ["Sous-groupe de traitement", "Sous-groupe d’indemnité"],
+    label_periode: ["Service provisoire", "Période d’initiation"],
+    label_entree: ["Nomination provisoire", "Engagement"],
+    label_debut: ["Nomination définitive", "Début de carrière"],
+    label_avant_entree: ["la nomination provisoire", "l’engagement"],
+    label_auto_periode: ["Service provisoire", "Période d’initiation"],
+    label_examen: ["Réussite de l’examen de promotion", "Réussite de l’examen de carrière"]
+  };
+  for (const [id, values] of Object.entries(labels)) $(id).textContent = values[employe ? 1 : 0];
+  $("exception_transport").hidden = employe;
+  synchroniserGroupes();
+}
+statut.addEventListener("change", () => { synchroniserStatut(); datesService(); });
 groupe.addEventListener("change", synchroniserGroupes);
 sous.addEventListener("change", synchroniserExamens);
 $("examen_non_reussi").addEventListener("change", synchroniserExamens);
-synchroniserGroupes();
+synchroniserStatut();
 
 const fmt = s => s ? s.split("-").reverse().join("/") : "—";
 function datesService() {
@@ -36,8 +65,8 @@ function datesService() {
   const red = $("reduction"), n = red.value === "" ? 0 : Number(red.value);
   const duree = Number($("duree_service").value);
   const first = /^\d{4}-\d{2}-01$/.test(p);
-  input.setCustomValidity(p && !first ? "La nomination provisoire doit être le premier du mois." : "");
-  const ok = first && Number.isInteger(n) && n >= 0 && n <= 12 && [24,36].includes(duree);
+  input.setCustomValidity(p && !first ? (estEmploye() ? "L’engagement doit être le premier du mois." : "La nomination provisoire doit être le premier du mois.") : "");
+  const ok = first && Number.isInteger(n) && n >= 0 && n <= 12 && (estEmploye() ? duree === 24 : [24,36].includes(duree));
   let fin = "";
   if (ok) {
     const [y,m] = p.split("-").map(Number), index = y*12+m-1+duree-n;
