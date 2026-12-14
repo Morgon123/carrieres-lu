@@ -47,7 +47,16 @@ Sous Linux/macOS :
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne possède ni authentification ni stockage de dossiers : ne pas exposer sur Internet ou sur un réseau non maîtrisé. Tester avec des données fictives.
+Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. L'accès local est libre par défaut; l'hébergement Railway exige les variables CARRIERES_USER et CARRIERES_PASSWORD. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
+
+## Déploiement Railway
+
+1. Créer un projet Railway à partir du dépôt GitHub et de la branche main. Le Dockerfile à la racine contient la commande de démarrage; laisser le Start Command vide.
+2. Dans Variables du service, définir CARRIERES_USER (identifiant choisi) et CARRIERES_PASSWORD (mot de passe fort, unique, jamais commité). Railway fournit PORT automatiquement. Si les identifiants manquent, l'application hébergée refuse l'accès.
+3. Dans Settings / Deploy, configurer Healthcheck Path : /health. Déployer les modifications.
+4. Dans Settings / Networking / Public Networking, générer un domaine HTTPS. Ouvrir le domaine et s'authentifier avec les identifiants choisis. Ne pas utiliser HTTP sans TLS.
+
+Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de base de données ni volume n'est nécessaire. L'authentification HTTP Basic est destinée au prototype de test, pas à un déploiement administratif; utiliser uniquement des dossiers fictifs ou anonymisés. Railway peut facturer les ressources consommées.
 
 ## Documentation
 - [Architecture et feuille de route](docs/architecture.md)
