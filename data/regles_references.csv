@@ -1,0 +1,128 @@
+regle_id;carriere_id;grade_origine;grade_destination;reference_id;statut;note
+CHAMP_APPLICATION;;;;F_ART1;DIRECT;Communes syndicats et établissements publics
+CLASSIFICATION;;;;F_ART11;DIRECT;Catégories et groupes administration générale
+TRAITEMENT_BASE;;;;F_ART2_1;DIRECT;Calcul en points indiciaires sans conversion en euros ni proratisation
+TRAITEMENT_INITIAL;;;;F_ART2_2_3;DIRECT;Définitions distinctes de début de carrière et traitement initial
+GRADE_COMPUTATION;;;;F_ART4;DIRECT;Premier grade général et règles particulières C2bis
+ECHELON_DEBUT;;;;F_ART4;DIRECT;Troisième échelon
+ECHELON_SERVICE_PROVISOIRE;;;;F_ART35_1;DIRECT;Quatrième échelon
+DUREE_SERVICE_PROVISOIRE;;;;;SOURCE_COMPLEMENTAIRE;Durées 24 ou 36 mois à vérifier dans statut et RGD du 14.08.2017
+REDUCTION_SERVICE_PROVISOIRE;;;;;SOURCE_COMPLEMENTAIRE;Réduction manuelle 0 à 12 mois - règles d'admissibilité hors moteur
+BONIFICATION;;;;F_ART5_1;DIRECT;Périodes de travail complet ou partiel en totalité et mois entiers
+BONIFICATION_REPORT;;;;F_ART5_2;DIRECT;Report des dates des périodes au premier du mois suivant
+BONIFICATION_SERVICE_PROVISOIRE;;;;F_ART5_1;APPLICATION;Période de travail intégrée au décompte avant nomination définitive
+BONIFICATION_CONTROLES;;;;F_ART5_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+DEBUT_FICTIF;;;;F_ART5_1;CONVENTION;Soustraction du total de mois à la nomination définitive
+DEBUT_FICTIF;;;;F_ART7;APPLICATION;Échéancier de computation
+NOMINATION_PREMIER_DU_MOIS;;;;F_ART6_1;CONVENTION;Saisie limitée au premier du mois - texte prévoit traitement dû dès entrée en fonctions
+REPORT_DATE_CONDITION;;;;F_ART6_2;A_REVOIR;Premier jour ouvrable et distinction entre date de condition et événement d'avancement
+ECHELON_PREMIER;;;;F_ART7;DIRECT;Un an de service ou service computable
+ECHELON_PERIODIQUE;;;;F_ART7;DIRECT;Deux années de bons et loyaux services
+ECHELON_PLAFOND;;;;F_ART8_2;APPLICATION;Dernier échelon effectif et arrêt des échéances
+CLASSEMENT_GRADE;;;;F_ART8_2;INTERPRETATION;Algorithme en deux étapes confirmé par utilisateur
+ANCIENNETE_ECHELON;;;;F_ART8_2;DIRECT;Report du temps passé dans ancien échelon sauf maximum
+REPRISE_ECHELON_APRES_MAX;;;;F_ART8_2;APPLICATION;Nouvelle échéance de deux ans après changement de grade hors maximum
+REPRISE_ECHELON_APRES_MAX;;;;F_ART7;APPLICATION;Nouvelle échéance de deux ans
+PLAFONNEMENT_CLASSEMENT;;;;F_ART8_2;CONVENTION;Ne pas inventer d'échelon au-delà de la grille
+SIMULTANEITE_NOMINATION;;;;F_ART7;CONVENTION;Deux lignes nomination puis échelon
+SIMULTANEITE_GRADE_ECHELON;;;;F_ART7;CONVENTION;Comparer les deux ordres
+SIMULTANEITE_GRADE_ECHELON;;;;F_ART8_2;CONVENTION;Retenir ordre le plus favorable - égalité grade puis échelon
+NATURE_AVANCEMENT;;;;F_ART8_1;DIRECT;Distinction avancement en traitement et promotion
+NIVEAUX;;;;F_ART10;DIRECT;Niveau général et supérieur - promotion sur décision
+ANNEES_GRADE;;;;F_ART10;DIRECT;Depuis nomination définitive - sans interruptions dans simulation
+GRILLES;;;;F_ANN_B1;DIRECT;442 échelons dans 39 grilles contrôlés avec allongements
+ALLONGEMENT;C1;6;;F_ANN_B2;DIRECT;Échelon 13 = 279
+ALLONGEMENT;C2;6;;F_ANN_B2;DIRECT;Échelon 13 = 275
+ALLONGEMENT;C2bis_TRANSPORT;7;;F_ART12_5_1;DIRECT;Échelons 13 à 15 = 284 293 304
+ALLONGEMENT;C2bis_TRANSPORT;8;;F_ART12_5_1;DIRECT;Échelons 13 et 14 = 320 332
+ALLONGEMENT;C2bis_TRANSPORT;8bis;;F_ART12_5_1;DIRECT;Échelon 13 = 339
+SUPPLEMENT_55_ANS;;;;F_ART26_8;DIRECT;55 ans - différence avec plafond pertinent des trois derniers grades
+SUPPLEMENT_55_ANS;C2bis_TRANSPORT;7;;F_ART26_8;DIRECT;Cible 320 - 12 ans depuis nomination définitive et 12 jours formation
+SUPPLEMENT_55_ANS;C2bis_TRANSPORT;7bis;;F_ART26_8;DIRECT;Cible grade 8 allongé = 332
+SUPPLEMENT_EXAMEN;;;;F_ART26_8;DIRECT;Examen réussi sauf dispense ou absence d'examen
+SUPPLEMENT_DISPENSE_50;;;;F_ART26_8;INTERPRETATION;Équivalence de la dispense âge 50 à confirmer
+SUPPLEMENT_REPORT_55;;;;F_ART26_8;DIRECT;Premier du mois suivant 55e anniversaire
+SUPPLEMENT_RECALCUL;;;;F_ART26_8;APPLICATION;Recalcul sur classement courant et cible applicable
+SUPPLEMENT_DATE_TRANSPORT;C2bis_TRANSPORT;7;;F_ART26_8;SOURCE_COMPLEMENTAIRE;Date 01.05.2022 issue de la règle métier - vérifier acte modificateur du 25.03.2022
+PLAFOND_SIMULATION;;;;F_ART7;CONVENTION;Fin au dernier échelon du dernier grade accessible sans limite d'âge
+CONDITIONS_PRESUMEES;;;;;CONVENTION;Date vide = condition supposée remplie - pas preuve de droit
+AVANCEMENT_GENERAL;A1;12;13;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;A1;13;14;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;A1;13;14;F_ART12_1;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+PROMOTION_SUPERIEUR;A1;14;15;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;A1;14;15;F_ART12_1;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;A1;15;16;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;A1;15;16;F_ART12_1;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;A2;10;11;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;A2;11;12;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;A2;11;12;F_ART12_2;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+PROMOTION_SUPERIEUR;A2;12;13;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;A2;12;13;F_ART12_2;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;A2;13;14;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;A2;13;14;F_ART12_2;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;B1;7;8;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;B1;8;9;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;B1;8;9;F_ART12_3;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+DISPENSE_EXAMEN_50;B1;8;9;F_ART12_3;DIRECT;Dispense pour le second avancement uniquement
+DATE_DISPENSE_EXAMEN_50;B1;8;9;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+EXAMEN_PROMOTION;B1;8;9;F_ART12_3;DIRECT;Réussite exigée sauf exception du second avancement
+AVANCEMENT_GENERAL;B1;9;10;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;B1;9;10;F_ART12_3;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+EXAMEN_PROMOTION;B1;9;10;F_ART12_3;DIRECT;Réussite exigée sauf exception du second avancement
+PROMOTION_SUPERIEUR;B1;10;11;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;B1;10;11;F_ART12_3;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;B1;11;12;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+PROMOTION_SUPERIEUR;B1;12;13;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;B1;12;13;F_ART12_3;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;C1;4;5;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;C1;5;6;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;C1;5;6;F_ART12_4;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+DISPENSE_EXAMEN_50;C1;5;6;F_ART12_4;DIRECT;Dispense pour le second avancement uniquement
+DATE_DISPENSE_EXAMEN_50;C1;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+EXAMEN_PROMOTION;C1;5;6;F_ART12_4;DIRECT;Réussite exigée sauf exception du second avancement
+PROMOTION_SUPERIEUR;C1;6;7bis;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C1;6;7bis;F_ART12_4;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;C1;7bis;8bis;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C1;7bis;8bis;F_ART12_4;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;C2;2;3;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;C2;3;4;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;C2;3;4;F_ART12_6;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+DISPENSE_EXAMEN_50;C2;3;4;F_ART12_6;DIRECT;Dispense pour le second avancement uniquement
+DATE_DISPENSE_EXAMEN_50;C2;3;4;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+EXAMEN_PROMOTION;C2;3;4;F_ART12_6;DIRECT;Réussite exigée sauf exception du second avancement
+PROMOTION_SUPERIEUR;C2;4;5;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2;4;5;F_ART12_6;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;C2;5;6;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2;5;6;F_ART12_6;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;C2bis_TRANSPORT;3;5;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;5;6;F_ART12_5_1;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+DISPENSE_EXAMEN_50;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Dispense pour le second avancement uniquement
+DATE_DISPENSE_EXAMEN_50;C2bis_TRANSPORT;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+EXAMEN_PROMOTION;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Réussite exigée sauf exception du second avancement
+AVANCEMENT_GENERAL;C2bis_TRANSPORT;6;7;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;6;7;F_ART12_5_1;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+PROMOTION_SUPERIEUR;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;12 jours ou équivalence ou dispense
+DEUXIEME_EXAMEN;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;Réussite et rang utile - renvoi art. 85bis RGD 20.12.1990
+RANG_UTILE_PRESUME;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;CONVENTION;Date renseignée ne constitue pas preuve du rang utile
+PROMOTION_SUPERIEUR;C2bis_TRANSPORT;7bis;8;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+PROMOTION_SUPERIEUR;C2bis_TRANSPORT;8;8bis;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2bis_TRANSPORT;8;8bis;F_ART12_5_1;DIRECT;30 jours ou équivalence ou dispense
+AVANCEMENT_GENERAL;C2bis_MUNICIPAL;3;5;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
+DELAI_GENERAL_12_MOIS;C2bis_MUNICIPAL;5;6;F_ART12_5_2;BASE_NON_IDENTIFIEE;Intervalle additionnel de 12 mois non exprimé dans cette disposition
+DISPENSE_EXAMEN_50;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Dispense pour le second avancement uniquement
+DATE_DISPENSE_EXAMEN_50;C2bis_MUNICIPAL;5;6;F_ART6_2;A_REVOIR;Âge de 50 ans au moins - date d'effet à préciser
+EXAMEN_PROMOTION;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Réussite exigée sauf exception du second avancement
+PROMOTION_SUPERIEUR;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;12 jours ou équivalence ou dispense
+PROMOTION_SUPERIEUR;C2bis_MUNICIPAL;7;7bis;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
+FORMATION;C2bis_MUNICIPAL;7;7bis;F_ART12_5_2;DIRECT;30 jours ou équivalence ou dispense
+STRUCTURE_CARRIERE;A1;;;F_ART12_1;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;A2;;;F_ART12_2;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;B1;;;F_ART12_3;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;C1;;;F_ART12_4;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;C2;;;F_ART12_6;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;C2bis_TRANSPORT;;;F_ART12_5_1;DIRECT;Niveau général et supérieur de la carrière prise en charge
+STRUCTURE_CARRIERE;C2bis_MUNICIPAL;;;F_ART12_5_2;DIRECT;Niveau général et supérieur de la carrière prise en charge
