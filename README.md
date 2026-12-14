@@ -6,7 +6,7 @@ Application web d’établissement et de simulation des carrières des fonctionn
 Produire une chronologie explicable des grades, échelons et points indiciaires à partir de données individuelles et de règles statutaires, avec exports Excel et PDF.
 
 ## Périmètre de la première version (validé le 14 décembre 2026)
-La première version couvre les fonctionnaires communaux et les employés communaux relevant des régimes actuels. Les fonctionnaires de l'État, le groupe D1 des employés, les anciens régimes et les dispositions transitoires sont exclus. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois); la période d'initiation des employés est fixée à 24 mois, avec réduction possible. Le supplément personnel à 55 ans est simulé selon les règles distinctes des deux statuts (référence réglementaire précise des employés à confirmer); les autres accessoires sont exclus. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation indépendante des autres groupes et la vérification législative restent à effectuer.
+La première version couvre les fonctionnaires communaux et les employés communaux relevant des régimes actuels. Les fonctionnaires de l'État, le groupe D1 des employés, les anciens régimes et les dispositions transitoires sont exclus. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois); la période d'initiation des employés est fixée à 24 mois, avec réduction possible. Le supplément personnel à 55 ans est simulé selon les règles distinctes des deux statuts (référence réglementaire précise des employés à confirmer); les autres accessoires sont exclus. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation métier des autres groupes reste à compléter. Le rapprochement documentaire avec le RGD des fonctionnaires consolidé au 01.08.2026 est réalisé, avec réserves et textes complémentaires à consulter (voir la documentation des bases légales).
 
 ## Architecture proposée
 - Python, FastAPI, Jinja2, JavaScript natif, unittest; openpyxl et ReportLab pour les exports.
@@ -62,6 +62,7 @@ Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de b
 - [Architecture et feuille de route](docs/architecture.md)
 - [Modèle de données](docs/modele_donnees.md)
 - [Règles de calcul](docs/regles_calcul.md)
+- [Contrôle des bases légales des fonctionnaires (consolidation 01.08.2026)](docs/bases_legales_fonctionnaires.md)
 - [Supplément à 55 ans](docs/supplement_55_ans.md)
 - [Employés communaux](docs/employes_communaux.md)
 
