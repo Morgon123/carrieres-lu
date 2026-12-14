@@ -11,6 +11,9 @@ Base communiquée par l'utilisateur : RGD du 28.07.2017, art. 26 (8); RGD du 25.
 - Affichage : colonne Primes en points, vide si zéro. Ligne distincte « 55 ans » si le supplément prend effet à l'âge requis; si la dernière condition indépendante est remplie plus tard, ligne « Conditions du supplément remplies ». À date identique, conserver l'ordre du moteur de base puis afficher la prise d'effet indépendante du supplément. La colonne Date accueille ces événements. Une condition peut prendre effet après la dernière progression de base, notamment pour le grade 7 transport.
 - Fiche : les montants sont des états successifs et non des sommes cumulées. Les points restent ceux du traitement de base.
 
+## Employés communaux
+L'extension simule le supplément avec les plafonds des grilles d'indemnité selon les règles générales indiquées par l'utilisateur. La base conventionnelle et les particularités éventuelles restent à confirmer. Voir [employés communaux](employes_communaux.md).
+
 ## Périmètre
 Les allongements spécifiques aux médecins A1 (575/594), D1 agents pompiers dirigeants (âge 50), fonctions dirigeantes de l'art. 15 et rubrique Enseignement ne sont pas modélisés dans les grilles actuelles; aucune simulation spéciale de ces situations. Les grades de fin de carrière utilisés sont uniquement ceux des sept carrières existantes. Les autres accessoires ne sont pas implémentés.
 
