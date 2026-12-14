@@ -14,6 +14,8 @@ from app.terminologie import termes, libelles_evenements, AVERTISSEMENT
 
 DATE_FMT = "dd/mm/yyyy"
 BLEU = "DCE6F1"
+ROUGE = "FF8B2525"
+FOND_AVERTISSEMENT = "FFFDF0EE"
 TRAIT = Side(style="thin", color="818181")
 CADRE = Border(left=TRAIT, right=TRAIT, top=TRAIT, bottom=TRAIT)
 ECHELONS = {"ECHELON_FICTIF", "AVANCEMENT_ECHELON"}
@@ -32,7 +34,7 @@ def remarques(e, r, ref, natures):
 
 
 def ecrire(ws, row, start, end, value=None, *, bold=False, fill=None, border=False,
-           align="center", date=False, size=11):
+           align="center", date=False, size=11, color="000000"):
     for col in range(start, end + 1):
         cell = ws.cell(row, col)
         if border:
@@ -46,7 +48,7 @@ def ecrire(ws, row, start, end, value=None, *, bold=False, fill=None, border=Fal
     # Les noms et les employeurs sont du texte, même s'ils commencent par "=".
     if isinstance(value, str):
         c.data_type = "s"
-    c.font = Font(name="Calibri", size=size, bold=bold, color="000000")
+    c.font = Font(name="Calibri", size=size, bold=bold, color=color)
     c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=True)
     if date:
         c.number_format = DATE_FMT
@@ -148,7 +150,7 @@ def exporter_fiche(d, r, ref, natures, fins):
     ecrire(ws,row,2,23,"Projection V1 — seuls les points du supplément à 55 ans figurent dans Primes. Voir Conditions.",align="left",size=10)
     ws.row_dimensions[row].height = 28
     row += 1
-    ecrire(ws,row,2,23,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=BLEU)
+    ecrire(ws,row,2,23,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
     ws.row_dimensions[row].height = 48
     mise_en_page(ws,23,row)
     ws.print_title_rows = f"{header}:{header}"
@@ -185,7 +187,7 @@ def exporter_fiche(d, r, ref, natures, fins):
         ecrire(detail,row,2,5,note,align="left")
         detail.row_dimensions[row].height = 32
     row += 1
-    ecrire(detail,row,2,5,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=BLEU)
+    ecrire(detail,row,2,5,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
     detail.row_dimensions[row].height = 56
     mise_en_page(detail,5,row)
     stream = BytesIO()
