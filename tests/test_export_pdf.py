@@ -1,0 +1,71 @@
+from io import BytesIO
+import unittest
+
+from fastapi.testclient import TestClient
+from pypdf import PdfReader
+from app.main import app
+
+
+class ExportPdfTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.donnees = dict(nom="Exercice B1", naissance="1990-07-26",
+            nomination_provisoire="2022-01-01", groupe="B1", sous_groupe_id="B1_ADMIN",
+            duree_service="24", reduction="0", employeur=["Privé","État"],
+            debut=["2015-08-15","2020-06-01"], fin=["2020-05-31","2021-12-31"],
+            examen="2039-11-19")
+
+    def exporter(self, **kw):
+        r = self.client.post("/imprimer", data={**self.donnees, **kw})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["cache-control"], "no-store")
+        self.assertEqual(r.headers["content-type"], "application/pdf")
+        self.assertIn('filename="Fiche_de_traitement.pdf"', r.headers["content-disposition"])
+        return PdfReader(BytesIO(r.content))
+
+    def test_deux_pages_b1(self):
+        for examen in ("", "2031-03-12", "2039-11-19"):
+            with self.subTest(examen=examen):
+                pdf = self.exporter(examen=examen)
+                self.assertEqual(len(pdf.pages),2)
+                for page in pdf.pages:
+                    self.assertAlmostEqual(float(page.mediabox.width),595.28,places=1)
+                    self.assertAlmostEqual(float(page.mediabox.height),841.89,places=1)
+                fiche,conditions = [p.extract_text() for p in pdf.pages]
+                for label in ("Fiche de traitement","Exercice B1","Périodes computables",
+                              "Développement de la carrière","13/10","470","55 ans","Max."):
+                    self.assertIn(label,fiche)
+                self.assertNotIn("Conditions et hypothèses",fiche)
+                self.assertIn("Conditions et hypothèses",conditions)
+                self.assertNotIn("Développement de la carrière",conditions)
+                # Vérifie la présence de la couleur CSS des événements importants.
+                ops = pdf.pages[0].get_contents().operations
+                self.assertTrue(any(op == b"rg" and len(args)==3 and
+                    all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(234,242,247)))
+                    for args,op in ops))
+
+    def test_longue_fiche(self):
+        # 84 périodes distinctes d'un mois, pour forcer la pagination.
+        dates = [f"{2010+i//12:04d}-{i%12+1:02d}-01" for i in range(85)]
+        noms = [f"Employeur {i:03d}" for i in range(84)]
+        pdf = self.exporter(employeur=noms,debut=dates[:-1],fin=dates[1:])
+        self.assertGreater(len(pdf.pages),2)
+        texts = [p.extract_text() for p in pdf.pages]
+        self.assertIn("Conditions et hypothèses",texts[-1])
+        self.assertTrue(all("Conditions et hypothèses" not in t for t in texts[:-1]))
+        fiche = "\n".join(texts[:-1])
+        for nom in noms:
+            self.assertIn(nom,fiche)
+        self.assertIn("13/10",fiche)
+
+    def test_validation_et_bouton(self):
+        r = self.client.post("/imprimer",data={**self.donnees,"reduction":"13"})
+        self.assertEqual(r.status_code,422)
+        self.assertIn("Calcul impossible",r.text)
+        r = self.client.post("/calculer",data=self.donnees)
+        self.assertEqual(r.status_code,200)
+        self.assertIn('formaction="/imprimer"',r.text)
+
+    def test_texte_echappe(self):
+        pdf = self.exporter(nom="A <b> & B")
+        self.assertIn("A <b> & B",pdf.pages[0].extract_text())
