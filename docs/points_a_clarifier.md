@@ -10,7 +10,7 @@ Les données sont transcrites de A1.pdf et CARR.pdf sans vérification législat
 
 ## Autres questions
 - Dispense d'examen à 50 ans : traitement du dernier avancement et conséquences d'une réussite ultérieure.
-- Date d'effet des avancements/promotions, seniorité, cumul des formations, rang utile et décisions nécessaires.
+- Dates facultatives : prise d'effet au premier du mois suivant sauf si la date est déjà un premier du mois (confirmé). Restent à préciser les autres modalités de date d'effet, notamment la dispense à 50 ans, le cumul des formations, le rang utile et les décisions nécessaires.
 - Avancement en échelon : progression et blocage au dernier échelon confirmés (voir avancement_echelon.md). Classement après avancement/promotion et choix de l'ordre simultané confirmés (avancement_grade.md). Plafonnement confirmé; reste à préciser la simultanéité à la nomination définitive. Si une future grille ne comporte aucun échelon strictement supérieur dès la recherche initiale, la règle applicable devra être précisée.
 - Bonification : chevauchements interdits; aucune période déclarée après la nomination provisoire; nomination provisoire obligatoirement le premier du mois (confirmé). Convention technique proposée : fin égale au début de la période suivante autorisée, sans double comptage. Voir bonification_anciennete.md.
 - Date de référence du jeu de données et bases légales précises.
