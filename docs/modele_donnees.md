@@ -38,4 +38,4 @@ Unicité des clés et ordres, intégrité des références (dont la correspondan
 Le jeu de données doit être associé à une version et date de référence juridique (mécanisme à définir). Pas de dates de validité par ligne pour le moment.
 
 ## Statut
-7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Les paramètres initiaux sont renseignés pour les sept carrières. Aucune validation indépendante de la législation ni moteur de calcul. Les PDF fournis ne sont pas publiés dans le dépôt.
+7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Les paramètres initiaux sont renseignés pour les sept carrières. Moteur de calcul initial implémenté et testé; aucune validation indépendante de la législation. Les PDF fournis ne sont pas publiés dans le dépôt.
