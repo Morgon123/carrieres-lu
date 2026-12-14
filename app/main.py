@@ -150,7 +150,8 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
         request=request, name="index.html",
         context=dict(v=v, groupes=GROUPES, r=resultat, dossier=dossier, erreur=erreur,
                      natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
-                     sous_groupes=ref.sous_groupes, developpement=developpement),
+                     sous_groupes=ref.sous_groupes, developpement=developpement,
+                     est_maximum=lambda e: ref.terminal(resultat.carriere_id, e.situation)),
         status_code=422 if erreur else 200,
     )
 
