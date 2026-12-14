@@ -19,6 +19,6 @@ Une date renseignée doit être utilisée dans le calcul de la condition corresp
 - C2bis transport : prévoir la date du deuxième examen et du classement en rang utile; modalités de saisie à confirmer.
 
 ## Bonification d'ancienneté
-Prochaine étape : définir les périodes à saisir, dates de début et fin, catégories, taux de tâche ou autres paramètres si requis, règles de décompte et de conversion en ancienneté reconnue. Aucune règle de calcul n'est encore validée. Ne pas imposer de convention de décompte des jours, taux ou arrondi avant clarification.
+Trois champs par période : employeur, date de début, date de fin. Nombre de périodes libre. Ajouter automatiquement la période du service provisoire (nomination provisoire → nomination définitive), non modifiable directement. Afficher les dates retenues, la durée de chaque période, le total en années/mois et la date de début fictif de la carrière. Voir [bonification_anciennete.md](bonification_anciennete.md).
 
 Aucun dossier nominatif ne doit être enregistré dans GitHub.
