@@ -2,7 +2,7 @@
 
 ## Champs confirmés le 14 décembre 2026
 - Nom (nom et prénom dans la maquette), date de naissance, date de nomination provisoire : obligatoires. La nomination provisoire doit impérativement être le premier d'un mois; une autre date est une erreur bloquante.
-- Réduction du service provisoire : facultative, nombre entier de mois, 0 par défaut.
+- Réduction du service provisoire : facultative, nombre entier compris entre 0 et 12 mois inclus, 0 par défaut. Toute valeur hors limites ou non entière est une erreur bloquante.
 - Date de réussite de l'examen de promotion, si applicable : facultative.
 - Date d'accomplissement des 12 jours de formation continue (cycle de management public pour A1) : facultative.
 - Date d'accomplissement des 30 jours de formation continue : facultative.
@@ -14,7 +14,6 @@ Une date renseignée doit être utilisée dans le calcul de la condition corresp
 
 ## Propositions techniques à confirmer
 - Taux de tâche durant le service provisoire : 100 % par défaut, 75 % ou 50 % en option (durée normale 24 ou 36 mois selon les sources fournies).
-- Réduction : entier de 0 à 12 mois, sans recalcul automatique du droit à réduction.
 - Date de nomination définitive : ajout de la durée nette en mois calendaires à la nomination provisoire, toujours le premier du mois. La date calculée est donc également le premier du mois.
 - C2bis transport : prévoir la date du deuxième examen et du classement en rang utile; modalités de saisie à confirmer.
 
