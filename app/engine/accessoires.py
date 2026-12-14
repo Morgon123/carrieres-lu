@@ -34,29 +34,18 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
     extension_transport = date(2022, 5, 1)
     examen_requis = any(t.examen for (cid, _), t in ref.transitions.items() if cid == c)
     hypotheses = set()
-    grade_dispense = next((t.destination for (cid, _), t in ref.transitions.items()
-                          if cid == c and t.dispense_age is not None), None)
-    dispense = False
 
     def montant(s: Situation, jour: date) -> int:
         if jour < age or jour < r.nomination_definitive:
             return 0
-        if examen_requis and not dispense:
+        if examen_requis:
             if d.examen_non_reussi or (examen and jour < examen):
                 return 0
         if d.est_employe:
             if jour < vingt_ans:
                 return 0
-            # Le dernier grade accessible dépend de la réussite effective
-            # de l'examen à cette date, non d'une réussite future.
-            examen_acquis = not examen_requis or (
-                not d.examen_non_reussi and (examen is None or jour >= examen))
-            if examen_acquis:
-                cible = grades[-1]
-            elif dispense and grade_dispense:
-                cible = grade_dispense
-            else:
-                return 0
+            # La dispense à 50 ans ne vaut pas réussite de l'examen.
+            cible = grades[-1]
             if s.grade != cible:
                 return 0
         elif c == "C2bis_TRANSPORT" and s.grade == "7":
@@ -72,7 +61,7 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
         else:
             return 0
         points = max(0, ref.grilles[c, cible][-1] - s.points)
-        if points and examen_requis and not dispense and examen is None:
+        if points and examen_requis and examen is None:
             hypotheses.add("Supplément 55 ans — examen de carrière supposé réussi." if d.est_employe
                            else "Supplément 55 ans — examen de promotion supposé réussi.")
         return points
@@ -101,8 +90,6 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
         date_conditions = jour - timedelta(days=1) if jour in seuils else jour
         for e in evenements:
             situation = e.situation
-            if "Dispense examen à 50 ans" in e.detail:
-                dispense = True
             precedent = montant(situation, date_conditions)
             lignes.append(LigneTraitement(e, precedent))
         if situation is None or jour not in seuils:
