@@ -134,7 +134,8 @@ def bases_legales(d, r, ref):
              "DEUXIEME_EXAMEN","FORMATION"} if any(
                 l["regle_id"] in {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DEUXIEME_EXAMEN"}
                 and l["grade_destination"] for l in eligibles) else {"FORMATION"},
-            "Les conditions présumées remplies et le rang utile ne sont pas vérifiés administrativement.")
+            "Les conditions présumées remplies ne sont pas vérifiées administrativement." +
+            (" Rang utile présumé si deuxième examen renseigné." if c=="C2bis_TRANSPORT" else ""))
     ajouter("Report des dates",
             {"REPORT_DATE_CONDITION","DATE_DISPENSE_EXAMEN_50"},
             "Interprétation métier : premier du mois calendaire conservé, sinon mois suivant.")
