@@ -1,15 +1,15 @@
 # Carrières LU
 
-Application web d’établissement et de simulation des carrières des fonctionnaires au Luxembourg.
+Application web d’établissement et de simulation des carrières des fonctionnaires et employés communaux au Luxembourg.
 
 ## Objectif
-Produire une chronologie explicable des grades, échelons et points indiciaires à partir de données individuelles et de règles statutaires, avec export Excel.
+Produire une chronologie explicable des grades, échelons et points indiciaires à partir de données individuelles et de règles statutaires, avec exports Excel et PDF.
 
 ## Périmètre de la première version (validé le 14 décembre 2026)
-La première version est exclusivement consacrée aux fonctionnaires communaux relevant du régime statutaire actuellement applicable. Les fonctionnaires de l'État, les employés communaux, les anciens régimes et la reconstitution de carrières nécessitant des dispositions transitoires entre régimes sont hors périmètre initial. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois). Le supplément personnel à 55 ans est pris en charge dans le périmètre des sept carrières; les autres accessoires sont exclus. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation indépendante des autres groupes et la vérification législative restent à effectuer.
+La première version couvre les fonctionnaires communaux et les employés communaux relevant des régimes actuels. Les fonctionnaires de l'État, le groupe D1 des employés, les anciens régimes et les dispositions transitoires sont exclus. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois); la période d'initiation des employés est fixée à 24 mois, avec réduction possible. Le supplément personnel à 55 ans est simulé pour les deux statuts (base conventionnelle des employés à confirmer); les autres accessoires sont exclus. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation indépendante des autres groupes et la vérification législative restent à effectuer.
 
 ## Architecture proposée
-- Python, FastAPI, Jinja2, JavaScript natif, unittest; openpyxl prévu pour l'export.
+- Python, FastAPI, Jinja2, JavaScript natif, unittest; openpyxl et ReportLab pour les exports.
 - Données statutaires CSV UTF-8 séparées par des points-virgules.
 - Moteur de calcul événementiel indépendant de l'interface et de l'export.
 - Règles datées et référencées; distinction entre droits acquis, décisions et projections.
@@ -63,5 +63,6 @@ Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de b
 - [Modèle de données](docs/modele_donnees.md)
 - [Règles de calcul](docs/regles_calcul.md)
 - [Supplément à 55 ans](docs/supplement_55_ans.md)
+- [Employés communaux](docs/employes_communaux.md)
 
 Ne jamais déposer de dossiers individuels réels dans ce dépôt. Les cas de test doivent être fictifs ou correctement anonymisés.
