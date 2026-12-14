@@ -53,6 +53,17 @@ class ExportExcelTests(unittest.TestCase):
         self.assertEqual(wb["Conditions"]["D6"].value,datetime(2039,12,1))
         self.assertTrue(all(c.data_type!="f" for sheet in wb for row in sheet for c in row))
 
+    def test_periodes_ordre_chronologique(self):
+        ws = self.exporter(employeur=["État","Privé"],
+                           debut=["2020-06-01","2015-08-15"],
+                           fin=["2021-12-31","2020-05-31"]).active
+        self.assertEqual([(ws.cell(i,2).value,ws.cell(i,9).value)
+                          for i in range(15,18)],
+                         [("Privé",datetime(2015,8,15)),
+                          ("État",datetime(2020,6,1)),
+                          ("Service provisoire",datetime(2022,1,1))])
+        self.assertEqual((ws["V18"].value,ws["W18"].value),(8,4))
+
     def test_saisie_texte_et_periodes_variables(self):
         wb = self.exporter(nom="=1+1", employeur=[], debut=[], fin=[])
         ws = wb.active
