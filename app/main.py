@@ -18,6 +18,7 @@ from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
 from app.export_pdf import exporter_pdf
 from app.terminologie import termes, libelles_fin, AVERTISSEMENT
+from app.bases_legales import bases_legales, NOTE_BASES
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -169,6 +170,7 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
                      natures=NATURES, fins=libelles_fin(FINS, v["statut"] == "EMPLOYE"), dates_conditions=dates_conditions,
                      sous_groupes=ref.sous_groupes, developpement=developpement,
                      hypotheses_accessoires=hypotheses_accessoires,
+                     bases=bases_legales(dossier, resultat, ref) if resultat else (), note_bases=NOTE_BASES,
                      remarque=lambda e: remarques(e, resultat, ref, NATURES)),
         status_code=422 if erreur else 200,
     )
