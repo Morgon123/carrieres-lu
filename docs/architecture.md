@@ -14,7 +14,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 2. app/engine/ : calcul chronologique, ancienneté, traitement initial, avancements et promotions.
 3. app/rules/ : règles propres aux régimes et périodes.
 4. app/templates/ : formulaire et présentation des résultats.
-5. app/export_excel.py : export Excel.
+5. app/export_excel.py et app/export_pdf.py : exports Excel et PDF.
 6. tests/ : tests unitaires, intégration et cas pratiques.
 
 ## Étapes
@@ -24,7 +24,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Première implémentation du moteur de calcul (13 tests automatisés réussis)
 - [x] Validation de trois cas pratiques B1 (hors accessoires); autres carrières à valider indépendamment
 - [x] Formulaire web dynamique (FastAPI, Jinja2, JavaScript natif)
-- [x] Affichage des résultats et impression
+- [x] Affichage des résultats et impression PDF (A4 en couleurs, conditions sur une page séparée)
 - [x] Supplément personnel à 55 ans (périmètre V1)
 - [x] Export Excel (fiche A4 et feuille Conditions)
 - [ ] Déploiement Docker
