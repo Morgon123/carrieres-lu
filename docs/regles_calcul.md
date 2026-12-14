@@ -1,40 +1,27 @@
 # Règles de calcul
 
-Aucune règle juridique détaillée n'est encore validée ou implémentée.
+## Principes
+Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes ne sont pas différenciés. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune à définir. Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
 
-## Principes métier communiqués le 14 décembre 2026
-- Chaque groupe est traité sans distinction de sous-groupe. Deux échelons distincts sont prévus dans le grade de computation : service provisoire et base du traitement initial.
-- Les conditions d'avancement en grade sont similaires mais varient selon le groupe et la transition, y compris au sein des niveaux général et supérieur. La transition entre niveaux doit également être définie.
-- Les règles d'avancement en échelon sont communes à tous les groupes de traitement. Elles seront implémentées une seule fois.
-- La structure de grades et d'échelons utilisée est celle du groupe concerné.
+## Conditions transcrites
+- Au niveau général : seuils de 3, 6, et le cas échéant 9 ans après la nomination définitive; délai minimal d'un an entre deux avancements en grade.
+- Examen de promotion au deuxième avancement général : B1 (grade 9), C1 et C2bis (grade 6), C2 (grade 4). Dispense à 50 ans pour un dernier avancement, pas une dispense générale. Effets d'une réussite ultérieure à préciser.
+- Accès au niveau supérieur : 3 ans après le dernier avancement général et au plus tôt 12 ans après nomination; au moins 12 jours de formation. A1 : cycle de management public; autres : formation continue. Transport : deuxième examen réussi et classement en rang utile en plus.
+- Promotion intermédiaire au niveau supérieur (B1 et transport) : 3 ans après la promotion précédente.
+- Dernière promotion : 3 ans après la promotion précédente, au plus tôt 20 ans après nomination, au moins 30 journées de formation continue.
+- Ces paramètres expriment les conditions figurant dans les sources, pas encore les dates d'effet ni une décision automatique.
 
-Les modalités de calcul du traitement initial, les conditions, les durées, les dates d'effet et la fixation de l'échelon après changement de grade restent à définir avec l'utilisateur.
+## Service provisoire
+Durée indiquée pour toutes les carrières : 24 mois à tâche complète; 36 mois à 50 % ou 75 %. Réduction maximale d'un an selon les conditions propres aux groupes : activité professionnelle pertinente, 1 mois pour 4 mois d'activité, périodes inférieures à 4 mois non prises en compte; A1/A2 : stage judiciaire ou diplôme universitaire supplémentaire pertinent; C1/C2/C2bis : volontariat à l'Armée d'au moins 36 mois. Les conditions de formation et modalités exactes de cumul, calcul et réduction restent à préciser. Les cas transport et municipal sont détaillés dans points_a_clarifier.md.
 
-## Premier exemple : A1
-Source de travail : document A1.pdf fourni par l'utilisateur, p. 95 et page suivante, sections B à D. Pas de vérification législative indépendante.
-- Service provisoire : grade 12, échelon 4 (340 points); durée 24 mois à tâche complète, 36 mois à 50 % ou 75 %. Réductions et formation à préciser avant implémentation.
-- Base du traitement initial : grade 12, échelon 3 (320 points), avant application des règles de calcul.
-- Grade 13 : 36 mois depuis la nomination définitive.
-- Grade 14 : 72 mois depuis la nomination définitive; délai minimal entre deux avancements en grade : 12 mois.
-- Grade 15 : 144 mois depuis la nomination et 36 mois depuis l'avancement au grade 14, avec cycle de management public d'au moins 12 jours.
-- Grade 16 : 240 mois depuis la nomination et 36 mois depuis la promotion au grade 15, avec au moins 30 journées de formation continue.
-- Accessoires distincts de la grille : poste à responsabilités particulières (37 points, sous conditions) et prime de doctorat (20 points, sous conditions). Périmètre de calcul à valider.
-
-Les paramètres d'avancement sont des conditions d'éligibilité transcrites, pas des dates d'effet ni des décisions automatiques. Les règles de cumul des formations, d'ancienneté, de réduction du service provisoire et de classement après avancement restent ouvertes.
+## Accessoires de traitement (inventaire, hors grille)
+Majoration pour poste à responsabilités particulières : A1 37, A2 34, B1 32, C1 27, C2 22, transport 27, municipal 22 points, sous conditions.
+Autres accessoires mentionnés : A1 doctorat 20 points; B1 brevet de maîtrise/BTS 10 points les cinq premières années de service puis 15, et professions de santé 15; transport astreinte 22 et conduite 7; municipal astreinte 12, risque 22, police judiciaire 10; C2 supplément de 7 points plafonné au seuil de 150 points pour un traitement de base inférieur à 150. Conditions et caractère pensionnable/non pensionnable à reprendre avant implémentation; le périmètre des accessoires reste à valider.
 
 ## Fiche de définition d'une règle
-- Identifiant et intitulé
-- Régime et champ d'application
-- Base légale exacte et période de validité
-- Données nécessaires
-- Conditions cumulatives ou alternatives
-- Méthode de calcul et date d'effet
-- Priorité en cas d'événements simultanés
-- Exceptions et dispositions transitoires (hors périmètre v1 si liées à un ancien régime)
-- Cas pratiques avec résultats attendus
-- Statut de validation
+Identifiant, champ d'application, base légale et validité, données nécessaires, conditions cumulatives ou alternatives, méthode et date d'effet, priorité des événements simultanés, exceptions, cas pratiques attendus et statut de validation.
 
-## Inventaire initial
-Admission au service provisoire, nomination définitive, traitement initial, bonification d'ancienneté, avancement en échelon, avancement en grade, promotion, changement de carrière, interruptions. Le périmètre précis des cas particuliers reste à valider.
+## À définir
+Bonification d'ancienneté, traitement initial, service provisoire, avancement en échelon, classement après changement de grade, dates d'effet, interruptions, formations et promotions, autres cas particuliers. Ne jamais présenter une promotion conditionnelle comme un droit acquis. Signaler toute donnée ou règle manquante.
 
-Les promotions conditionnelles ne doivent pas être présentées comme des droits acquis. Toute donnée ou règle manquante doit être signalée.
+Sources : A1.pdf et CARR.pdf fournis par l'utilisateur; aucune vérification législative indépendante. Voir [points à clarifier](points_a_clarifier.md).
