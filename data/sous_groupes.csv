@@ -14,3 +14,18 @@ C2_ADMIN;C2;Administratif;C2
 C2_TECH;C2;Technique;C2
 C2bis_TRANSPORT;C2bis;À attributions particulières – Agent de transport;C2bis_TRANSPORT
 C2bis_MUNICIPAL;C2bis;À attributions particulières – Agent municipal;C2bis_MUNICIPAL
+E_A1_ADMIN;A1;Administratif;E_A1
+E_A1_SCI_TECH;A1;Scientifique et technique;E_A1
+E_A1_EDU_PSYCHO;A1;Éducatif et psycho-social;E_A1
+E_A2_ADMIN;A2;Administratif;E_A2
+E_A2_SCI_TECH;A2;Scientifique et technique;E_A2
+E_A2_EDU_PSYCHO;A2;Éducatif et psycho-social;E_A2
+E_B1_ADMIN;B1;Administratif;E_B1
+E_B1_TECH;B1;Technique;E_B1
+E_B1_EDU_PSYCHO;B1;Éducatif et psycho-social;E_B1
+E_C1_ADMIN;C1;Administratif;E_C1
+E_C1_TECH;C1;Technique;E_C1
+E_C1_EDU_PSYCHO;C1;Éducatif et psycho-social;E_C1
+E_C2_ADMIN;C2;Administratif;E_C2
+E_C2_TECH;C2;Technique;E_C2
+E_C2_EDU_PSYCHO;C2;Éducatif et psycho-social;E_C2
