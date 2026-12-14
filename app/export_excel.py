@@ -13,6 +13,7 @@ from openpyxl.utils import get_column_letter
 from app.engine.calcul import ajouter_mois, reporter
 from app.engine.accessoires import supplement_55
 from app.terminologie import termes, libelles_evenements, AVERTISSEMENT
+from app.bases_legales import bases_legales, NOTE_BASES
 
 DATE_FMT = "dd/mm/yyyy"
 BLEU = "DCE6F1"
@@ -196,6 +197,24 @@ def exporter_fiche(d, r, ref, natures, fins):
         row += 1
         ecrire(detail,row,2,5,note,align="left")
         detail.row_dimensions[row].height = 32
+    row += 2
+    ecrire(detail,row,2,5,"BASES LÉGALES",bold=True,border=True,size=13)
+    row += 1
+    ecrire(detail,row,2,5,NOTE_BASES,align="left",size=10)
+    detail.row_dimensions[row].height = 42
+    for rubrique in bases_legales(d,r,ref):
+        row += 1
+        ecrire(detail,row,2,5,rubrique.titre,align="left",bold=True,fill=BLEU)
+        for reference in rubrique.references:
+            row += 1
+            cell = ecrire(detail,row,2,5,reference.libelle,align="left",size=10,color="FF205C76")
+            cell.hyperlink = reference.url
+            cell.font = Font(name="Calibri",size=10,color="FF205C76",underline="single")
+            detail.row_dimensions[row].height = max(20,14*((len(reference.libelle)+79)//80))
+        if rubrique.note:
+            row += 1
+            ecrire(detail,row,2,5,rubrique.note,align="left",size=10)
+            detail.row_dimensions[row].height = max(22,14*((len(rubrique.note)+79)//80))
     row += 1
     ecrire_avertissement(detail,row,5)
     detail.row_dimensions[row].height = 56
