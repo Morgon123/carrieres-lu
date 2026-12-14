@@ -16,6 +16,9 @@ Grade 9 → 10 : nomination définitive + 108 mois; grade 9 + 12 mois; examen r�
 ## Saisie
 La date vide signifie, conformément à la règle de projection déjà confirmée, examen supposé réussi au moment requis. Pour représenter un examen jamais réussi, proposer une option explicite et distincte « Examen non réussi / non présenté ». Date et option sont mutuellement exclusives. États proposés : réussite présumée, réussite datée, absence de réussite. Proposition d'interface à valider.
 
+## Deuxième examen — C2bis transport
+Contrairement au premier examen, une date vide signifie que l'accès au niveau supérieur est bloqué. Continuer jusqu'au dernier échelon du grade 7 si les autres conditions permettent d'y accéder. Si la date est renseignée, appliquer le report de date et les conditions cumulatives de la promotion au grade 7bis. Le rang utile est présumé satisfait avec une date renseignée pour la simulation (hypothèse proposée à confirmer, aucun champ distinct demandé).
+
 ## Cas pratiques
 Nomination définitive 2025-01-01, grade 8 au 2028-01-01, anniversaire des 50 ans 2032-06-15 :
 - Date d'examen vide : réussite supposée, grade 9 au 2031-01-01; grade 10 au 2034-01-01.
