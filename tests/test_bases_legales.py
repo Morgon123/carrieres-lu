@@ -1,0 +1,103 @@
+from datetime import date
+from io import BytesIO
+import unittest
+
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from pypdf import PdfReader
+
+from app.bases_legales import bases_legales, catalogue
+from app.engine.calcul import Dossier, Referentiel, calculer
+from app.main import app
+
+
+class BasesLegalesTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ref=Referentiel()
+
+    def dossier(self,sg,**kw):
+        return Dossier("Cas fictif",date(1990,6,15),date(2023,1,1),sg,**kw)
+
+    def test_catalogue_integrite(self):
+        refs,liens=catalogue()
+        self.assertTrue(all(l["reference_id"] in refs for l in liens if l["reference_id"]))
+        self.assertTrue(all(r["url"].startswith("https://") for r in refs.values()))
+        self.assertEqual(len(refs),80)
+
+    def test_filtrage_toutes_carrieres(self):
+        attendus={
+            "A1":"Art. 12 (1) a) à c)", "A2":"Art. 12 (2) a) à c)",
+            "B1":"Art. 12 (3) a) à c)", "C1":"Art. 12 (4)",
+            "C2":"Art. 12 (6)", "C2bis_TRANSPORT":"Art. 12 (5) 1°",
+            "C2bis_MUNICIPAL":"Art. 12 (5) 2°",
+            "E_A1":"Art. 43 (1)-(2)", "E_A2":"Art. 44 (1)-(2)",
+            "E_B1":"Art. 45 (1)-(2)", "E_C1":"Art. 46 (1)-(2)", "E_C2":"Art. 47",
+        }
+        for sg,params in self.ref.sous_groupes.items():
+            with self.subTest(sous_groupe=sg):
+                d=self.dossier(sg)
+                r=calculer(d,self.ref)
+                rubriques=bases_legales(d,r,self.ref)
+                references=[x for rubrique in rubriques for x in rubrique.references]
+                articles={a for x in references for a in x.articles}
+                c=params["carriere_id"]
+                self.assertIn(attendus[c],articles)
+                for autre,article in attendus.items():
+                    if autre!=c:
+                        self.assertNotIn(article,articles)
+                self.assertIn("Art. 35" if d.est_employe else "Art. 26 (8)",articles)
+                self.assertNotIn("Art. 26 (8)" if d.est_employe else "Art. 35",articles)
+                self.assertNotIn("Art. 7 (4)" if d.est_employe else "Art. 22 (2)",articles)
+                self.assertIn("Art. 22 (2)" if d.est_employe else "Art. 7 (4)",articles)
+                self.assertFalse(any("RGD du 14.08.2017" in x.source for x in references))
+                self.assertFalse(any("Art. 8 (ancienne" in a for a in articles))
+                self.assertEqual(len({x.titre for x in rubriques}),len(rubriques))
+                if d.est_employe:
+                    echelon=next(x for x in rubriques if x.titre=="Avancements en échelon")
+                    self.assertIn("renvoi précis à confirmer",echelon.note)
+
+    def test_examen_bloquant(self):
+        d=self.dossier("B1_ADMIN",examen_non_reussi=True)
+        r=calculer(d,self.ref)
+        rubriques=bases_legales(d,r,self.ref)
+        self.assertTrue(any(x.titre=="Examens et formations" for x in rubriques))
+        d=self.dossier("E_A1_ADMIN")
+        rubriques=bases_legales(d,calculer(d,self.ref),self.ref)
+        articles={a for x in rubriques for y in x.references for a in y.articles}
+        self.assertNotIn("Art. 38",articles)
+
+    def test_trois_formats(self):
+        client=TestClient(app)
+        for statut,sg,article,exclu in [
+            ("FONCTIONNAIRE","B1_ADMIN","Art. 12 (3) a) à c)","Art. 45 (1)-(2)"),
+            ("EMPLOYE","E_B1_ADMIN","Art. 45 (1)-(2)","Art. 12 (3) a) à c)"),
+        ]:
+            with self.subTest(statut=statut):
+                data=dict(statut=statut,nom="Cas fictif",naissance="1990-06-15",
+                          nomination_provisoire="2023-01-01",groupe="B1",sous_groupe_id=sg,
+                          duree_service="24",reduction="0")
+                html=client.post("/calculer",data=data)
+                self.assertEqual(html.status_code,200)
+                section=html.text.split('id="bases-legales"',1)[1]
+                self.assertIn(article,section)
+                self.assertNotIn(exclu,section)
+                self.assertIn('href="https://',section)
+                self.assertIn("Bases légales",section)
+                pdf=client.post("/imprimer",data=data)
+                self.assertEqual(pdf.status_code,200)
+                pages=PdfReader(BytesIO(pdf.content)).pages
+                conditions=" ".join(" ".join(p.extract_text().split()) for p in pages[1:])
+                self.assertIn("Bases légales",conditions)
+                self.assertIn(article,conditions)
+                self.assertNotIn(exclu,conditions)
+                self.assertTrue(any(a.get_object().get("/A",{}).get("/URI")
+                                    for page in pages[1:] for a in page.get("/Annots",[])))
+                xlsx=client.post("/exporter",data=data)
+                self.assertEqual(xlsx.status_code,200)
+                wb=load_workbook(BytesIO(xlsx.content))
+                cellules=[c for row in wb["Conditions"] for c in row if c.value]
+                self.assertTrue(any(c.value=="BASES LÉGALES" for c in cellules))
+                self.assertTrue(any(article in str(c.value) and c.hyperlink for c in cellules))
+                self.assertFalse(any(exclu in str(c.value) for c in cellules))
+                self.assertFalse(any(c.data_type=="f" for c in cellules))
