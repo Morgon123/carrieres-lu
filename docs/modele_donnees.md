@@ -1,34 +1,40 @@
 # Modèle de données
 
 ## Périmètre et principes (14 décembre 2026)
+Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes sont équivalents sauf C2bis, qui distingue agent de transport et agent municipal. Sept structures principales sont donc définies. Les cas particuliers au sein du sous-groupe transport et le classement initial municipal restent à préciser.
 
-Fonctionnaires communaux relevant du régime actuel. Les six groupes de traitement communiqués sont A1, A2, B1, C1, C2 et C2bis. L'utilisateur a confirmé que les sous-groupes d'un même groupe sont traités de manière identique pour ce projet; aucun identifiant de sous-groupe n'est donc nécessaire. Chaque groupe comprend une succession de grades répartis en niveau général puis supérieur. Un même numéro de grade peut avoir une structure différente selon le groupe : allongements ou remplacement d'un échelon notamment.
-
-La structure effective de chaque groupe sera saisie intégralement, sans héritage d'un grade standard ni application d'exceptions lors du calcul. La duplication limitée des échelons communs est volontaire. Le schéma ci-dessous est une proposition technique basée sur les indications métier; les premières valeurs A1 ont été transcrites de l'exemple fourni par l'utilisateur, sans vérification indépendante des textes légaux.
+Chaque carrière est identifiée par carriere_id, distinct du groupe. Les grades et échelons sont définis intégralement par carrière, sans héritage ni exceptions appliquées à la grille pendant le calcul. Les grades sont des chaînes de caractères (7bis, 8bis notamment); l'ordre explicite détermine la progression.
 
 ## Fichiers
-CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires. Une cellule vide n'implique pas zéro.
+CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 
-| Fichier | Colonnes | Clé |
-|---|---|---|
-| carrieres.csv | groupe, grade_computation, echelon_service_provisoire, echelon_base_traitement_initial | groupe |
-| grades.csv | groupe, grade, niveau, ordre | groupe + grade |
-| echelons.csv | groupe, grade, echelon, ordre, points_indiciaires | groupe + grade + echelon |
-| avancements.csv | groupe, grade_origine, grade_destination, regle_id, mois_depuis_nomination, mois_depuis_avancement_precedent, type_formation, jours_formation_min | à préciser selon les conditions et alternatives |
-| regimes.csv | Référentiel réservé aux versions/régimes | id |
-| references_legales.csv | Sources juridiques | id |
+| Fichier | Clé et objet |
+|---|---|
+| carrieres.csv | carriere_id; groupe, libellé, grade de computation, échelons de référence, statut des paramètres initiaux |
+| grades.csv | carriere_id + grade; niveau et ordre |
+| echelons.csv | carriere_id + grade + echelon; ordre et points indiciaires |
+| avancements.csv | carriere_id + grade_origine + grade_destination; conditions |
+| regimes.csv | id; réservé aux versions/régimes |
+| references_legales.csv | id; sources juridiques |
 
-### Sémantique
-- Les deux échelons de référence sont distincts : traitement du service provisoire et base du calcul du traitement initial à la nomination définitive. Ils renvoient au grade de computation. Le classement effectif reste à calculer.
-- Le niveau prend les valeurs GENERAL ou SUPERIEUR. L'ordre des grades est défini sur toute la carrière, non séparément par niveau.
-- L'échelon est une désignation; son ordre est une position distincte dans le grade. Les allongements sont des lignes supplémentaires, les remplacements figurent directement dans la structure effective.
-- Les avancements en grade sont propres au groupe et à la transition. Les premières conditions cumulatives A1 sont saisies en mois et en jours de formation; une cellule vide signifie qu'aucune condition de ce type n'est renseignée, pas nécessairement qu'elle est juridiquement inapplicable. Les types de formation sont distincts; la liste des paramètres sera adaptée aux autres groupes.
-- L'avancement en échelon relève d'une règle commune du moteur, sans répétition des conditions dans les CSV.
+### Paramètres d'avancement
+- regle_id : AVANCEMENT_GENERAL ou PROMOTION_SUPERIEUR (fonctions communes à implémenter).
+- mois_depuis_nomination : seuil depuis nomination définitive.
+- mois_depuis_avancement_precedent : délai minimal depuis l'avancement ou la promotion précédente.
+- type_formation et jours_formation_min : type et durée de formation (cycle de management public distinct de formation continue).
+- examen_promotion_requis : premier examen; 1 = requis, 0 = non indiqué comme condition directe de cette transition.
+- age_dispense_examen_dernier_avancement : âge de dispense pour un **dernier** avancement; ne pas en déduire un accès automatique aux grades suivants.
+- deuxieme_examen_requis, rang_utile_requis : conditions d'accès au niveau supérieur du transport.
+- Les conditions sont cumulatives sauf la dispense d'examen explicitement prévue. Une cellule vide n'est pas zéro; pour les paramètres d'avancement elle indique un seuil non renseigné dans la source. Pour les paramètres initiaux municipaux, elle indique une donnée non résolue.
+- Les modalités de date d'effet, d'ancienneté, de formation et de classement restent à définir avant implémentation.
+
+### Paramètres initiaux
+Deux échelons distincts dans le grade de computation : traitement du service provisoire et base du calcul du traitement initial. Le statut TRANSCRIT n'est pas une validation légale. CAS_PARTICULIER_A_PRECISER et A_VERIFIER imposent de résoudre les cas concernés avant utilisation; ne pas appliquer un défaut silencieusement. Voir [points à clarifier](points_a_clarifier.md).
 
 ### Validation prévue
-Unicité des clés, intégrité des références, ordres positifs et uniques dans chaque séquence, niveaux cohérents, échelons de référence présents dans le grade de computation, valeurs indiciaires renseignées avant toute utilisation en production et transitions reliant des grades du même groupe. Comparer les grades homonymes entre groupes pour faciliter la détection d'écarts de saisie, sans interdire les différences légitimes.
+Unicité des clés et ordres, intégrité des références, niveaux cohérents, valeurs indiciaires renseignées, échelons de référence valides lorsqu'ils sont connus, transitions adjacentes au sein de la même carrière. Comparer les grades homonymes sans interdire les différences légitimes.
 
-Le jeu de données doit être associé à une version et une date de référence juridique (mécanisme à définir). Les dates de validité par ligne ne sont pas nécessaires pour la première version à régime unique, sous réserve de validation. Les fichiers regimes.csv et references_legales.csv sont conservés pour la traçabilité et les extensions.
+Le jeu de données doit être associé à une version et date de référence juridique (mécanisme à définir). Pas de dates de validité par ligne pour le moment.
 
 ## Statut
-Les six identifiants de groupe sont renseignés. A1 : 5 grades, 51 échelons, 4 transitions et deux échelons de référence, transcrits du document A1.pdf (p. 95 et page suivante, sections B et C). Les cinq autres groupes restent à renseigner. Aucun moteur de calcul ni validation juridique indépendante à ce stade. Le PDF fourni n'est pas publié dans le dépôt.
+7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Aucune validation indépendante de la législation ni moteur de calcul. Les PDF fournis ne sont pas publiés dans le dépôt.
