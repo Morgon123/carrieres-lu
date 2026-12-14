@@ -157,3 +157,104 @@ BONIFICATION;;;;CIRC3757_1_2;APPLICATION;Depuis 01.01.2020 intégralité des pé
 BONIFICATION_ANCIENNE;;;;R20170814_ART8;NON_APPLIQUE;Règle de 50 pour cent pour tâche privée au plus égale à mi-temps incompatible avec art. 5 (1) du RGD traitements actuel - abrogation formelle non vérifiée
 BONIFICATION_SERVICE_PROVISOIRE;;;;CIRC3757_1_2;APPLICATION;Service provisoire intégralement bonifié depuis 01.01.2020
 ECHELON_DEBUT;;;;CIRC3757_1_2;APPLICATION;Troisième échelon depuis 01.01.2020 dans carrières ordinaires
+CHAMP_APPLICATION;E_*;;;EC_ART1;DIRECT;Application du règlement employés et des dispositions fonctionnaires applicables
+CHAMP_APPLICATION;E_*;;;EC_ART2;DIRECT;Engagement contractuel à tâche complète ou partielle
+NOMINATION_PROVISOIRE;E_*;;;EC_ART4;DIRECT;Engagement par conseil communal
+TRAITEMENT_BASE;E_*;;;EC_ART16_17;DIRECT;Indemnité de base en points selon grade et échelon
+TRAITEMENT_BASE;E_*;;;EC_ART15;DIRECT;Proratisation hors calcul des points à tâche complète
+STRUCTURE_CARRIERE;E_*;;;EC_ART41_42;DIRECT;Catégories A B C et niveaux général et supérieur
+ECHELON_SERVICE_PROVISOIRE;E_*;;;EC_ART20_1;DIRECT;Troisième échelon première année et quatrième deuxième année
+DUREE_SERVICE_PROVISOIRE;E_*;;;EC_ART20_3;DIRECT;Deux ans de période d'initiation à compter du CDI
+REDUCTION_SERVICE_PROVISOIRE;E_*;;;EC_ART20_5;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
+REDUCTION_SERVICE_PROVISOIRE;E_*;;;R20170814_ART2;DIRECT;Maximum douze mois - réduction manuelle
+NOMINATION_DEFINITIVE;E_*;;;EC_ART21_1;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+CALCUL_NOMINATION_DEFINITIVE;E_*;;;EC_ART20_5;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
+BONIFICATION;E_*;;;EC_ART21_1;DIRECT;Renvoi exprès à art. 5 du RGD traitements
+BONIFICATION;E_*;;;F_ART5_1;DIRECT;Toutes périodes de travail complet ou partiel en totalité et mois entiers par renvoi art. 21 (1)
+BONIFICATION_REPORT;E_*;;;F_ART5_2;DIRECT;Report dates de périodes par renvoi art. 21 (1)
+BONIFICATION_SERVICE_PROVISOIRE;E_*;;;EC_ART21_1;APPLICATION;Période d'initiation incluse avant début de carrière
+ECHELON_DEBUT;E_*;;;EC_ART21_2;DIRECT;Computation au troisième échelon
+DEBUT_FICTIF;E_*;;;F_ART5_1;CONVENTION;Soustraction du total de mois au début de carrière
+BONIFICATION_CONTROLES;E_*;;;F_ART5_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+NOMINATION_PREMIER_DU_MOIS;E_*;;;EC_ART14;CONVENTION;Restriction de saisie - indemnité due dès entrée en service avec exception premier jour ouvrable
+REPORT_DATE_CONDITION;E_*;;;EC_ART26;A_REVOIR;Texte vise naissance et entrée en service - premier jour ouvrable - effet examen et formation à préciser
+ECHELON_PREMIER;E_*;;;F_ART7;INTERPRETATION;Un an après point de départ fictif par assimilation - renvoi précis à confirmer
+ECHELON_PERIODIQUE;E_*;;;F_ART7;INTERPRETATION;Deux ans dans échelon par assimilation - renvoi précis à confirmer
+CLASSEMENT_GRADE;E_*;;;EC_ART23;INTERPRETATION;Algorithme de classement en deux étapes comme fonctionnaires
+ANCIENNETE_ECHELON;E_*;;;EC_ART23;DIRECT;Report ancienneté sauf dernier échelon allongé
+ECHELON_PLAFOND;E_*;;;EC_ART23;APPLICATION;Pas d'échelon au-delà du dernier
+REPRISE_ECHELON_APRES_MAX;E_*;;;EC_ART23;APPLICATION;Reprise échéance au changement de grade hors maximum
+SIMULTANEITE_GRADE_ECHELON;E_*;;;EC_ART23;CONVENTION;Comparer les deux ordres - retenir plus favorable
+SIMULTANEITE_NOMINATION;E_*;;;EC_ART21_1;CONVENTION;Début de carrière puis échelon sur lignes distinctes
+PLAFONNEMENT_CLASSEMENT;E_*;;;EC_ANN_I;CONVENTION;Ne pas inventer d'échelon supplémentaire
+ANNEES_GRADE;E_*;;;EC_ART22_3;DIRECT;Années de bons et loyaux services depuis début de carrière
+ANNEES_GRADE;E_*;;;EC_ART41_42;DIRECT;Années depuis début de carrière sous réserve congés prévus par statut
+ANNEES_GRADE;E_*;;;L1985_ART32_8;DIRECT;Temps partiel intégral pour progression - applicable aux employés selon art. 1er (4)
+GRILLES;E_*;;;EC_ANN_I;DIRECT;239 échelons dans 22 grilles contrôlés
+ALLONGEMENT;E_B1;12;;EC_ART45;DIRECT;Grade 12 échelon 10 = 435
+ALLONGEMENT;E_C2;5;;EC_ART47;DIRECT;Grade 5 échelon 12 = 259
+EXAMEN_CARRIERE;E_*;;;EC_ART38;DIRECT;Conditions d'admission et procédure - non vérifiées dans la simulation
+SUPPLEMENT_55_ANS;E_*;;;EC_ART35;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
+SUPPLEMENT_EXAMEN;E_*;;;EC_ART35;DIRECT;Examen réussi sauf dispense légale ou absence d'examen
+SUPPLEMENT_DISPENSE_50;E_*;;;EC_ART35;INTERPRETATION;Dispense pour second avancement assimilée à dispense au sens du supplément - à confirmer
+SUPPLEMENT_REPORT_55;E_*;;;EC_ART35;DIRECT;Premier du mois suivant le 55e anniversaire
+SUPPLEMENT_RECALCUL;E_*;;;EC_ART35;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
+SUPPLEMENT_EXAMEN_TARDIF;E_*;;;EC_ART35;INTERPRETATION;Cessation temporaire si réussite ouvre accès à un grade final supérieur non atteint
+PLAFOND_SIMULATION;E_*;;;EC_ART39;CONVENTION;Projection sans cessation de fonctions ni limite d'âge - ne vaut pas droit réel
+CONDITIONS_PRESUMEES;E_*;;;EC_ART18_19;CONVENTION;Admission et classement ordinaire présumés - dérogations individuelles non modélisées
+CHANGEMENT_GROUPE;E_*;;;EC_ART24;HORS_PERIMETRE;Reconstitution ou avancement en grade - à implémenter ultérieurement
+REENGAGEMENT;E_*;;;EC_ART27;HORS_PERIMETRE;Maintien indemnité et ancienneté sous conditions
+SUPPLEMENT_150;E_*;;;EC_ART28_2;HORS_PERIMETRE;Sept points limités à 150 au début de carrière
+AVANCEMENT_GENERAL;E_A1;12;13;EC_ART43;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_A1;13;14;EC_ART43;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A1;13;14;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+PROMOTION_SUPERIEUR;E_A1;14;15;EC_ART43;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A1;14;15;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+FORMATION;E_A1;14;15;EC_ART43;DIRECT;30 jours ou dispense/équivalence selon texte
+AVANCEMENT_GENERAL;E_A2;10;11;EC_ART44;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_A2;11;12;EC_ART44;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A2;11;12;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+PROMOTION_SUPERIEUR;E_A2;12;13;EC_ART44;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A2;12;13;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+FORMATION;E_A2;12;13;EC_ART44;DIRECT;30 jours ou dispense/équivalence selon texte
+AVANCEMENT_GENERAL;E_B1;7;8;EC_ART45;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_B1;8;9;EC_ART45;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1;8;9;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART45;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
+DATE_DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+EXAMEN_CARRIERE;E_B1;8;9;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+AVANCEMENT_GENERAL;E_B1;9;10;EC_ART45;DIRECT;Seuil réglementaire de 132 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1;9;10;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+EXAMEN_CARRIERE;E_B1;9;10;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+PROMOTION_SUPERIEUR;E_B1;10;11;EC_ART45;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1;10;11;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+EXAMEN_CARRIERE;E_B1;10;11;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+FORMATION;E_B1;10;11;EC_ART45;DIRECT;12 jours ou dispense/équivalence selon texte
+PROMOTION_SUPERIEUR;E_B1;11;12;EC_ART45;DIRECT;Seuil réglementaire de 300 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1;11;12;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+EXAMEN_CARRIERE;E_B1;11;12;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+FORMATION;E_B1;11;12;EC_ART45;DIRECT;30 jours ou dispense/équivalence selon texte
+AVANCEMENT_GENERAL;E_C1;4;5;EC_ART46;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_C1;5;6;EC_ART46;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_C1;5;6;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART46;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
+DATE_DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+EXAMEN_CARRIERE;E_C1;5;6;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+PROMOTION_SUPERIEUR;E_C1;6;7bis;EC_ART46;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_C1;6;7bis;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+EXAMEN_CARRIERE;E_C1;6;7bis;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+FORMATION;E_C1;6;7bis;EC_ART46;DIRECT;30 jours ou dispense/équivalence selon texte
+AVANCEMENT_GENERAL;E_C2;2;3;EC_ART47;DIRECT;Seuil réglementaire de 36 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_C2;3;4;EC_ART47;DIRECT;Seuil réglementaire de 72 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_C2;3;4;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART47;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
+DATE_DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
+EXAMEN_CARRIERE;E_C2;3;4;EC_ART47;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
+PROMOTION_SUPERIEUR;E_C2;4;5;EC_ART47;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_C2;4;5;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+FORMATION;E_C2;4;5;EC_ART47;DIRECT;30 jours ou dispense/équivalence selon texte
+STRUCTURE_CARRIERE;E_A1;;;EC_ART43;DIRECT;Niveaux et grades du groupe
+STRUCTURE_CARRIERE;E_A2;;;EC_ART44;DIRECT;Niveaux et grades du groupe
+STRUCTURE_CARRIERE;E_B1;;;EC_ART45;DIRECT;Niveaux et grades du groupe
+STRUCTURE_CARRIERE;E_C1;;;EC_ART46;DIRECT;Niveaux et grades du groupe
+STRUCTURE_CARRIERE;E_C2;;;EC_ART47;DIRECT;Niveaux et grades du groupe
