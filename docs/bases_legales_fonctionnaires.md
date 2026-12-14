@@ -14,7 +14,7 @@ Source complémentaire consultée le 14 décembre 2026 : [loi modifiée du 24 d�
 
 - `data/references_legales.csv` : identifiants stables de chaque disposition et lien vers la version consultée. Les champs de validité sont laissés vides volontairement : 01.08.2026 est la date de consolidation et non la date d'entrée en vigueur de chaque règle.
 - `data/regles_references.csv` : liens des règles générales et des transitions (clé carrière + grade origine + destination) vers les dispositions. Périmètre fonctionnaires uniquement. Les identifiants hors transitions désignent des règles métier, non de nouvelles fonctions Python.
-- Statuts : DIRECT = principe ou donnée explicitement énoncé; APPLICATION = conséquence opérationnelle du texte; INTERPRETATION = interprétation métier à documenter/confirmer; CONVENTION = choix de simulation ou de présentation; A_REVOIR = écart ou question à résoudre; BASE_NON_IDENTIFIEE = exigence implémentée dont la base précise n'est pas trouvée dans le texte; SOURCE_COMPLEMENTAIRE = autre texte nécessaire. Une référence associée à une convention ne constitue pas sa validation juridique.
+- Statuts : DIRECT = principe ou donnée explicitement énoncé; APPLICATION = conséquence opérationnelle du texte; INTERPRETATION = interprétation métier à documenter/confirmer; CONVENTION = choix de simulation ou de présentation; A_REVOIR = écart ou question à résoudre; BASE_NON_IDENTIFIEE = exigence implémentée dont la base précise n'est pas trouvée dans le texte; SOURCE_COMPLEMENTAIRE = autre texte nécessaire; HORS_PERIMETRE = disposition non implémentée; NON_APPLIQUE = ancienne règle exclue de la simulation actuelle. Une référence associée à une convention ne constitue pas sa validation juridique.
 
 ## Règles générales
 
@@ -26,7 +26,7 @@ Source complémentaire consultée le 14 décembre 2026 : [loi modifiée du 24 d�
 | Traitement de début de carrière et traitement initial | Art. 2 (2)-(3), art. 4 (1), art. 5 | 3-4 | Distinction entre échelon de référence et classement après bonification |
 | Grade de computation | Art. 4 (2)-(3) | 3 | Premier grade du niveau général; règle particulière C2bis |
 | Service provisoire, rémunération | Art. 35 (1) | 25 | Quatrième échelon |
-| Service provisoire, durée et réduction maximale | Statut général, art. 4 (1) | 10 (loi) | 24 mois à tâche complète, 36 à 50/75 %; minima 12 et 24 mois; réduction maximale de 12 mois. Admissibilité à la réduction : RGD du 14.08.2017 à examiner | 
+| Service provisoire, durée et réduction maximale | Statut général, art. 4 (1) | 10 (loi) | 24 mois à tâche complète, 36 à 50/75 %; minima 12 et 24 mois; réduction maximale de 12 mois. Admissibilité à la réduction : RGD du 14.08.2017, art. 2 à 5; droit individuel non calculé | 
 | Nomination définitive | Statut général, art. 5 | 11 (loi) | Effet à l'échéance du service provisoire sous réserve des conditions d'admission; pas de suspension ou prolongation dans le modèle | 
 | Intervalle minimal entre avancements en grade | Statut général, art. 7 (4) | 15 (loi) | Un an minimum, délais réglementaires plus longs maintenus |
 | Bonification | Art. 5 (1) | 4 | Périodes de travail complet/partiel bonifiées intégralement; mois entiers; période de service provisoire incluse en tant que période de travail avant nomination définitive |
@@ -80,7 +80,7 @@ Transport grade 7 : cible du dernier échelon du grade 7bis (320), sous réserve
 2. **Délai de 12 mois entre avancements en grade — résolu** : art. 7 (4) du statut général (« Le délai minimal entre deux avancements en grade est d’une année. »). Les délais supplémentaires des promotions découlent du RGD. L'art. 1er (4) du statut général n'étend pas l'art. 7 aux employés communaux; rechercher une éventuelle règle propre dans leur RGD.
 3. **Art. 8 (2)** : confirmer l'interprétation exacte du classement hors maximum (échelon d'origine augmenté puis recherche du premier supérieur), du plafonnement et de la simultanéité. Le texte ne détaille pas le choix du meilleur ordre.
 4. **Dispense 50 ans** : art. 12 dit « âgé de cinquante ans au moins ». La date systématiquement au mois suivant, même si naissance un premier du mois, est une convention à rapprocher de l'art. 6 (2). Vérifier que la dispense de second avancement constitue aussi une dispense au sens de l'art. 26 (8).
-5. **Service provisoire — partiellement résolu** : art. 4 (1) du statut général confirme les durées normales et minimales; art. 5 confirme l'effet de la nomination définitive à l'échéance du service provisoire. Reste à examiner le RGD modifié du 14.08.2017 pour les conditions de réduction. Les suspensions, prolongations et dispenses de stage (art. 4 (3)-(4) et cas spéciaux) ne sont pas simulées.
+5. **Service provisoire — bases de calcul identifiées** : art. 4 (1) du statut général confirme les durées normales et minimales; art. 5 confirme l'effet de la nomination définitive à l'échéance du service provisoire. Le texte du RGD modifié du 14.08.2017 consolidé au 01.07.2023, communiqué par l'utilisateur, précise les conditions de réduction aux art. 2 à 5. Les conditions individuelles ne sont pas calculées. Les suspensions, prolongations et dispenses de stage (art. 4 (3)-(4) et cas spéciaux) ne sont pas simulées.
 6. **Projection** : pas d'interruptions, pas de cessation de fonctions ni d'âge limite, pas de vérification des décisions de nomination, de promotion ou des certificats; ne pas assimiler la projection à un droit acquis. Le moteur simule les points à tâche complète, non le montant réellement payé.
 
 ## Dispositions non implémentées à ne pas confondre avec des erreurs des cas pris en charge
@@ -103,3 +103,24 @@ Ce contrôle ne remplace ni les tests pratiques ni la vérification des textes c
 - Art. 22 (p. 20) : base de l'habilitation réglementaire des traitements des fonctionnaires et des rémunérations des employés.
 - Art. 32 (8) (p. 29) : service à temps partiel considéré comme activité intégrale pour les avancements, promotions et admission à l'examen; traitement et accessoires proportionnels au degré de tâche. Le calcul en points à tâche complète ne calcule pas le traitement effectivement versé.
 - Les règles de congé, suspension, cessation de fonctions et carrière atypique ne sont pas intégrées dans cette étape.
+
+## Apports du RGD modifié du 14 août 2017 (Mémorial A 767)
+
+Source : texte de la consolidation au 01.07.2023 communiqué par l'utilisateur le 14.12.2026; modifications des 12.09.2019 et 25.05.2023. [Publication initiale](https://legilux.public.lu/eli/etat/leg/rgd/2017/08/14/a767/jo). La version consolidée et l'abrogation formelle éventuelle de dispositions n'ont pas pu être vérifiées intégralement sur Legilux.
+
+| Disposition | Objet | Incidence sur la simulation |
+|---|---|---|
+| Art. 1er | Champ d'application | Chapitre 2 applicable aux agents en service provisoire, y compris employés visés par le texte |
+| Art. 2 | Changement de groupe, plafond, formation | 1 mois par 4 mois de service dans groupe initial, prorata du taux d'occupation; périodes inférieures à 4 mois exclues; plafond 12 mois; formation réalisable pendant le service provisoire |
+| Art. 3 | A1/A2 | Stage judiciaire réussi ou diplôme universitaire supplémentaire pertinent : réduction maximale d'un an; activité correspondant à la formation universitaire : 1 mois par 4 mois |
+| Art. 4 | B | Expérience pertinente : 1 mois par 4 mois, maximum 12 mois |
+| Art. 5 | C et D | Expérience pertinente : mêmes conditions; volontariat à l'Armée d'au moins 36 mois : réduction d'un an |
+| Art. 6-7 | Formation et examens | Programme individuel et examens adaptés, hors périmètre |
+| Art. 8 | Ancienne bonification du privé à 50/100 % selon taux de tâche | Non appliquée au régime actuel, voir ci-dessous |
+| Art. 9 | Procédure et justificatifs | Le texte fourni prévoit décision du conseil communal sous approbation ministérielle; maintien de cette procédure à vérifier séparément; le logiciel ne décide pas du droit |
+
+Le calcul utilise une réduction déjà déterminée, saisie en mois entiers (0 à 12). Il ne qualifie pas les périodes ni les diplômes et ne décide pas de la réduction. Le plafond légal et la durée minimale sont confirmés; aucune modification de l'algorithme.
+
+### Bonification d'ancienneté : ancienne règle de l'art. 8
+
+L'art. 8 du RGD du 14.08.2017 fourni contient une règle de pondération à 50 % pour certaines périodes privées. Elle est incompatible avec l'art. 5 (1) du RGD traitements dans sa consolidation au 01.08.2026, modifié par le RGD du 06.12.2019. La [circulaire ministérielle n° 3757, section 1.2, p. 4-5](https://maint.gouvernement.lu/dam-assets/circulaires/2020/janvier-juin/3757.pdf) confirme à partir du 01.01.2020 la bonification intégrale des périodes professionnelles (indépendamment du taux de tâche), celle du service provisoire et le départ de computation au troisième échelon dans les carrières ordinaires. L'ancienne pondération n'est donc pas appliquée au moteur actuel. Ce constat ne vaut pas constat d'abrogation formelle de l'article 8. La circulaire apporte un éclairage administratif, non une base réglementaire autonome. Le régime historique reste hors périmètre.
