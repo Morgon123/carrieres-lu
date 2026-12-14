@@ -166,3 +166,27 @@ class EmployesTests(unittest.TestCase):
         self.assertIn("Examen de carrière",pdf.pages[1].extract_text())
         self.assertEqual(client.post("/calculer",data={**data,"statut":"FONCTIONNAIRE"}).status_code,422)
         self.assertEqual(client.post("/calculer",data={**data,"duree_service":"36"}).status_code,422)
+
+    def test_avertissement_tous_formats(self):
+        from app.terminologie import AVERTISSEMENT
+        client=TestClient(app)
+        self.assertIn(AVERTISSEMENT,client.get("/").text)
+        for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
+            with self.subTest(statut=statut):
+                data=dict(statut=statut,nom="Cas fictif",naissance="1990-06-15",
+                          nomination_provisoire="2023-01-01",groupe="B1",sous_groupe_id=sg,
+                          duree_service="24",reduction="0")
+                html=client.post("/calculer",data=data)
+                self.assertEqual(html.status_code,200)
+                self.assertIn(AVERTISSEMENT,html.text.split('id="resultats"',1)[1])
+                pdf=client.post("/imprimer",data=data)
+                self.assertEqual(pdf.status_code,200)
+                pages=PdfReader(BytesIO(pdf.content)).pages
+                self.assertEqual(len(pages),2)
+                for page in pages:
+                    self.assertIn(AVERTISSEMENT," ".join(page.extract_text().split()))
+                xlsx=client.post("/exporter",data=data)
+                self.assertEqual(xlsx.status_code,200)
+                for sheet in load_workbook(BytesIO(xlsx.content)):
+                    self.assertTrue(any(c.value=="Avertissement : "+AVERTISSEMENT
+                                        for row in sheet for c in row))
