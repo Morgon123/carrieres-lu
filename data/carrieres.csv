@@ -1,1 +1,7 @@
-id;regime_id;categorie;groupe;sous_groupe;libelle;date_debut_validite;date_fin_validite
+groupe;echelon_depart
+A1;
+A2;
+B1;
+C1;
+C2;
+C2bis;
