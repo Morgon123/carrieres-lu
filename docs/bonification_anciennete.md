@@ -49,4 +49,4 @@ Pour les trois premières lignes (la troisième est le service provisoire), tota
 ### Résultat et export
 Afficher employeur, dates originales, dates retenues, durée en années/mois, total de bonification et date de début fictif. Cette présentation est proposée pour l'interface et l'export Excel. Pas de données personnelles dans GitHub.
 
-Statut : spécification métier confirmée par l'utilisateur, pas de vérification législative indépendante; moteur et tests automatisés implémentés; premier passage CI réussi.
+Statut : spécification métier confirmée par l'utilisateur; principes de bonification confirmés par art. 5 (1)-(2) du RGD traitements consolidé au 01.08.2026 et circulaire ministérielle n° 3757, section 1.2, p. 4-5 (régime depuis 01.01.2020). La pondération de l'art. 8 du RGD du 14.08.2017 n'est pas appliquée au régime actuel; abrogation formelle non vérifiée. Voir [bases légales](bases_legales_fonctionnaires.md). Les conventions de frontière et de présentation demeurent distinctes des règles explicites. Moteur et tests automatisés implémentés.
