@@ -61,6 +61,10 @@ class Dossier:
     formation_30: date | None = None
     examen_2: date | None = None
 
+    @property
+    def est_employe(self) -> bool:
+        return self.sous_groupe_id.startswith("E_")
+
 
 @dataclass(frozen=True)
 class Situation:
@@ -212,12 +216,15 @@ class Referentiel:
 def valider(d: Dossier, ref: Referentiel) -> str:
     if not d.nom.strip():
         raise ErreurCalcul("Nom obligatoire.")
+    entree = "l'engagement" if d.est_employe else "la nomination provisoire"
     if d.naissance >= d.nomination_provisoire:
-        raise ErreurCalcul("Date de naissance incompatible avec la nomination.")
+        raise ErreurCalcul(f"Date de naissance incompatible avec {entree}.")
     if d.nomination_provisoire.day != 1:
-        raise ErreurCalcul("La nomination provisoire doit être le premier du mois.")
+        raise ErreurCalcul(f"La date de {entree} doit être le premier du mois.")
     if type(d.duree_service) is not int or d.duree_service not in (24, 36):
         raise ErreurCalcul("Durée du service provisoire : 24 ou 36 mois.")
+    if d.est_employe and d.duree_service != 24:
+        raise ErreurCalcul("Durée normale de la période d’initiation : 24 mois.")
     if type(d.reduction) is not int or not 0 <= d.reduction <= 12:
         raise ErreurCalcul("Réduction : entier de 0 à 12 mois.")
     if d.examen_non_reussi and d.examen is not None:
@@ -232,7 +239,7 @@ def valider(d: Dossier, ref: Referentiel) -> str:
         if not p.employeur.strip() or p.fin < p.debut:
             raise ErreurCalcul("Période incomplète ou dates inversées.")
         if p.fin > d.nomination_provisoire:
-            raise ErreurCalcul("Période après la nomination provisoire.")
+            raise ErreurCalcul(f"Période après {entree}.")
         # Intervalles semi-ouverts; un intervalle vide n'occupe aucune durée.
         if p.debut < p.fin:
             if fin_precedente is not None and p.debut < fin_precedente:
@@ -244,7 +251,7 @@ def valider(d: Dossier, ref: Referentiel) -> str:
 def bonification(d: Dossier):
     definitive = ajouter_mois(d.nomination_provisoire, d.duree_service - d.reduction)
     periodes = [(p, False) for p in sorted(d.periodes, key=lambda p: (p.debut, p.fin))]
-    periodes.append((Periode("Service provisoire", d.nomination_provisoire, definitive), True))
+    periodes.append((Periode("Période d’initiation" if d.est_employe else "Service provisoire", d.nomination_provisoire, definitive), True))
     retenues = tuple(PeriodeRetenue(p, reporter(p.debut), reporter(p.fin),
                                      duree_mois(p.debut, p.fin), auto)
                       for p, auto in periodes)
@@ -265,6 +272,8 @@ def date_transition(t, d, definitive, precedent, dispense_utilisee):
     if t.dispense_age is not None:
         # Premier du mois suivant le mois du 50e anniversaire, y compris naissance un 1er.
         dispense = ajouter_mois(d.naissance.replace(day=1), t.dispense_age * 12 + 1)
+        if d.est_employe:
+            dispense = max(dispense, ajouter_mois(definitive, 96))
         if d.examen_non_reussi or (examen is not None and max(base, dispense) < max(base, examen)):
             base = max(base, dispense)
             notes.append("Dispense examen à 50 ans")
@@ -318,6 +327,8 @@ def calculer(d: Dossier, ref: Referentiel | None = None) -> Resultat:
 
     provisoire = ref.situation(c, grade, int(params["echelon_service_provisoire"]))
     ajouter(carriere, d.nomination_provisoire, "NOMINATION_PROVISOIRE", provisoire)
+    if d.est_employe and definitive > ajouter_mois(d.nomination_provisoire, 12):
+        ajouter(carriere, ajouter_mois(d.nomination_provisoire, 12), "INITIATION_DEUXIEME_ANNEE", ref.situation(c, grade, 4))
     ajouter(carriere, definitive, "NOMINATION_DEFINITIVE", s)
     if prochain == definitive:
         s = ref.echelon_suivant(c, s)
