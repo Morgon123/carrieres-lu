@@ -23,7 +23,7 @@ python -m unittest discover -s tests -v
 python -m examples.demo
 ```
 
-Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont séparés. L'export Excel et les accessoires ne sont pas encore implémentés. Résultat CI moteur + interface : [21 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49257778687).
+Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont distincts dans le moteur, mais réunis dans un seul tableau de la fiche de traitement, sans ligne de nomination provisoire et avec les colonnes Date et Échéance. L'export Excel et les accessoires ne sont pas encore implémentés. Résultat CI moteur + interface : [21 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49257778687).
 
 ## Lancer l'interface web en local
 
