@@ -4,6 +4,8 @@ Les résultats sont ceux du moteur; aucune formule Excel de carrière indépenda
 from io import BytesIO
 
 from openpyxl import Workbook
+from openpyxl.cell.rich_text import CellRichText, TextBlock
+from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.worksheet.page import PageMargins
 from openpyxl.utils import get_column_letter
@@ -53,6 +55,14 @@ def ecrire(ws, row, start, end, value=None, *, bold=False, fill=None, border=Fal
     if date:
         c.number_format = DATE_FMT
     return c
+
+
+def ecrire_avertissement(ws, row, end):
+    c = ecrire(ws,row,2,end,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
+    c.value = CellRichText(
+        TextBlock(InlineFont(rFont="Calibri",sz=10,b=True,color=ROUGE),"Avertissement :"),
+        TextBlock(InlineFont(rFont="Calibri",sz=10,b=False,color=ROUGE)," "+AVERTISSEMENT),
+    )
 
 
 def mise_en_page(ws, last_col, last_row):
@@ -150,7 +160,7 @@ def exporter_fiche(d, r, ref, natures, fins):
     ecrire(ws,row,2,23,"Projection V1 — seuls les points du supplément à 55 ans figurent dans Primes. Voir Conditions.",align="left",size=10)
     ws.row_dimensions[row].height = 28
     row += 1
-    ecrire(ws,row,2,23,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
+    ecrire_avertissement(ws,row,23)
     ws.row_dimensions[row].height = 48
     mise_en_page(ws,23,row)
     ws.print_title_rows = f"{header}:{header}"
@@ -187,7 +197,7 @@ def exporter_fiche(d, r, ref, natures, fins):
         ecrire(detail,row,2,5,note,align="left")
         detail.row_dimensions[row].height = 32
     row += 1
-    ecrire(detail,row,2,5,"Avertissement : "+AVERTISSEMENT,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
+    ecrire_avertissement(detail,row,5)
     detail.row_dimensions[row].height = 56
     mise_en_page(detail,5,row)
     stream = BytesIO()
