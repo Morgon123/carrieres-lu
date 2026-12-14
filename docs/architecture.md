@@ -21,8 +21,8 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 - [x] Initialisation documentaire
 - [x] Saisie des sept grilles de carrière et des paramètres initiaux (validation juridique indépendante non effectuée)
 - [ ] Formalisation des règles légales et cas limites
-- [ ] Moteur de calcul
-- [ ] Validation par cas pratiques
+- [x] Première implémentation du moteur de calcul (13 tests automatisés réussis)
+- [ ] Validation métier par cas pratiques indépendants
 - [ ] Formulaire web dynamique
 - [ ] Affichage et export Excel
 - [ ] Déploiement Docker
