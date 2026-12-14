@@ -18,13 +18,16 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 
 ## Étapes
 - [x] Initialisation documentaire
-- [ ] Validation du modèle de données et saisie d'une première carrière
+- [x] Saisie des sept grilles de carrière et des paramètres initiaux (validation juridique indépendante non effectuée)
 - [ ] Formalisation des règles légales et cas limites
 - [ ] Moteur de calcul
 - [ ] Validation par cas pratiques
 - [ ] Formulaire web dynamique
 - [ ] Affichage et export Excel
 - [ ] Déploiement Docker
+
+## Saisie
+Voir [formulaire individuel](formulaire.md) pour les champs confirmés et les hypothèses de projection.
 
 ## Résultats
 Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). L'export doit permettre de retracer les paramètres et versions des règles.
