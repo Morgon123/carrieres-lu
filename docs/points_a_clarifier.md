@@ -5,11 +5,12 @@ Les données sont transcrites de A1.pdf et CARR.pdf sans vérification législat
 ## Points résolus le 14 décembre 2026 — confirmation de l'utilisateur
 - Agent municipal : la grille indiciaire est correcte; les mentions contradictoires dans le texte de la p. 109 sont erronées. Même règle de départ que les autres carrières : service provisoire au quatrième échelon du grade 3 (153 points), base du traitement initial au troisième échelon (146 points), sans variante liée au diplôme.
 - Agent de transport : ignorer la substitution du grade 4 mentionnée à la p. 107, ce cas n'existant plus en pratique selon l'utilisateur. Conserver uniquement la grille commençant au grade 3.
+- Plafonnement du classement : si l'échelon supplémentaire n'existe pas dans le grade de destination, conserver le dernier échelon. Les deux cas C2bis et leurs variantes simultanées sont résolus (avancement_grade.md).
 - Ces corrections constituent les paramètres métier retenus pour le projet, sans vérification législative indépendante.
 
 ## Autres questions
 - Dispense d'examen à 50 ans : traitement du dernier avancement et conséquences d'une réussite ultérieure.
 - Date d'effet des avancements/promotions, seniorité, cumul des formations, rang utile et décisions nécessaires.
-- Avancement en échelon : progression et blocage au dernier échelon confirmés (voir avancement_echelon.md). Classement après avancement/promotion et choix de l'ordre simultané confirmés (avancement_grade.md). Restent à préciser les deux cas de plafonnement C2bis détectés et la simultanéité à la nomination définitive.
+- Avancement en échelon : progression et blocage au dernier échelon confirmés (voir avancement_echelon.md). Classement après avancement/promotion et choix de l'ordre simultané confirmés (avancement_grade.md). Plafonnement confirmé; reste à préciser la simultanéité à la nomination définitive. Si une future grille ne comporte aucun échelon strictement supérieur dès la recherche initiale, la règle applicable devra être précisée.
 - Bonification : chevauchements interdits; aucune période déclarée après la nomination provisoire; nomination provisoire obligatoirement le premier du mois (confirmé). Convention technique proposée : fin égale au début de la période suivante autorisée, sans double comptage. Voir bonification_anciennete.md.
 - Date de référence du jeu de données et bases légales précises.
