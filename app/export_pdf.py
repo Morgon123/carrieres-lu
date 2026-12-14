@@ -135,7 +135,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
         para("Périodes computables", 12, True), Spacer(1,4)]
     periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
     highlights = {}
-    for p in r.periodes:
+    for p in sorted(r.periodes, key=lambda p: (p.periode.debut, p.periode.fin)):
         periods.append([p.periode.employeur, date_fr(p.periode.debut), date_fr(p.debut_retenu),
                         date_fr(p.periode.fin), date_fr(p.fin_retenue),
                         p.mois//12, p.mois%12])
