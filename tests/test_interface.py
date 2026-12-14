@@ -83,6 +83,10 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual(r.status_code, 200)
                 self.assertEqual(r.headers["cache-control"], "no-store")
                 self.assertIn("8 a. 4 m.", r.text)
+                synthese = r.text.split('<div class="summary">', 1)[1].split('<section class="panel result-panel">', 1)[0]
+                self.assertIn("<small>Nomination provisoire</small><strong>01/01/2022</strong>", synthese)
+                self.assertLess(synthese.index("Nomination provisoire"), synthese.index("Nomination définitive"))
+                self.assertNotIn("Dernier classement simulé", synthese)
                 self.assertIn("01/09/2015", r.text)
                 rows = self.lignes(r, "table-carriere")
                 self.assertEqual(rows[:6], [
