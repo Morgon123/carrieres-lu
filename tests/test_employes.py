@@ -193,6 +193,9 @@ class EmployesTests(unittest.TestCase):
                     self.assertTrue(any(op==b"rg" and len(args)==3 and
                         all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(139,37,37)))
                         for args,op in page.get_contents().operations))
+                    self.assertTrue(any(op==b"rg" and len(args)==3 and
+                        all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(253,240,238)))
+                        for args,op in page.get_contents().operations))
                 xlsx=client.post("/exporter",data=data)
                 self.assertEqual(xlsx.status_code,200)
                 for sheet in load_workbook(BytesIO(xlsx.content)):
