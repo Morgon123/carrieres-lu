@@ -47,6 +47,38 @@ class SupplementTests(unittest.TestCase):
         self.assertEqual(lignes[-1].evenement.situation.points, 304)
         self.assertEqual(lignes[-1].prime, 16)
 
+    def test_transport_grade7_puis_controleur(self):
+        # Un deuxième examen futur ne supprime pas le droit acquis au grade 7.
+        for formation, date_droit in [
+            (date(2022, 1, 1), date(2024, 3, 1)),
+            (date(2025, 6, 12), date(2025, 7, 1)),
+        ]:
+            with self.subTest(formation=formation):
+                sans = self.dossier("C2bis_TRANSPORT", formation_12=formation)
+                avec = self.dossier("C2bis_TRANSPORT", formation_12=formation,
+                                    examen_2=date(2026, 6, 15))
+                lignes = self.projection(avec)
+                promotion = next(x for x in lignes if x.evenement.situation.grade == "7bis")
+                self.assertEqual(promotion.evenement.date, date(2026, 7, 1))
+                avant = [x for x in lignes if x.evenement.date < promotion.evenement.date]
+                self.assertEqual(avant, [x for x in self.projection(sans)
+                                         if x.evenement.date < promotion.evenement.date])
+                droit = next(x for x in avant if x.prime)
+                self.assertEqual(droit.evenement.date, date_droit)
+                self.assertEqual(droit.evenement.situation.grade, "7")
+                for x in avant:
+                    s = x.evenement.situation
+                    if s.grade == "7" and x.evenement.date >= date_droit:
+                        self.assertEqual(x.prime, 320 - s.points)
+                self.assertEqual(promotion.prime, 332 - promotion.evenement.situation.points)
+                for x in lignes:
+                    s = x.evenement.situation
+                    if s.grade == "7bis":
+                        self.assertEqual(x.prime, 332 - s.points)
+                    elif s.grade in ("8", "8bis"):
+                        self.assertEqual(x.prime, 339 - s.points)
+                self.assertEqual(lignes[-1].prime, 0)
+
     def test_transport_age_apres_plafond(self):
         d = self.dossier("C2bis_TRANSPORT", naissance=date(1995, 2, 1))
         lignes = self.projection(d)
