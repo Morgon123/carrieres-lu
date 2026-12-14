@@ -13,6 +13,7 @@ from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
 from app.engine.calcul import reporter
 from app.engine.accessoires import supplement_55
 from app.export_excel import ECHELONS, remarques
+from app.terminologie import termes
 
 # Palette identique à app/static/style.css.
 INK = colors.HexColor("#172b3b")
@@ -98,7 +99,7 @@ def entete(d, r, ref, size):
         ("RIGHTPADDING",(0,0),(-1,-1),9),
     ]))
     return [
-        para("Fiche de traitement", 19, True),
+        para(termes(d.est_employe)["fiche"], 19, True),
         Spacer(1,3),
         identite,
         Spacer(1,7),
@@ -106,7 +107,8 @@ def entete(d, r, ref, size):
 
 
 def synthese(d, r, size):
-    labels = ["Nomination provisoire", "Nomination définitive",
+    t = termes(d.est_employe)
+    labels = [t["entree"], t["debut"],
               "Bonification d’ancienneté", "Début fictif de la carrière"]
     values = [date_fr(d.nomination_provisoire), date_fr(r.nomination_definitive),
               f"{r.bonification_mois // 12} a. {r.bonification_mois % 12} m.",
@@ -125,6 +127,7 @@ def synthese(d, r, size):
 
 
 def fiche(d, r, ref, natures, fins, lignes, size, pad):
+    t = termes(d.est_employe)
     story = entete(d,r,ref,size) + [synthese(d,r,size), Spacer(1,8),
         para("Périodes computables", 12, True), Spacer(1,4)]
     periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
@@ -140,7 +143,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
     story += [tableau(periods, [.25,.145,.145,.145,.145,.09,.08],size,pad,
                       special=highlights, numeric=(5,6)),
               Spacer(1,8), para("Développement de la carrière",12,True), Spacer(1,3),
-              para("Les lignes précédant la nomination définitive correspondent à la computation fictive du traitement initial.",
+              para(f"Les lignes précédant {t['avant_debut']} correspondent à la computation fictive {t['initial']}.",
                    size-.3,color=MUTED), Spacer(1,3)]
     rows = [["Date","Gr./Éch.","Échéance","Points","Primes","Remarques"]]
     highlights = {}
@@ -160,14 +163,15 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
 
 
 def conditions(d,r,hypotheses):
+    t = termes(d.est_employe)
     story = [para("Conditions et hypothèses",19,True),Spacer(1,5),
              para(d.nom,10,color=MUTED),Spacer(1,12),
-             para(f"Date de naissance : {date_fr(d.naissance)} · Service provisoire : "
+             para(f"Date de naissance : {date_fr(d.naissance)} · {t['periode']} : "
                   f"{d.duree_service} mois, réduction : {d.reduction} mois.",10),
              Spacer(1,10)]
     rows = [["Condition","Date saisie","Date d’effet"]]
     for label, jour in [
-        ("Examen de promotion",d.examen),
+        (t["examen"],d.examen),
         ("Cycle de management public" if r.carriere_id=="A1" else "Formation 12 jours",d.formation_12),
         ("Formation 30 jours",d.formation_30),("Deuxième examen",d.examen_2),
     ]:
@@ -176,13 +180,13 @@ def conditions(d,r,hypotheses):
     if len(rows)>1:
         story += [tableau(rows,[.56,.22,.22],10,5),Spacer(1,10)]
     if d.examen_non_reussi:
-        story += [para("Examen de promotion déclaré non réussi / non présenté.",10),Spacer(1,8)]
+        story += [para(f"{t['examen']} déclaré non réussi / non présenté.",10),Spacer(1,8)]
     for h in dict.fromkeys(r.hypotheses+hypotheses):
         story += [para("• "+h,10),Spacer(1,5)]
     story += [Spacer(1,10), para(
         "Projection selon les règles de la V1, sans limite d'âge, sans interruption. "
-        "Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). "
-        "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. "
+        "Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). " +
+        t["reference_55"] + " "
         "Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas "
         "des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.",
         10,color=MUTED)]
@@ -199,7 +203,7 @@ def pied(canvas, doc):
     canvas.line(MARGIN,22,A4[0]-MARGIN,22)
     canvas.setFont("Helvetica",8)
     canvas.setFillColor(MUTED)
-    canvas.drawString(MARGIN,11,"Carrières LU · Fiche de traitement")
+    canvas.drawString(MARGIN,11,"Carrières LU · "+doc.title)
     canvas.drawRightString(A4[0]-MARGIN,11,str(doc.page))
     canvas.restoreState()
 
@@ -217,6 +221,6 @@ def exporter_pdf(d,r,ref,natures,fins):
     stream = BytesIO()
     doc = SimpleDocTemplate(stream,pagesize=A4,leftMargin=MARGIN,rightMargin=MARGIN,
                             topMargin=MARGIN,bottomMargin=MARGIN,
-                            title="Fiche de traitement",author="Carrières LU")
+                            title=termes(d.est_employe)["fiche"],author="Carrières LU")
     doc.build(story,onFirstPage=pied,onLaterPages=pied)
     return stream.getvalue()
