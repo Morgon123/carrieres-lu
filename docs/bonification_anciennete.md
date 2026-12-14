@@ -18,7 +18,7 @@ Afficher années = quotient entier de la durée par 12, mois = reste.
 Sommer les durées de toutes les périodes, y compris le service provisoire. Ne pas arrondir en années ni appliquer d'autres coefficients.
 
 ### Date de début fictif de la carrière
-Soustraire la somme des mois à la date de nomination définitive. Le choix de la date réelle ou reportée comme ancre lorsqu'elle n'est pas le premier du mois reste à confirmer; l'instruction littérale désigne la nomination définitive réelle. La convention de soustraction en fin de mois n'est pas encore confirmée.
+Soustraire la somme des mois à la date de nomination définitive. La nomination provisoire doit impérativement être le premier d'un mois; la durée du service provisoire et sa réduction étant exprimées en mois entiers, la nomination définitive et le début fictif sont également des premiers de mois. Aucun report de ces dates ni convention de fin de mois n'est nécessaire.
 
 ### Cas pratiques
 | Début original | Fin originale | Début retenu | Fin retenue | Mois |
@@ -31,8 +31,20 @@ Soustraire la somme des mois à la date de nomination définitive. Le choix de l
 
 Pour les trois premières lignes (la troisième est le service provisoire), total 70 mois = 5 ans 10 mois. Nomination définitive 2027-01-01 : début fictif 2021-03-01.
 
-### Contrôles proposés
-Rejeter les dates de fin antérieures au début original et les champs incomplets d'une période saisie. Signaler les chevauchements et les périodes antérieures au service provisoire qui le dépassent, sans fusion ni déduction automatique tant que la règle applicable n'est pas confirmée. L'utilisateur a demandé la somme des périodes; aucun autre traitement des chevauchements, plafonds ou critères d'admissibilité n'a été spécifié.
+### Contrôles bloquants
+- La nomination provisoire doit être le premier jour d'un mois. Rejeter toute autre date, sans la reporter automatiquement.
+- Rejeter toute période dont la fin originale précède le début original et toute période incomplète.
+- Les périodes déclarées ne peuvent se chevaucher. Vérifier les dates originales avant report, même si le report ferait disparaître le chevauchement.
+- Aucune période déclarée ne peut dépasser la nomination provisoire : début et fin doivent lui être antérieurs ou égaux.
+- Convention technique retenue, cohérente avec le décompte par différence de dates : périodes semi-ouvertes [début, fin), donc fin égale au début de la suivante autorisée; une période de durée nulle ne consomme pas d'intervalle. Cette convention de frontière est à confirmer si nécessaire.
+- Bloquer le calcul et l'export final tant qu'une erreur subsiste. Ne pas fusionner, tronquer ni corriger silencieusement les périodes. Revalider toutes les périodes en cas de modification de la nomination provisoire.
+
+### Cas de validation supplémentaires
+- Nomination provisoire 2025-01-15 : invalide.
+- Nomination provisoire 2025-01-01, période finissant 2025-01-02 : invalide.
+- Nomination provisoire 2025-01-01, période finissant 2024-12-31 : valide; fin retenue 2025-01-01.
+- Deux périodes 2024-01-01 → 2024-06-15 et 2024-06-10 → 2024-12-01 : invalides (chevauchement original).
+- Deux périodes 2024-01-01 → 2024-06-01 et 2024-06-01 → 2024-12-01 : valides selon la convention de frontière retenue.
 
 ### Résultat et export
 Afficher employeur, dates originales, dates retenues, durée en années/mois, total de bonification et date de début fictif. Cette présentation est proposée pour l'interface et l'export Excel. Pas de données personnelles dans GitHub.
