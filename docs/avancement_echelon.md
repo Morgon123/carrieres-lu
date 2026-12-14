@@ -17,7 +17,7 @@ Règles métier communiquées par l'utilisateur le 14 décembre 2026; pas de vé
 - Si le nouveau classement est également au dernier échelon, rester en attente.
 - Si un changement de grade conduit directement au dernier échelon, suspendre le calendrier à cette date.
 
-Le classement dans le grade de destination relève d'une règle distincte, encore à définir. Le dernier échelon est déterminé d'après l'ordre de la grille de la carrière et du grade, allongements compris.
+Le classement dans le grade de destination relève de la règle distincte décrite dans [avancement_grade.md](avancement_grade.md). Le dernier échelon est déterminé d'après l'ordre de la grille de la carrière et du grade, allongements compris.
 
 ## État minimal du moteur
 Carrière, grade, échelon, prochaine date d'avancement en échelon (date ou nulle si bloqué au dernier échelon). La date est initialisée au début fictif + 12 mois, puis calculée selon les règles ci-dessus. L'ancienneté non consommée est implicitement conservée par l'échéance inchangée.
@@ -38,8 +38,7 @@ Début fictif 2020-01-01; nomination définitive 2024-07-01.
 Dernier échelon atteint le 2030-01-01; promotion le 2034-07-01 vers un échelon non terminal : prochaine échéance 2036-07-01. Si le nouveau classement est terminal, aucune échéance.
 
 ## À préciser
-- Règle de classement en échelon lors d'un avancement ou d'une promotion.
-- Ordre des opérations lorsqu'un avancement en échelon et un avancement en grade/promotion surviennent à la même date.
+- Classement et simultanéité : règles principales confirmées dans avancement_grade.md; cas limites au dernier échelon de destination à préciser.
 - Confirmer l'application de l'avancement en échelon à la date même de nomination définitive si l'échéance coïncide.
 - Présentation de la computation fictive séparément des événements de carrière réels.
 
