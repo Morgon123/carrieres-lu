@@ -6,3 +6,5 @@
 .career-table .date-cell,.career-table .grade-cell{white-space:nowrap;font-variant-numeric:tabular-nums}.career-table .grade-cell{text-align:center}.career-table th:nth-child(2){text-align:center}.career-table th:nth-child(4){text-align:right}
 
 .career-table th:nth-child(5){text-align:right}
+
+.result-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.result-actions .primary{font-size:13px;width:auto}
