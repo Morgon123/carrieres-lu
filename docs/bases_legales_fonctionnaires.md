@@ -1,0 +1,92 @@
+# Bases légales — fonctionnaires communaux
+
+## Source et statut du contrôle
+
+Règlement grand-ducal modifié du 28 juillet 2017 fixant le régime des traitements et les conditions et modalités d’avancement des fonctionnaires communaux, **version consolidée applicable au 1er août 2026**, PDF Legilux de 40 pages fourni par l'utilisateur le 14 décembre 2026.
+
+[Version consolidée sur Legilux](https://data.legilux.public.lu/filestore/eli/etat/leg/rgd/2017/07/28/a678/consolide/20260801/fr/pdf/eli-etat-leg-rgd-2017-07-28-a678-consolide-20260801-fr-pdf.pdf)
+
+La consolidation a une valeur documentaire, non juridique (p. 1). Contrôle documentaire des règles et des données du programme, pas validation administrative complète ni vérification indépendante des actes modificateurs. Les numéros de pages ci-dessous correspondent aux pages imprimées du PDF. Aucun changement de comportement du moteur dans cette étape. Les employés communaux relèvent d'un texte distinct, à contrôler séparément.
+
+## Référentiels structurés
+
+- `data/references_legales.csv` : identifiants stables de chaque disposition et lien vers la version consultée. Les champs de validité sont laissés vides volontairement : 01.08.2026 est la date de consolidation et non la date d'entrée en vigueur de chaque règle.
+- `data/regles_references.csv` : liens des règles générales et des transitions (clé carrière + grade origine + destination) vers les dispositions. Périmètre fonctionnaires uniquement. Les identifiants hors transitions désignent des règles métier, non de nouvelles fonctions Python.
+- Statuts : DIRECT = principe ou donnée explicitement énoncé; APPLICATION = conséquence opérationnelle du texte; INTERPRETATION = interprétation métier à documenter/confirmer; CONVENTION = choix de simulation ou de présentation; A_REVOIR = écart ou question à résoudre; BASE_NON_IDENTIFIEE = exigence implémentée dont la base précise n'est pas trouvée dans le texte; SOURCE_COMPLEMENTAIRE = autre texte nécessaire. Une référence associée à une convention ne constitue pas sa validation juridique.
+
+## Règles générales
+
+| Règle / module | Disposition | Page | Contrôle |
+|---|---|---|---|
+| Champ, catégories et groupes | Art. 1er (1)-(3), art. 11 | 2, 6 | Administration générale, sept structures prises en charge |
+| Sous-groupes, grades et niveaux | Art. 12 (1)-(6), art. 10 | 5-11 | Cf. tableau ci-dessous; fonctions particulières hors périmètre sauf transport et municipal |
+| Traitement de base en points | Art. 2 (1), annexe B1 | 2, 38 | Points exacts; ni conversion en euros ni proratisation |
+| Traitement de début de carrière et traitement initial | Art. 2 (2)-(3), art. 4 (1), art. 5 | 3-4 | Distinction entre échelon de référence et classement après bonification |
+| Grade de computation | Art. 4 (2)-(3) | 3 | Premier grade du niveau général; règle particulière C2bis |
+| Service provisoire, rémunération | Art. 35 (1) | 25 | Quatrième échelon |
+| Service provisoire, durée et réduction | Autres textes | — | Choix 24/36 mois et réduction 0-12 : statut général du 24.12.1985 et RGD du 14.08.2017 à examiner; droit à réduction non calculé |
+| Bonification | Art. 5 (1) | 4 | Périodes de travail complet/partiel bonifiées intégralement; mois entiers; période de service provisoire incluse en tant que période de travail avant nomination définitive |
+| Dates des périodes | Art. 5 (2) | 4 | Report au premier du mois suivant si autre jour que le premier |
+| Date fictive et contrôles | Art. 5 (1)-(2), art. 7 | 4-5 | Soustraction du total de mois à la nomination définitive, intervalles semi-ouverts et rejet des chevauchements : méthode de calcul, non formule explicite |
+| Date d'entrée | Art. 6 (1) | 4 | Premier du mois imposé par notre formulaire; restriction de simulation, non obligation générale énoncée ici |
+| Dates des avancements | Art. 6 (2) | 4 | Premier du mois suivant l'événement, exception du premier jour ouvrable : à distinguer du report art. 5 (2) |
+| Premier avancement en échelon | Art. 7 | 4-5 | Après un an de service ou service computable |
+| Avancements suivants | Art. 7 | 4-5 | Deux ans de bons et loyaux services; projection sans interruption |
+| Classement lors d'avancement de grade | Art. 8 (2), al. 1-2 | 5 | Deux étapes distinctes selon dernier échelon atteint ou non; algorithme précis = interprétation métier, cf. avancement_grade.md |
+| Ancienneté d'échelon | Art. 8 (2), al. 3 | 5 | Report si ancien échelon non terminal, allongements compris |
+| Plafond et reprise d'échéance | Art. 7, art. 8 (2), grilles | 4-5, 38 | Pas d'échelon au-delà du dernier; absence d'accumulation au maximum; reprise après 24 mois dans un échelon non terminal selon règle de calcul |
+| Simultanéité | Art. 7 et 8 (2) | 4-5 | Deux ordres et meilleur classement final; règle métier confirmée, non explicitement prescrite; ordre de présentation à la nomination définitive = convention |
+| Avancement en traitement / promotion | Art. 8 (1), art. 10 | 5-6 | Termes et niveaux confirmés; promotion nécessite décision de l'autorité compétente |
+| Années de grade | Art. 10, dernier alinéa | 6 | Depuis nomination définitive, sous réserve du statut général; interruptions exclues |
+| Supplément personnel à 55 ans | Art. 26 (8) | 21 | Cf. détail ci-dessous |
+
+## Carrières et conditions de progression
+
+| Carrière | Article 12 | Pages | Niveau général | Niveau supérieur |
+|---|---|---|---|---|
+| A1 | (1) a)-c) | 6 | 12, 13, 14 | 15, 16 |
+| A2 | (2) a)-c) | 8 | 10, 11, 12 | 13, 14 |
+| B1 | (3) a)-c) | 8-9 | 7, 8, 9, 10 | 11, 12, 13 |
+| C1 | (4) | 10 | 4, 5, 6 | 7bis, 8bis |
+| C2bis transport | (5) 1° | 10-11 | 3, 5, 6, 7 | 7bis, 8, 8bis |
+| C2bis municipal | (5) 2° | 11 | 3, 5, 6 | 7, 7bis |
+| C2 | (6) | 11 | 2, 3, 4 | 5, 6 |
+
+Les 32 transitions des fonctionnaires ont été rapprochées des dispositions ci-dessus. Seuils ordinaires de 36/72/108 mois selon la carrière, accès au niveau supérieur après au moins 144 mois, dernier grade au plus tôt après 240 mois. Promotions après au moins trois ans depuis le dernier changement de grade. A1 : cycle de management public de douze jours (ou équivalent/dispense). Autres groupes : douze jours de formation continue pour le premier grade supérieur, trente jours pour le dernier (ou équivalent/dispense). Le texte C2 parle de première nomination; dans notre carrière unique, les années de grade sont comptées depuis la nomination définitive selon l'art. 10.
+
+B1, C1, C2, transport et municipal : réussite de l'examen obligatoire à partir du second avancement et pour les suivants; exception pour ce seul second avancement lorsque l'agent a au moins 50 ans. Transport : deuxième examen réussi et rang utile (renvoi à l'art. 85bis du RGD modifié du 20.12.1990), douze années au niveau général, formation et décision de promotion; nombre des emplois du niveau supérieur fixé par conseil communal. La date de deuxième examen renseignée ne prouve pas le rang utile. Une formation ou un examen présumés remplis dans une projection ne constituent pas une preuve de droit.
+
+## Contrôle des tableaux indiciaires
+
+Comparaison systématique de toutes les valeurs fonctionnaires de `data/echelons.csv` avec les tableaux p. 38 et les particularités art. 12 (5) 1° p. 11 : **442 valeurs sur 442 concordent, réparties en 39 grilles de grade**. Aucun écart détecté.
+
+- Annexe B2 : C1 grade 6 échelon 13 = 279, C2 grade 6 échelon 13 = 275.
+- Art. 12 (5) 1° : transport grade 7, échelons 13/14/15 = 284/293/304; grade 8, échelons 13/14 = 320/332; grade 8bis, échelon 13 = 339 à la place de 348.
+- Les allongements particuliers A1 grade 16 (575, 594) ne sont pas inclus dans les grilles ordinaires.
+
+## Supplément à 55 ans (art. 26 (8), p. 21)
+
+Dernier ou avant-dernier grade : écart au dernier échelon du grade de fin de carrière; antépénultième grade : écart au dernier échelon de l'avant-dernier grade. Allongements applicables compris. À partir du premier du mois suivant le 55e anniversaire; montant recalculé lorsque le traitement évolue. Examen réussi sauf absence d'examen ou dispense légale/réglementaire.
+
+Transport grade 7 : cible du dernier échelon du grade 7bis (320), sous réserve de douze années de service depuis nomination définitive et douze journées de formation. Grade 7bis : cible 332. Grade 8/8bis : cible 339. Référence historique 01.05.2022 fournie par l'utilisateur; à contrôler dans l'acte modificateur du 25.03.2022, la consolidation seule ne suffit pas à confirmer la date d'effet de l'extension. Ne pas supprimer le supplément grade 7 en raison d'une promotion future.
+
+## Points à résoudre avant validation juridique complète
+
+1. **Art. 6 (2)** : notre fonction reporter s'applique actuellement aux dates d'examen/formation; le texte vise l'événement d'avancement et prévoit le premier jour ouvrable. Déterminer le calendrier applicable et la date d'effet, sans modifier l'art. 5 (2).
+2. **Délai de 12 mois entre avancements en traitement au niveau général** : règle métier implémentée, non énoncée dans les paragraphes correspondants de l'art. 12. Identifier la source complémentaire ou confirmer l'interprétation, notamment en cas de réussite tardive.
+3. **Art. 8 (2)** : confirmer l'interprétation exacte du classement hors maximum (échelon d'origine augmenté puis recherche du premier supérieur), du plafonnement et de la simultanéité. Le texte ne détaille pas le choix du meilleur ordre.
+4. **Dispense 50 ans** : art. 12 dit « âgé de cinquante ans au moins ». La date systématiquement au mois suivant, même si naissance un premier du mois, est une convention à rapprocher de l'art. 6 (2). Vérifier que la dispense de second avancement constitue aussi une dispense au sens de l'art. 26 (8).
+5. **Service provisoire** : examiner statut général (loi du 24.12.1985) et RGD modifié du 14.08.2017. Le préambule p. 2 mentionne expressément ce second texte; articles précis à identifier.
+6. **Projection** : pas d'interruptions, pas de cessation de fonctions ni d'âge limite, pas de vérification des décisions de nomination, de promotion ou des certificats; ne pas assimiler la projection à un droit acquis. Le moteur simule les points à tâche complète, non le montant réellement payé.
+
+## Dispositions non implémentées à ne pas confondre avec des erreurs des cas pris en charge
+
+- Art. 12 (1)-(3) : sous-groupes à attributions particulières non disponibles (secrétaires, receveurs, médecins, fonctions dirigeantes et autres). Art. 12 (4) c) : agents pompiers et agents pompiers dirigeants non sélectionnables. Art. 26 (8) : pour les sapeurs-pompiers professionnels, seuil de 50 ans, non implémenté.
+- Art. 12 (5) 1° : substitution du grade 4 aux agents de transport-receveurs/mécaniciens écartée sur indication de l'utilisateur (cas hors périmètre).
+- Art. 13 : enseignement hors périmètre.
+- Art. 8 (3) : changement de sous-groupe et reconstitution ou classement plus favorable; art. 8 (4) : volontariat militaire dépassant trois ans pour premier avancement; art. 5 (3) : bonification d'un classement préalable inférieur en raison des conditions d'admission. Ces cas ne sont pas spécifiquement modélisés.
+- Art. 5 (4), art. 14-15 et annexe B2 : médecine, postes à responsabilités et fonctions dirigeantes hors périmètre.
+- Art. 26 (7) et art. 35 (2) : supplément sous 150 points, volontairement exclu des accessoires actuels. Art. 35 (4) : proratisation du service provisoire à temps partiel non calculée.
+- Régimes historiques et transitoires non reconstruits; application des grilles et règles de la consolidation retenue à toutes les dates simulées.
+
+Ce contrôle ne remplace ni les tests pratiques ni la vérification des textes complémentaires. Le catalogue ne sera affiché dans les fiches qu'après définition du mode de présentation et traitement des points ci-dessus.
