@@ -47,4 +47,4 @@ Dernier échelon atteint le 2030-01-01; promotion le 2034-07-01 vers un échelon
 ## À préciser
 - Présentation de la computation fictive séparément des événements de carrière réels.
 
-Statut : spécification enregistrée, moteur et tests automatisés non implémentés.
+Statut : règles implémentées dans app/engine/calcul.py; premiers tests automatisés réussis. Validation métier indépendante à effectuer.
