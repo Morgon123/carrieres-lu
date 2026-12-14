@@ -84,12 +84,25 @@ def bandeau(text, size=10, background=CALLOUT):
 
 def entete(d, r, ref, size):
     sous = ref.sous_groupes[r.sous_groupe_id]
+    identite = Table([[para(d.nom, size+3, True),
+                       para(f'{sous["groupe"]} — {sous["libelle"]}', size+1, True, BLUE, TA_RIGHT)]],
+                    colWidths=[WIDTH*.54, WIDTH*.46], hAlign="LEFT", splitByRow=True, splitInRow=True)
+    identite.setStyle(TableStyle([
+        ("BACKGROUND",(0,0),(-1,-1),HEADER),
+        ("BOX",(0,0),(-1,-1),.6,LINE),
+        ("LINEBEFORE",(0,0),(0,0),3,ACCENT),
+        ("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+        ("TOPPADDING",(0,0),(-1,-1),5),
+        ("BOTTOMPADDING",(0,0),(-1,-1),5),
+        ("LEFTPADDING",(0,0),(-1,-1),9),
+        ("RIGHTPADDING",(0,0),(-1,-1),9),
+    ]))
     return [
         para("RÉSULTAT DE LA SIMULATION", 8, True, ACCENT),
         Spacer(1,3),
         para("Fiche de traitement", 19, True),
         Spacer(1,3),
-        para(f'{d.nom} · {sous["groupe"]} — {sous["libelle"]}', size+1, color=MUTED),
+        identite,
         Spacer(1,7),
     ]
 
