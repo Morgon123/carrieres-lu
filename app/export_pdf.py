@@ -94,20 +94,16 @@ def entete(d, r, ref, size):
     ]
 
 
-def synthese(r, size):
-    s = r.carriere[-1].situation
-    labels = ["Nomination définitive", "Bonification d’ancienneté",
-              "Début fictif de la carrière", "Dernier classement simulé"]
-    values = [date_fr(r.nomination_definitive),
+def synthese(d, r, size):
+    labels = ["Nomination provisoire", "Nomination définitive",
+              "Bonification d’ancienneté", "Début fictif de la carrière"]
+    values = [date_fr(d.nomination_provisoire), date_fr(r.nomination_definitive),
               f"{r.bonification_mois // 12} a. {r.bonification_mois % 12} m.",
-              date_fr(r.debut_fictif), f"{s.points} points"]
+              date_fr(r.debut_fictif)]
     cells = []
     for label, value in zip(labels, values):
         cells.append([para(label, max(7.5,size-1), color=MUTED),
                       Spacer(1,3), para(value, size+3, True, BLUE)])
-    cells[-1].extend([Spacer(1,2), para(
-        f"Grade {s.grade}, éch. {s.echelon} · {date_fr(r.carriere[-1].date)}",
-        7.5, color=MUTED)])
     t = Table([cells], colWidths=[WIDTH/4]*4)
     t.setStyle(TableStyle([("BOX",(0,0),(-1,-1),.6,LINE),
                            ("INNERGRID",(0,0),(-1,-1),.6,LINE),
@@ -118,7 +114,7 @@ def synthese(r, size):
 
 
 def fiche(d, r, ref, natures, fins, lignes, size, pad):
-    story = entete(d,r,ref,size) + [synthese(r,size), Spacer(1,8),
+    story = entete(d,r,ref,size) + [synthese(d,r,size), Spacer(1,8),
         para("Périodes computables", 12, True), Spacer(1,4)]
     periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
     highlights = {}
