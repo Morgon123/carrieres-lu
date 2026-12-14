@@ -144,11 +144,13 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
         ):
             if d:
                 dates_conditions.append((libelle, d, reporter(d)))
+    developpement = (*resultat.computation, *(e for e in resultat.carriere
+                      if e.nature != "NOMINATION_PROVISOIRE")) if resultat else ()
     return templates.TemplateResponse(
         request=request, name="index.html",
         context=dict(v=v, groupes=GROUPES, r=resultat, dossier=dossier, erreur=erreur,
                      natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
-                     sous_groupes=ref.sous_groupes),
+                     sous_groupes=ref.sous_groupes, developpement=developpement),
         status_code=422 if erreur else 200,
     )
 
