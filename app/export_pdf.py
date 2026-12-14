@@ -14,6 +14,7 @@ from app.engine.calcul import reporter
 from app.engine.accessoires import supplement_55
 from app.export_excel import ECHELONS, remarques
 from app.terminologie import termes, AVERTISSEMENT
+from app.bases_legales import bases_legales, NOTE_BASES
 
 # Palette identique à app/static/style.css.
 INK = colors.HexColor("#172b3b")
@@ -165,7 +166,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
     return story
 
 
-def conditions(d,r,hypotheses):
+def conditions(d,r,hypotheses,ref):
     t = termes(d.est_employe)
     story = [para("Conditions et hypothèses",19,True),Spacer(1,5),
              para(d.nom,10,color=MUTED),Spacer(1,12),
@@ -191,8 +192,33 @@ def conditions(d,r,hypotheses):
         "Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). " +
         t["reference_55"] + " "
         "Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas "
-        "des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.",
+        "des décisions administratives. Validation métier complète encore à établir.",
         10,color=MUTED)]
+    story += [Spacer(1,12),para("Bases légales",13,True),
+              Spacer(1,3),para(NOTE_BASES,8.5,color=MUTED),Spacer(1,5)]
+    # Une ligne par rubrique, avec références cliquables et notes distinctes.
+    rows = []
+    for rubrique in bases_legales(d,r,ref):
+        textes = [
+            Paragraph('<link href="' + escape(reference.url, {'"': '&quot;'}) +
+                      '" color="#205c76">' + escape(reference.libelle) + '</link>',
+                      para("",8.5).style)
+            for reference in rubrique.references
+        ]
+        if rubrique.note:
+            textes.append(para(rubrique.note,8,color=MUTED))
+        rows.append([para(rubrique.titre,8.5,True),textes])
+    if rows:
+        t_bases = Table(rows,colWidths=[WIDTH*.29,WIDTH*.71],hAlign="LEFT",splitByRow=True)
+        t_bases.setStyle(TableStyle([
+            ("VALIGN",(0,0),(-1,-1),"TOP"),
+            ("LINEBELOW",(0,0),(-1,-1),.35,LINE),
+            ("TOPPADDING",(0,0),(-1,-1),3),
+            ("BOTTOMPADDING",(0,0),(-1,-1),3),
+            ("LEFTPADDING",(0,0),(-1,-1),4),
+            ("RIGHTPADDING",(0,0),(-1,-1),4),
+        ]))
+        story.append(t_bases)
     return story
 
 
@@ -228,7 +254,7 @@ def exporter_pdf(d,r,ref,natures,fins):
             break
     # Si la fiche reste trop longue, les tableaux se poursuivent naturellement.
     # Les conditions commencent toujours sur une page distincte.
-    story += [PageBreak()] + conditions(d,r,hypotheses)
+    story += [PageBreak()] + conditions(d,r,hypotheses,ref)
     stream = BytesIO()
     doc = SimpleDocTemplate(stream,pagesize=A4,leftMargin=MARGIN,rightMargin=MARGIN,
                             topMargin=MARGIN,bottomMargin=MARGE_BASSE,
