@@ -207,51 +207,51 @@ REENGAGEMENT;E_*;;;EC_ART27;HORS_PERIMETRE;Maintien indemnité et ancienneté so
 SUPPLEMENT_150;E_*;;;EC_ART28_2;HORS_PERIMETRE;Sept points limités à 150 au début de carrière
 AVANCEMENT_GENERAL;E_A1;12;13;EC_ART43;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_A1;13;14;EC_ART43;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A1;13;14;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_A1;13;14;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 PROMOTION_SUPERIEUR;E_A1;14;15;EC_ART43;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A1;14;15;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_A1;14;15;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 FORMATION;E_A1;14;15;EC_ART43;DIRECT;30 jours ou dispense/équivalence selon texte
 AVANCEMENT_GENERAL;E_A2;10;11;EC_ART44;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_A2;11;12;EC_ART44;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A2;11;12;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_A2;11;12;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 PROMOTION_SUPERIEUR;E_A2;12;13;EC_ART44;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A2;12;13;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_A2;12;13;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 FORMATION;E_A2;12;13;EC_ART44;DIRECT;30 jours ou dispense/équivalence selon texte
 AVANCEMENT_GENERAL;E_B1;7;8;EC_ART45;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_B1;8;9;EC_ART45;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1;8;9;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_B1;8;9;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART45;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
 DATE_DISPENSE_EXAMEN_50;E_B1;8;9;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
 EXAMEN_CARRIERE;E_B1;8;9;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 AVANCEMENT_GENERAL;E_B1;9;10;EC_ART45;DIRECT;Seuil réglementaire de 132 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1;9;10;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_B1;9;10;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_B1;9;10;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_B1;10;11;EC_ART45;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1;10;11;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_B1;10;11;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_B1;10;11;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 FORMATION;E_B1;10;11;EC_ART45;DIRECT;12 jours ou dispense/équivalence selon texte
 PROMOTION_SUPERIEUR;E_B1;11;12;EC_ART45;DIRECT;Seuil réglementaire de 300 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1;11;12;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_B1;11;12;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_B1;11;12;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 FORMATION;E_B1;11;12;EC_ART45;DIRECT;30 jours ou dispense/équivalence selon texte
 AVANCEMENT_GENERAL;E_C1;4;5;EC_ART46;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_C1;5;6;EC_ART46;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_C1;5;6;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_C1;5;6;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART46;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
 DATE_DISPENSE_EXAMEN_50;E_C1;5;6;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
 EXAMEN_CARRIERE;E_C1;5;6;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_C1;6;7bis;EC_ART46;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_C1;6;7bis;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_C1;6;7bis;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_C1;6;7bis;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 FORMATION;E_C1;6;7bis;EC_ART46;DIRECT;30 jours ou dispense/équivalence selon texte
 AVANCEMENT_GENERAL;E_C2;2;3;EC_ART47;DIRECT;Seuil réglementaire de 36 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_C2;3;4;EC_ART47;DIRECT;Seuil réglementaire de 72 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_C2;3;4;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_C2;3;4;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART47;DIRECT;Second avancement seulement - âge au moins 50 ans et ancienneté au moins 8 ans
 DATE_DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART26;A_REVOIR;Date d'effet à préciser au regard du premier jour ouvrable
 EXAMEN_CARRIERE;E_C2;3;4;EC_ART47;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_C2;4;5;EC_ART47;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_C2;4;5;EC_ART22_2;A_REVOIR;Minimum légal de 12 mois entre deux avancements - absent du CSV actuel
+DELAI_GENERAL_12_MOIS;E_C2;4;5;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 FORMATION;E_C2;4;5;EC_ART47;DIRECT;30 jours ou dispense/équivalence selon texte
 STRUCTURE_CARRIERE;E_A1;;;EC_ART43;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_A2;;;EC_ART44;DIRECT;Niveaux et grades du groupe
