@@ -6,7 +6,7 @@ Application web d’établissement et de simulation des carrières des fonctionn
 Produire une chronologie explicable des grades, échelons et points indiciaires à partir de données individuelles et de règles statutaires, avec export Excel.
 
 ## Périmètre de la première version (validé le 14 décembre 2026)
-La première version est exclusivement consacrée aux fonctionnaires communaux relevant du régime statutaire actuellement applicable. Les fonctionnaires de l'État, les employés communaux, les anciens régimes et la reconstitution de carrières nécessitant des dispositions transitoires entre régimes sont hors périmètre initial. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois). Les accessoires de traitement seront ajoutés après validation du moteur de base. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation indépendante des autres groupes et la vérification législative restent à effectuer.
+La première version est exclusivement consacrée aux fonctionnaires communaux relevant du régime statutaire actuellement applicable. Les fonctionnaires de l'État, les employés communaux, les anciens régimes et la reconstitution de carrières nécessitant des dispositions transitoires entre régimes sont hors périmètre initial. La simulation couvre une carrière sans interruption, jusqu'au dernier échelon du dernier grade accessible sans limite d'âge. La durée normale du service provisoire est sélectionnable (24 ou 36 mois). Le supplément personnel à 55 ans est pris en charge dans le périmètre des sept carrières; les autres accessoires sont exclus. La date de référence juridique et les textes applicables seront identifiés et validés avant implémentation. Le moteur et l'interface web sont implémentés. Trois fiches B1 de référence concordent intégralement pour le traitement de base; la validation indépendante des autres groupes et la vérification législative restent à effectuer.
 
 ## Architecture proposée
 - Python, FastAPI, Jinja2, JavaScript natif, unittest; openpyxl prévu pour l'export.
@@ -23,7 +23,7 @@ python -m unittest discover -s tests -v
 python -m examples.demo
 ```
 
-Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont distincts dans le moteur, mais réunis dans un seul tableau de la fiche de traitement, sans ligne de nomination provisoire et avec les colonnes Date et Échéance. L'export Excel et les accessoires ne sont pas encore implémentés. Résultat CI moteur + interface : [21 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49257778687).
+Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont distincts dans le moteur, mais réunis dans un seul tableau de la fiche de traitement, sans ligne de nomination provisoire et avec les colonnes Date et Échéance. L'export Excel n'est pas encore implémenté. Le supplément à 55 ans est le seul accessoire inclus. Résultat CI moteur + interface : [21 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49257778687).
 
 ## Lancer l'interface web en local
 
@@ -62,5 +62,6 @@ Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de b
 - [Architecture et feuille de route](docs/architecture.md)
 - [Modèle de données](docs/modele_donnees.md)
 - [Règles de calcul](docs/regles_calcul.md)
+- [Supplément à 55 ans](docs/supplement_55_ans.md)
 
 Ne jamais déposer de dossiers individuels réels dans ce dépôt. Les cas de test doivent être fictifs ou correctement anonymisés.
