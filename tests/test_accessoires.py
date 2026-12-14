@@ -125,7 +125,20 @@ class SupplementTests(unittest.TestCase):
                 d = self.dossier("E_"+groupe+"_ADMIN")
                 lignes = self.projection(d)
                 primes = [x for x in lignes if x.prime]
-                self.assertTrue(primes)
+                if groupe == "A1":
+                    # Dans ce cas l'accès au grade 15 se fait directement
+                    # à son dernier échelon : aucun supplément positif.
+                    self.assertFalse(primes)
+                else:
+                    self.assertTrue(primes)
+                # Vérifier aussi le droit à un montant positif pour chaque grille
+                # avec un classement isolé à l'avant-dernier échelon du grade final.
+                grille = self.ref.grilles["E_"+groupe,final]
+                ev = (Evenement(date(2036,8,1),1,"PROMOTION",
+                                Situation(final,len(grille)-1,grille[-2])),)
+                res = Resultat("E_"+groupe,d.sous_groupe_id,date(2010,8,1),
+                               date(2008,8,1),24,(),(),ev,"PLAFOND_CARRIERE",())
+                self.assertEqual(supplement_55(d,res,self.ref)[0][-1].prime,plafond-grille[-2])
                 for x in primes:
                     self.assertGreaterEqual(x.evenement.date, date(2030,8,1))
                     self.assertEqual(x.evenement.situation.grade, final)
