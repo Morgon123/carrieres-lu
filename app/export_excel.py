@@ -10,6 +10,7 @@ from openpyxl.utils import get_column_letter
 
 from app.engine.calcul import ajouter_mois, reporter
 from app.engine.accessoires import supplement_55
+from app.terminologie import termes, libelles_evenements
 
 DATE_FMT = "dd/mm/yyyy"
 BLEU = "DCE6F1"
@@ -19,6 +20,7 @@ ECHELONS = {"ECHELON_FICTIF", "AVANCEMENT_ECHELON"}
 
 
 def remarques(e, r, ref, natures):
+    natures = libelles_evenements(natures, r.carriere_id.startswith("E_"))
     notes = []
     if e.nature not in ECHELONS and natures[e.nature]:
         notes.append(natures[e.nature])
@@ -65,27 +67,28 @@ def mise_en_page(ws, last_col, last_row):
 
 
 def exporter_fiche(d, r, ref, natures, fins):
+    t = termes(d.est_employe)
     wb = Workbook()
     ws = wb.active
-    ws.title = "Fiche de traitement"
+    ws.title = t["fiche"]
     wb.properties.creator = "Carrières LU"
-    wb.properties.title = "Fiche de traitement"
+    wb.properties.title = t["fiche"]
     # Même découpage B:W que la fiche de référence, avec les dates et
     # les remarques légèrement élargies pour les longues simulations.
     widths = {1:2, 5:8.5, 6:2, 8:2, 18:2, 20:6.5, 21:2, 22:5.7, 23:5.7}
     for col in range(1,24):
         ws.column_dimensions[get_column_letter(col)].width = widths.get(col,5.7 if col <= 7 else 5.2)
     ws.sheet_format.defaultRowHeight = 16
-    ecrire(ws, 1, 2, 23, "FICHE DE TRAITEMENT", bold=True, border=True, size=13)
+    ecrire(ws, 1, 2, 23, t["fiche"].upper(), bold=True, border=True, size=13)
     ws.row_dimensions[1].height = 23
     sous = ref.sous_groupes[r.sous_groupe_id]
     groupe = f'{sous["groupe"]} - {sous["libelle"]}'
     age = ajouter_mois(d.naissance.replace(day=1), 55*12+1)
     for row, label, value, is_date in [
         (3,"Nom et Prénom",d.nom,False),
-        (7,"Nomination provisoire",d.nomination_provisoire,True),
-        (9,"Nomination définitive",r.nomination_definitive,True),
-        (11,"Groupe de traitement",groupe,False),
+        (7,t["entree"],d.nomination_provisoire,True),
+        (9,t["debut"],r.nomination_definitive,True),
+        (11,t["groupe"],groupe,False),
     ]:
         ecrire(ws,row,2,7,label,fill=BLEU,align="left")
         ecrire(ws,row,9,23,value,fill=BLEU,date=is_date)
@@ -151,12 +154,12 @@ def exporter_fiche(d, r, ref, natures, fins):
     for col,w in {"A":2,"B":45,"C":19,"D":19,"E":18}.items():
         detail.column_dimensions[col].width = w
     ecrire(detail,1,2,5,"CONDITIONS ET HYPOTHÈSES",bold=True,border=True,size=13)
-    ecrire(detail,3,2,5,f"Service provisoire : {d.duree_service} mois — réduction : {d.reduction} mois.",align="left")
+    ecrire(detail,3,2,5,f"{t['periode']} : {d.duree_service} mois — réduction : {d.reduction} mois.",align="left")
     for col,val in [(2,"Condition"),(3,"Date saisie"),(4,"Date d'effet")]:
         ecrire(detail,5,col,col,val,bold=True,fill=BLEU,border=True)
     row = 6
     for label,jour in [
-        ("Examen de promotion",d.examen),
+        (t["examen"],d.examen),
         ("Cycle de management public" if r.carriere_id=="A1" else "Formation 12 jours",d.formation_12),
         ("Formation 30 jours",d.formation_30),
         ("Deuxième examen",d.examen_2),
@@ -170,8 +173,8 @@ def exporter_fiche(d, r, ref, natures, fins):
         row += 1
     for note in tuple(dict.fromkeys(r.hypotheses + hypotheses)) + (
         "Les dates présumées et promotions projetées ne constituent pas des décisions administratives.",
-        "Supplément : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 (agents de transport).",
-        "Périmètre V1 : fonctionnaires communaux, régime actuel, sans interruption; autres accessoires exclus.",
+        t["reference_55"],
+        f"Périmètre V1 : {t['statut'].lower()}, régime actuel, sans interruption; autres accessoires exclus.",
         "Validation juridique indépendante et validation métier complète encore à établir.",
         "Ce fichier contient un résultat calculé, non un moteur de simulation Excel.",
     ):
