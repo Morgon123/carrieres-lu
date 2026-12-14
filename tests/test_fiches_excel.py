@@ -17,7 +17,7 @@ def periodes(s):
 
 def attendu(s):
     return [(j(a), g, int(p), int(prime), mode)
-            for a,mode,g,p,prime in (l.split() for l in s.strip().splitlines())]
+            for a,mode,g,p,prime in (l.split() for l in s.splitlines() if l.strip())]
 
 P_A1 = "2015-02-01 2020-07-15;2020-09-01 2022-02-28"
 P_B1 = "2015-08-15 2020-05-31;2020-06-01 2021-12-31"
