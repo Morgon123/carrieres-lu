@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrières LU — Établissement de la carrière</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script defer src="{{ url_for('static', path='formulaire.js') }}"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner"><a href="/" class="brand">Carrières <span>LU</span></a><span>Fonctionnaires communaux · Prototype V1</span></div></header>
+<main class="wrap">
+  <div class="intro"><p class="eyebrow">SIMULATION STATUTAIRE</p><h1>Établissement de la carrière</h1><p>Calculez la bonification d'ancienneté, le traitement initial et le développement de la carrière en points indiciaires.</p></div>
+  {% if erreur %}<div class="error" role="alert" id="erreur"><strong>Calcul impossible.</strong> {{ erreur }}</div>{% endif %}
+  <form method="post" action="/calculer" id="dossier" autocomplete="off">
+    <section class="panel">
+      <h2><span class="num">01</span> Situation individuelle</h2>
+      <div class="fields">
+        <label>Nom et prénom <span class="required">*</span><input name="nom" required maxlength="200" value="{{ v.nom }}"></label>
+        <label>Date de naissance <span class="required">*</span><input type="date" name="naissance" required value="{{ v.naissance }}"></label>
+        <label>Groupe de traitement <span class="required">*</span><select name="groupe" id="groupe" required>
+          <option value="">Sélectionner</option>
+          {% for g in groupes %}<option value="{{ g }}"{% if v.groupe == g %} selected{% endif %}>{{ g }}</option>{% endfor %}
+        </select></label>
+        <label>Sous-groupe de traitement <span class="required">*</span><select name="sous_groupe_id" id="sous_groupe_id" required>
+          <option value="">Sélectionner</option>
+          {% for g, options in groupes.items() %}<optgroup label="{{ g }}" data-groupe="{{ g }}">
+            {% for option in options %}<option value="{{ option.id }}"{% if v.sous_groupe_id == option.id %} selected{% endif %}>{{ option.libelle }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select></label>
+      </div>
+    </section>
+    <section class="panel">
+      <h2><span class="num">02</span> Service provisoire</h2>
+      <div class="fields">
+        <label>Nomination provisoire <span class="required">*</span><input type="date" name="nomination_provisoire" id="nomination_provisoire" required value="{{ v.nomination_provisoire }}"><small>Le premier jour d'un mois.</small></label>
+        <label>Durée normale<select name="duree_service" id="duree_service" required><option value="24"{% if v.duree_service == '24' %} selected{% endif %}>24 mois</option><option value="36"{% if v.duree_service == '36' %} selected{% endif %}>36 mois</option></select></label>
+        <label>Réduction (mois)<input type="number" name="reduction" id="reduction" min="0" max="12" step="1" value="{{ v.reduction }}"><small>0 à 12 mois entiers.</small></label>
+        <div class="computed"><span>Nomination définitive</span><output id="nomination_definitive" aria-live="polite">{{ r.nomination_definitive|date_fr if r else '—' }}</output><small>Date calculée automatiquement</small></div>
+      </div>
+    </section>
+    <section class="panel">
+      <h2><span class="num">03</span> Bonification d'ancienneté</h2>
+      <p class="muted">Saisissez les périodes antérieures à la nomination provisoire, sans chevauchement.</p>
+      <div class="table-wrap">
+        <table class="input-table"><thead><tr><th>Employeur</th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
+          <tbody id="periodes">
+          {% for p in v.periodes %}<tr class="periode">
+            <td><input name="employeur" aria-label="Employeur" required maxlength="200" value="{{ p.employeur }}"></td>
+            <td><input type="date" name="debut" aria-label="Date de début" required value="{{ p.debut }}"></td>
+            <td><input type="date" name="fin" aria-label="Date de fin" required value="{{ p.fin }}"></td>
+            <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
+          </tr>{% endfor %}
+          </tbody>
+          <tbody><tr class="automatic"><td>Service provisoire <small>Automatique</small></td><td id="auto_debut">—</td><td id="auto_fin">—</td><td></td></tr></tbody>
+        </table>
+      </div>
+      <button type="button" class="secondary" id="ajouter">+ Ajouter une période</button>
+      <template id="periode-template"><tr class="periode">
+        <td><input name="employeur" aria-label="Employeur" required maxlength="200"></td>
+        <td><input type="date" name="debut" aria-label="Date de début" required></td>
+        <td><input type="date" name="fin" aria-label="Date de fin" required></td>
+        <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
+      </tr></template>
+    </section>
+    <section class="panel">
+      <h2><span class="num">04</span> Examens et formations</h2>
+      <p class="muted">Une date vide signifie que la condition est supposée remplie à la première date utile, sauf pour le deuxième examen des agents de transport.</p>
+      <div class="fields">
+        <div class="exam-field" id="premier_examen">
+          <label>Réussite de l'examen de promotion<input type="date" name="examen" id="examen" value="{{ v.examen }}"></label>
+          <label class="check"><input type="checkbox" name="examen_non_reussi" id="examen_non_reussi" value="1"{% if v.examen_non_reussi %} checked{% endif %}> Examen non réussi / non présenté</label>
+        </div>
+        <label id="deuxieme_examen">Réussite du deuxième examen de promotion<input type="date" name="examen_2" id="examen_2" value="{{ v.examen_2 }}"><small>Agents de transport : sans date, accès au niveau supérieur bloqué.</small></label>
+        <label><span id="label_formation_12">Accomplissement des 12 jours de formation continue</span><input type="date" name="formation_12" value="{{ v.formation_12 }}"></label>
+        <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" value="{{ v.formation_30 }}"></label>
+      </div>
+    </section>
+    <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n'est enregistré par l'application.</small><button type="submit" class="primary">Calculer la carrière</button></div>
+  </form>
+  {% if r %}
+  <section id="resultats" aria-labelledby="titre-resultats">
+    <div class="result-header"><div><p class="eyebrow">RÉSULTAT DE LA SIMULATION</p><h2 id="titre-resultats">Fiche de traitement</h2><p>{{ dossier.nom }} · {{ sous_groupes[r.sous_groupe_id].groupe }} — {{ sous_groupes[r.sous_groupe_id].libelle }}</p></div><button type="button" class="secondary no-print" id="imprimer">Imprimer</button></div>
+    <div class="summary">
+      <div><small>Nomination définitive</small><strong>{{ r.nomination_definitive|date_fr }}</strong></div>
+      <div><small>Bonification d'ancienneté</small><strong>{{ r.bonification_mois // 12 }} a. {{ r.bonification_mois % 12 }} m.</strong></div>
+      <div><small>Début fictif de la carrière</small><strong>{{ r.debut_fictif|date_fr }}</strong></div>
+      <div><small>Dernier classement simulé</small><strong>{{ r.carriere[-1].situation.points }} points</strong><small>Grade {{ r.carriere[-1].situation.grade }}, éch. {{ r.carriere[-1].situation.echelon }} · {{ r.carriere[-1].date|date_fr }}</small></div>
+    </div>
+    <section class="panel result-panel">
+      <h3>Périodes computables</h3>
+      <div class="table-wrap"><table id="table-bonification"><thead><tr><th>Employeur</th><th>Début</th><th>Début retenu</th><th>Fin</th><th>Fin retenue</th><th>Années</th><th>Mois</th></tr></thead><tbody>
+      {% for p in r.periodes %}<tr{% if p.automatique %} class="automatic"{% endif %}><td>{{ p.periode.employeur }}</td><td>{{ p.periode.debut|date_fr }}</td><td>{{ p.debut_retenu|date_fr }}</td><td>{{ p.periode.fin|date_fr }}</td><td>{{ p.fin_retenue|date_fr }}</td><td class="numeric">{{ p.mois // 12 }}</td><td class="numeric">{{ p.mois % 12 }}</td></tr>{% endfor %}
+      </tbody><tfoot><tr><th colspan="5">Total</th><th class="numeric">{{ r.bonification_mois // 12 }}</th><th class="numeric">{{ r.bonification_mois % 12 }}</th></tr></tfoot></table></div>
+    </section>
+    {% macro evenements(items, ident) %}
+    <div class="table-wrap"><table id="{{ ident }}"><thead><tr><th>Date</th><th>Événement</th><th>Grade</th><th>Échelon</th><th>Points</th><th>Remarques</th></tr></thead><tbody>
+      {% for e in items %}<tr data-ordre="{{ e.ordre }}"{% if e.nature in ['NOMINATION_DEFINITIVE','AVANCEMENT_GRADE','PROMOTION'] %} class="milestone"{% endif %}>
+        <td>{{ e.date|date_fr }}</td><td>{{ natures[e.nature] }}</td><td class="numeric">{{ e.situation.grade }}</td><td class="numeric">{{ e.situation.echelon }}</td><td class="numeric">{{ e.situation.points }}</td><td>{{ e.detail }}</td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+    {% endmacro %}
+    <section class="panel result-panel"><h3>Computation fictive du traitement initial</h3><p class="muted">Calcul de référence, non assimilable au traitement réellement perçu.</p>{{ evenements(r.computation, 'table-computation') }}</section>
+    <section class="panel result-panel"><h3>Développement de la carrière</h3>{{ evenements(r.carriere, 'table-carriere') }}<p class="end-reason">{{ fins[r.motif_fin] }}</p></section>
+    <section class="panel result-panel"><h3>Conditions et hypothèses</h3>
+      <p>Date de naissance : {{ dossier.naissance|date_fr }} · Service provisoire : {{ dossier.duree_service }} mois, réduction : {{ dossier.reduction }} mois.</p>
+      {% if dates_conditions %}<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Date saisie</th><th>Date d'effet</th></tr></thead><tbody>{% for libelle, saisie, effet in dates_conditions %}<tr><td>{{ libelle }}</td><td>{{ saisie|date_fr }}</td><td>{{ effet|date_fr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+      {% if dossier.examen_non_reussi %}<p>Examen de promotion déclaré non réussi / non présenté.</p>{% endif %}
+      {% if r.hypotheses %}<ul>{% for h in r.hypotheses %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+      <p class="muted">Projection selon les règles de la V1, sans limite d'âge, sans interruption et sans accessoires de traitement. Les conditions présumées et les promotions simulées ne sont pas des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.</p>
+    </section>
+  </section>
+  {% endif %}
+</main>
+<footer class="wrap footer">Carrières LU · Prototype de simulation · Données non conservées</footer>
+</body>
+</html>
