@@ -49,6 +49,18 @@ class ExportPdfTests(unittest.TestCase):
                     all(abs(float(a)-b/255)<0.001 for a,b in zip(args,(234,242,247)))
                     for args,op in ops))
 
+    def test_periodes_ordre_chronologique(self):
+        pdf = self.exporter(employeur=["Employeur récent","Employeur ancien"],
+                            debut=["2020-06-01","2015-08-15"],
+                            fin=["2021-12-31","2020-05-31"])
+        fiche = pdf.pages[0].extract_text()
+        periodes = fiche.split("Périodes computables",1)[1].split(
+            "Développement de la carrière",1)[0]
+        self.assertLess(periodes.index("Employeur ancien"),
+                        periodes.index("Employeur récent"))
+        self.assertLess(periodes.index("Employeur récent"),
+                        periodes.index("Service provisoire"))
+
     def test_longue_fiche(self):
         # 84 périodes distinctes d'un mois, pour forcer la pagination.
         dates = [f"{2010+i//12:04d}-{i%12+1:02d}-01" for i in range(85)]
