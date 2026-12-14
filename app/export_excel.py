@@ -113,7 +113,7 @@ def exporter_fiche(d, r, ref, natures, fins):
     for a,b,v in [(2,7,"Employeur"),(9,14,"Du"),(15,20,"Au"),(22,22,"A"),(23,23,"M")]:
         ecrire(ws,14,a,b,v,bold=True,border=True)
     row = 15
-    for p in r.periodes:
+    for p in sorted(r.periodes, key=lambda p: (p.periode.debut, p.periode.fin)):
         for a,b,v,is_date in [
             (2,7,p.periode.employeur,False),(9,11,p.periode.debut,True),
             (12,14,p.debut_retenu,True),(15,17,p.periode.fin,True),
