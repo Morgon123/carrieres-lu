@@ -202,7 +202,8 @@ def mesurer(story):
 
 def pied(canvas, doc):
     canvas.saveState()
-    avertissement = para("Avertissement : " + AVERTISSEMENT,8,color=WARNING)
+    avertissement = Paragraph("<b>Avertissement :</b> " + escape(AVERTISSEMENT),
+                              para("",8,color=WARNING).style)
     largeur = A4[0]-2*MARGIN
     marge = 5
     _, hauteur = avertissement.wrap(largeur-2*marge,MARGE_BASSE)
