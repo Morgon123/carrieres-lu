@@ -1,0 +1,50 @@
+"""Libellés propres aux deux statuts (les codes internes restent stables)."""
+
+def termes(employe=False):
+    if employe:
+        return {
+            "statut": "Employé communal",
+            "entree": "Engagement",
+            "periode": "Période d’initiation",
+            "debut": "Début de carrière",
+            "groupe": "Groupe d’indemnité",
+            "sous_groupe": "Sous-groupe d’indemnité",
+            "examen": "Examen de carrière",
+            "fiche": "Fiche d’indemnité",
+            "initial": "l’indemnité initiale",
+            "avant_entree": "l’engagement",
+            "avant_debut": "le début de carrière",
+            "fichier": "Fiche_indemnite",
+            "reference_55": "Supplément à 55 ans simulé selon les règles communes indiquées ; base conventionnelle propre aux employés à confirmer.",
+        }
+    return {
+        "statut": "Fonctionnaire communal",
+        "entree": "Nomination provisoire",
+        "periode": "Service provisoire",
+        "debut": "Nomination définitive",
+        "groupe": "Groupe de traitement",
+        "sous_groupe": "Sous-groupe de traitement",
+        "examen": "Examen de promotion",
+        "fiche": "Fiche de traitement",
+        "initial": "du traitement initial",
+        "avant_entree": "la nomination provisoire",
+        "avant_debut": "la nomination définitive",
+        "fichier": "Fiche_de_traitement",
+        "reference_55": "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport.",
+    }
+
+
+def libelles_evenements(natures, employe=False):
+    if not employe:
+        return natures
+    return {**natures, "NOMINATION_PROVISOIRE": "Engagement",
+            "INITIATION_DEUXIEME_ANNEE": "Deuxième année d’initiation",
+            "NOMINATION_DEFINITIVE": "Début de carrière",
+            "AVANCEMENT_GRADE": "Avancement", "PROMOTION": "Avancement"}
+
+
+def libelles_fin(fins, employe=False):
+    if not employe:
+        return fins
+    return {**fins, "EXAMEN_PROMOTION_NON_REUSSI":
+            "Progression bloquée : examen de carrière non réussi."}
