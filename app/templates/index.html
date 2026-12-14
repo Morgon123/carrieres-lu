@@ -97,16 +97,18 @@
       <h3>Développement de la carrière</h3>
       <p class="muted">Les lignes précédant la nomination définitive correspondent à la computation fictive du traitement initial.</p>
       <div class="table-wrap"><table id="table-carriere" class="career-table">
-        <thead><tr><th>Date</th><th>Gr./Éch.</th><th>Échéance</th><th>Points</th><th>Remarques</th></tr></thead>
+        <thead><tr><th>Date</th><th>Gr./Éch.</th><th>Échéance</th><th>Points</th><th>Primes</th><th>Remarques</th></tr></thead>
         <tbody>
-        {% for e in developpement %}
+        {% for ligne in developpement %}
+          {% set e = ligne.evenement %}
           {% set echelon = e.nature in ['ECHELON_FICTIF', 'AVANCEMENT_ECHELON'] %}
           <tr data-ordre="{{ e.ordre }}"{% if not echelon %} class="milestone"{% endif %}>
             <td class="date-cell">{% if not echelon %}{{ e.date|date_fr }}{% endif %}</td>
             <td class="grade-cell">{{ e.situation.grade }}/{{ e.situation.echelon }}</td>
             <td class="date-cell">{% if echelon %}{{ e.date|date_fr }}{% endif %}</td>
             <td class="numeric">{{ e.situation.points }}</td>
-            <td>{% if not echelon %}{{ natures[e.nature] }}{% endif %}{% if e.detail %}{% if not echelon %} — {% endif %}{{ e.detail }}{% endif %}{% if est_maximum(e) %}{% if not echelon or e.detail %} — {% endif %}Max.{% endif %}</td>
+            <td class="numeric">{% if ligne.prime %}{{ ligne.prime }}{% endif %}</td>
+            <td>{% if not echelon %}{{ natures[e.nature] }}{% endif %}{% if e.detail %}{% if not echelon and natures[e.nature] %} — {% endif %}{{ e.detail }}{% endif %}{% if est_maximum(e) %}{% if (not echelon and natures[e.nature]) or e.detail %} — {% endif %}Max.{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -117,8 +119,8 @@
       <p>Date de naissance : {{ dossier.naissance|date_fr }} · Service provisoire : {{ dossier.duree_service }} mois, réduction : {{ dossier.reduction }} mois.</p>
       {% if dates_conditions %}<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Date saisie</th><th>Date d'effet</th></tr></thead><tbody>{% for libelle, saisie, effet in dates_conditions %}<tr><td>{{ libelle }}</td><td>{{ saisie|date_fr }}</td><td>{{ effet|date_fr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
       {% if dossier.examen_non_reussi %}<p>Examen de promotion déclaré non réussi / non présenté.</p>{% endif %}
-      {% if r.hypotheses %}<ul>{% for h in r.hypotheses %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
-      <p class="muted">Projection selon les règles de la V1, sans limite d'âge, sans interruption et sans accessoires de traitement. Les conditions présumées et les promotions simulées ne sont pas des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.</p>
+      {% if r.hypotheses or hypotheses_accessoires %}<ul>{% for h in r.hypotheses + hypotheses_accessoires %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+      <p class="muted">Projection selon les règles de la V1, sans limite d'âge, sans interruption. Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.</p>
     </section>
   </section>
   {% endif %}
