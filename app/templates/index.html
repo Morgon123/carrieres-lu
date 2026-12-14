@@ -93,7 +93,6 @@
         {% else %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}">{% endif %}
       {% endfor %}
     </form>
-    <aside class="avertissement avertissement-resultat"><strong>Avertissement</strong><p>{{ avertissement }}</p></aside>
     <div class="summary">
       <div><small>{{ t.entree }}</small><strong>{{ dossier.nomination_provisoire|date_fr }}</strong></div>
       <div><small>{{ t.debut }}</small><strong>{{ r.nomination_definitive|date_fr }}</strong></div>
