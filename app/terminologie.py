@@ -23,7 +23,7 @@ def termes(employe=False):
             "avant_entree": "l’engagement",
             "avant_debut": "le début de carrière",
             "fichier": "Fiche_indemnite",
-            "reference_55": "Supplément à 55 ans des employés : dernier grade accessible compte tenu des conditions d’examen, 20 ans de service depuis le début de carrière et âge de 55 ans (règle communiquée par l’utilisateur). Référence réglementaire précise à confirmer.",
+            "reference_55": "Base : RGD du 28.07.2017 relatif aux employés communaux, art. 35. Dernier grade accessible, 20 ans depuis le début de carrière et âge de 55 ans. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de carrière.",
         }
     return {
         "statut": "Fonctionnaire communal",
@@ -38,7 +38,7 @@ def termes(employe=False):
         "avant_entree": "la nomination provisoire",
         "avant_debut": "la nomination définitive",
         "fichier": "Fiche_de_traitement",
-        "reference_55": "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport.",
+        "reference_55": "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de promotion.",
     }
 
 
