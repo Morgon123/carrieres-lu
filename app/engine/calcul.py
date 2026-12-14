@@ -270,8 +270,8 @@ def date_transition(t, d, definitive, precedent, dispense_utilisee):
     notes = []
     examen = reporter(d.examen) if d.examen else None
     if t.dispense_age is not None:
-        # Premier du mois suivant le mois du 50e anniversaire, y compris naissance un 1er.
-        dispense = ajouter_mois(d.naissance.replace(day=1), t.dispense_age * 12 + 1)
+        # Même report que les autres conditions : conserver le premier du mois.
+        dispense = ajouter_mois(reporter(d.naissance), t.dispense_age * 12)
         if d.est_employe:
             dispense = max(dispense, ajouter_mois(definitive, 96))
         if d.examen_non_reussi or (examen is not None and max(base, dispense) < max(base, examen)):
