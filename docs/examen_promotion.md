@@ -28,4 +28,4 @@ Nomination définitive 2025-01-01, grade 8 au 2028-01-01, anniversaire des 50 an
 - Examen réussi 2031-04-15 : grade 9 au 2031-05-01 (avant dispense); grade 10 au 2034-01-01.
 - Si l'âge de dispense est atteint avant les seuils ordinaires, ne pas avancer avant que ces seuils soient remplis.
 
-Statut : spécification enregistrée; moteur et tests automatisés non implémentés.
+Statut : règles implémentées; premiers tests automatisés réussis. Les hypothèses signalées restent à valider.
