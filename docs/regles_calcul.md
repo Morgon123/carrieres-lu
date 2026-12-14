@@ -1,7 +1,7 @@
 # Règles de calcul
 
 ## Principes
-Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes ne sont pas différenciés. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune à définir. Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
+Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes sont sélectionnables pour l'identification et l'affichage, sans effet sur le calcul. Le moteur utilise carriere_id, obtenu par la correspondance dans sous_groupes.csv. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune à définir. Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
 
 ## Conditions transcrites
 - Au niveau général : seuils de 3, 6, et le cas échéant 9 ans après la nomination définitive; délai minimal d'un an entre deux avancements en grade.
