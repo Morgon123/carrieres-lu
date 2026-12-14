@@ -48,7 +48,7 @@ Art. 45 (2), 46 (2), 47 : second avancement autorisé sans examen lorsque l'empl
 
 ## Supplément à 55 ans
 
-Art. 35 (p. 10-11) : dernier grade accessible compte tenu des conditions d'examen, au moins 20 ans depuis le début de carrière, effet à partir du premier du mois suivant le 55e anniversaire. Montant positif = maximum de ce grade, allongements compris, moins indemnité actuelle. Examen réussi sauf absence d'examen obligatoire ou dispense légale. L'assimilation de la dispense pour second avancement à une dispense au sens de l'art. 35 reste à confirmer; plafonds correspondants dans l'hypothèse actuelle : B1 338, C1 279, C2 224. Si réussite ultérieure de l'examen, le moteur réévalue le dernier grade accessible à la date considérée; cessation temporaire du supplément si le grade final supérieur n'est pas encore atteint = interprétation à confirmer. Art. 35 confirme les principes de l'algorithme communiqué antérieurement.
+Art. 35 (p. 10-11) : dernier grade accessible compte tenu des conditions d'examen, au moins 20 ans depuis le début de carrière, effet à partir du premier du mois suivant le 55e anniversaire. Montant positif = maximum de ce grade, allongements compris, moins indemnité actuelle. Examen réussi sauf absence d'examen obligatoire ou dispense légale. Interprétation métier confirmée le 14.12.2026 : la dispense du second avancement à 50 ans ne vaut pas dispense de l'examen au sens de l'art. 35. Aucun supplément sans réussite de l'examen requis. En cas de réussite ultérieure, il faut en outre atteindre le dernier grade statutaire et remplir les autres conditions. Les autres dispenses légales ne sont pas modélisées. Art. 35 confirme les principes de l'algorithme communiqué antérieurement.
 
 ## Points hors périmètre et réserves
 
@@ -60,4 +60,4 @@ Art. 35 (p. 10-11) : dernier grade accessible compte tenu des conditions d'exame
 
 ## Suite
 
-Correction du délai minimal implémentée dans les données : 12 mois depuis le dernier avancement en grade (art. 22 (2)), y compris en cas d'examen tardif ou de formation tardive. Tests des cinq carrières, du retard B1/C1/C2, de la réussite après dispense et de la formation tardive B1. Les autres paramètres et le calendrier des échelons restent inchangés. Aucun délai supplémentaire de trois ans n'est imposé aux employés. Afficher la référence art. 35 dans les fiches employées lors de la mise à jour des références à l'écran.
+Correction du délai minimal implémentée dans les données : 12 mois depuis le dernier avancement en grade (art. 22 (2)), y compris en cas d'examen tardif ou de formation tardive. Tests des cinq carrières, du retard B1/C1/C2, de la réussite après dispense et de la formation tardive B1. Les autres paramètres et le calendrier des échelons restent inchangés. Aucun délai supplémentaire de trois ans n'est imposé aux employés. Référence art. 35 indiquée dans les fiches employées.
