@@ -33,7 +33,7 @@ Source complémentaire consultée le 14 décembre 2026 : [loi modifiée du 24 d�
 | Dates des périodes | Art. 5 (2) | 4 | Report au premier du mois suivant si autre jour que le premier |
 | Date fictive et contrôles | Art. 5 (1)-(2), art. 7 | 4-5 | Soustraction du total de mois à la nomination définitive, intervalles semi-ouverts et rejet des chevauchements : méthode de calcul, non formule explicite |
 | Date d'entrée | Art. 6 (1) | 4 | Premier du mois imposé par notre formulaire; restriction de simulation, non obligation générale énoncée ici |
-| Dates des avancements | Art. 6 (2) | 4 | Premier du mois suivant l'événement, exception du premier jour ouvrable : à distinguer du report art. 5 (2) |
+| Dates des avancements | Art. 6 (2) | 4 | Texte : exception du premier jour ouvrable. Application administrative confirmée : même report calendaire que l'art. 5 (2) |
 | Premier avancement en échelon | Art. 7 | 4-5 | Après un an de service ou service computable |
 | Avancements suivants | Art. 7 | 4-5 | Deux ans de bons et loyaux services; projection sans interruption |
 | Classement lors d'avancement de grade | Art. 8 (2), al. 1-2 | 5 | Deux étapes distinctes selon dernier échelon atteint ou non; algorithme précis = interprétation métier, cf. avancement_grade.md |
@@ -76,10 +76,10 @@ Transport grade 7 : cible du dernier échelon du grade 7bis (320), sous réserve
 
 ## Points à résoudre avant validation juridique complète
 
-1. **Art. 6 (2)** : notre fonction reporter s'applique actuellement aux dates d'examen/formation; le texte vise l'événement d'avancement et prévoit le premier jour ouvrable. Déterminer le calendrier applicable et la date d'effet, sans modifier l'art. 5 (2).
+1. **Art. 6 (2) — interprétation métier confirmée le 14.12.2026** : conserver le premier jour calendaire du mois et reporter toute autre date au premier du mois suivant. Le texte prévoit le premier jour ouvrable; le moteur ne calcule pas de calendrier ouvrable selon l'application administrative confirmée par l'utilisateur. Les bases légales restent distinctes de l'art. 5 (2).
 2. **Délai de 12 mois entre avancements en grade — résolu** : art. 7 (4) du statut général (« Le délai minimal entre deux avancements en grade est d’une année. »). Les délais supplémentaires des promotions découlent du RGD. L'art. 1er (4) du statut général n'étend pas l'art. 7 aux employés communaux; leur propre RGD confirme toutefois un délai minimal d'un an à son art. 22 (2), désormais appliqué dans le référentiel employés.
 3. **Art. 8 (2)** : confirmer l'interprétation exacte du classement hors maximum (échelon d'origine augmenté puis recherche du premier supérieur), du plafonnement et de la simultanéité. Le texte ne détaille pas le choix du meilleur ordre.
-4. **Dispense 50 ans** : art. 12 dit « âgé de cinquante ans au moins ». La date systématiquement au mois suivant, même si naissance un premier du mois, est une convention à rapprocher de l'art. 6 (2). Vérifier que la dispense de second avancement constitue aussi une dispense au sens de l'art. 26 (8).
+4. **Dispense 50 ans** : art. 12 dit « âgé de cinquante ans au moins ». La prise d'effet suit le report calendaire confirmé : anniversaire un premier du mois conservé, sinon report au mois suivant. Cette règle est distincte du supplément à 55 ans, toujours dû au plus tôt le premier du mois suivant l'anniversaire. Vérifier que la dispense de second avancement constitue aussi une dispense au sens de l'art. 26 (8).
 5. **Service provisoire — bases de calcul identifiées** : art. 4 (1) du statut général confirme les durées normales et minimales; art. 5 confirme l'effet de la nomination définitive à l'échéance du service provisoire. Le texte du RGD modifié du 14.08.2017 consolidé au 01.07.2023, communiqué par l'utilisateur, précise les conditions de réduction aux art. 2 à 5. Les conditions individuelles ne sont pas calculées. Les suspensions, prolongations et dispenses de stage (art. 4 (3)-(4) et cas spéciaux) ne sont pas simulées.
 6. **Projection** : pas d'interruptions, pas de cessation de fonctions ni d'âge limite, pas de vérification des décisions de nomination, de promotion ou des certificats; ne pas assimiler la projection à un droit acquis. Le moteur simule les points à tâche complète, non le montant réellement payé.
 
