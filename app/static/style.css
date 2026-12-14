@@ -4,3 +4,5 @@
 @media print{body{background:white;font-size:10pt}.wrap{max-width:none;padding:0}.site-header,.intro,form,.footer,.no-print,.error{display:none!important}#resultats{border:0;padding:0}.panel,.summary>div{border:1px solid #aaa;box-shadow:none;padding:8px}.summary{gap:6px}.table-wrap{overflow:visible}table{font-size:9pt}thead{display:table-header-group}tr{break-inside:avoid}h3{break-after:avoid}.result-header{margin:0 0 12px}.summary{break-inside:avoid}th,td{padding:5px 6px}}
 
 .career-table .date-cell,.career-table .grade-cell{white-space:nowrap;font-variant-numeric:tabular-nums}.career-table .grade-cell{text-align:center}.career-table th:nth-child(2){text-align:center}.career-table th:nth-child(4){text-align:right}
+
+.career-table th:nth-child(5){text-align:right}
