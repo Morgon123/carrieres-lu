@@ -8,6 +8,8 @@ Règlement grand-ducal modifié du 28 juillet 2017 fixant le régime des traitem
 
 La consolidation a une valeur documentaire, non juridique (p. 1). Contrôle documentaire des règles et des données du programme, pas validation administrative complète ni vérification indépendante des actes modificateurs. Les numéros de pages ci-dessous correspondent aux pages imprimées du PDF. Aucun changement de comportement du moteur dans cette étape. Les employés communaux relèvent d'un texte distinct, à contrôler séparément.
 
+Source complémentaire consultée le 14 décembre 2026 : [loi modifiée du 24 décembre 1985 fixant le statut général des fonctionnaires communaux, consolidation du 04.08.2024](https://legilux.public.lu/eli/etat/leg/loi/1985/12/24/n3/consolide/20240804), ci-après « statut général ». Les références aux articles du RGD demeurent distinctes de celles de la loi. L'actualité de ces versions au-delà de leurs dates de consolidation n'a pas été vérifiée indépendamment.
+
 ## Référentiels structurés
 
 - `data/references_legales.csv` : identifiants stables de chaque disposition et lien vers la version consultée. Les champs de validité sont laissés vides volontairement : 01.08.2026 est la date de consolidation et non la date d'entrée en vigueur de chaque règle.
@@ -24,7 +26,9 @@ La consolidation a une valeur documentaire, non juridique (p. 1). Contrôle docu
 | Traitement de début de carrière et traitement initial | Art. 2 (2)-(3), art. 4 (1), art. 5 | 3-4 | Distinction entre échelon de référence et classement après bonification |
 | Grade de computation | Art. 4 (2)-(3) | 3 | Premier grade du niveau général; règle particulière C2bis |
 | Service provisoire, rémunération | Art. 35 (1) | 25 | Quatrième échelon |
-| Service provisoire, durée et réduction | Autres textes | — | Choix 24/36 mois et réduction 0-12 : statut général du 24.12.1985 et RGD du 14.08.2017 à examiner; droit à réduction non calculé |
+| Service provisoire, durée et réduction maximale | Statut général, art. 4 (1) | 10 (loi) | 24 mois à tâche complète, 36 à 50/75 %; minima 12 et 24 mois; réduction maximale de 12 mois. Admissibilité à la réduction : RGD du 14.08.2017 à examiner | 
+| Nomination définitive | Statut général, art. 5 | 11 (loi) | Effet à l'échéance du service provisoire sous réserve des conditions d'admission; pas de suspension ou prolongation dans le modèle | 
+| Intervalle minimal entre avancements en grade | Statut général, art. 7 (4) | 15 (loi) | Un an minimum, délais réglementaires plus longs maintenus |
 | Bonification | Art. 5 (1) | 4 | Périodes de travail complet/partiel bonifiées intégralement; mois entiers; période de service provisoire incluse en tant que période de travail avant nomination définitive |
 | Dates des périodes | Art. 5 (2) | 4 | Report au premier du mois suivant si autre jour que le premier |
 | Date fictive et contrôles | Art. 5 (1)-(2), art. 7 | 4-5 | Soustraction du total de mois à la nomination définitive, intervalles semi-ouverts et rejet des chevauchements : méthode de calcul, non formule explicite |
@@ -73,10 +77,10 @@ Transport grade 7 : cible du dernier échelon du grade 7bis (320), sous réserve
 ## Points à résoudre avant validation juridique complète
 
 1. **Art. 6 (2)** : notre fonction reporter s'applique actuellement aux dates d'examen/formation; le texte vise l'événement d'avancement et prévoit le premier jour ouvrable. Déterminer le calendrier applicable et la date d'effet, sans modifier l'art. 5 (2).
-2. **Délai de 12 mois entre avancements en traitement au niveau général** : règle métier implémentée, non énoncée dans les paragraphes correspondants de l'art. 12. Identifier la source complémentaire ou confirmer l'interprétation, notamment en cas de réussite tardive.
+2. **Délai de 12 mois entre avancements en grade — résolu** : art. 7 (4) du statut général (« Le délai minimal entre deux avancements en grade est d’une année. »). Les délais supplémentaires des promotions découlent du RGD. L'art. 1er (4) du statut général n'étend pas l'art. 7 aux employés communaux; rechercher une éventuelle règle propre dans leur RGD.
 3. **Art. 8 (2)** : confirmer l'interprétation exacte du classement hors maximum (échelon d'origine augmenté puis recherche du premier supérieur), du plafonnement et de la simultanéité. Le texte ne détaille pas le choix du meilleur ordre.
 4. **Dispense 50 ans** : art. 12 dit « âgé de cinquante ans au moins ». La date systématiquement au mois suivant, même si naissance un premier du mois, est une convention à rapprocher de l'art. 6 (2). Vérifier que la dispense de second avancement constitue aussi une dispense au sens de l'art. 26 (8).
-5. **Service provisoire** : examiner statut général (loi du 24.12.1985) et RGD modifié du 14.08.2017. Le préambule p. 2 mentionne expressément ce second texte; articles précis à identifier.
+5. **Service provisoire — partiellement résolu** : art. 4 (1) du statut général confirme les durées normales et minimales; art. 5 confirme l'effet de la nomination définitive à l'échéance du service provisoire. Reste à examiner le RGD modifié du 14.08.2017 pour les conditions de réduction. Les suspensions, prolongations et dispenses de stage (art. 4 (3)-(4) et cas spéciaux) ne sont pas simulées.
 6. **Projection** : pas d'interruptions, pas de cessation de fonctions ni d'âge limite, pas de vérification des décisions de nomination, de promotion ou des certificats; ne pas assimiler la projection à un droit acquis. Le moteur simule les points à tâche complète, non le montant réellement payé.
 
 ## Dispositions non implémentées à ne pas confondre avec des erreurs des cas pris en charge
@@ -90,3 +94,12 @@ Transport grade 7 : cible du dernier échelon du grade 7bis (320), sous réserve
 - Régimes historiques et transitoires non reconstruits; application des grilles et règles de la consolidation retenue à toutes les dates simulées.
 
 Ce contrôle ne remplace ni les tests pratiques ni la vérification des textes complémentaires. Le catalogue ne sera affiché dans les fiches qu'après définition du mode de présentation et traitement des points ci-dessus.
+
+## Apports complémentaires du statut général (consolidation 04.08.2024)
+
+- Art. 3 (p. 8) : nomination provisoire par décision du conseil communal. Art. 4 (2) (p. 10) : entrée en fonction lors de la prestation de serment sauf date effective différente. La saisie limitée au premier du mois reste une convention du logiciel.
+- Art. 7 (1) (p. 14) : promotions décidées par le conseil communal, avancements en traitement par le collège des bourgmestre et échevins; conditions professionnelles et morales et possibilité de suspension. Art. 7 (2)-(3) : examen et modalités réglementaires. Art. 7 (4) (p. 15) : intervalle minimal d'un an.
+- Art. 6bis (1)-(2) (p. 12-13) : appréciation des performances au passage au niveau supérieur et pour les promotions suivantes; formations recommandées au niveau de performance 2 ne comptent pas pour les avancements. La projection présume les conditions non modélisées remplies; elle n'est pas une décision.
+- Art. 22 (p. 20) : base de l'habilitation réglementaire des traitements des fonctionnaires et des rémunérations des employés.
+- Art. 32 (8) (p. 29) : service à temps partiel considéré comme activité intégrale pour les avancements, promotions et admission à l'examen; traitement et accessoires proportionnels au degré de tâche. Le calcul en points à tâche complète ne calcule pas le traitement effectivement versé.
+- Les règles de congé, suspension, cessation de fonctions et carrière atypique ne sont pas intégrées dans cette étape.
