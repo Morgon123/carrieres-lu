@@ -5,7 +5,7 @@ Six groupes et sept carrières : C2bis distingue transport et municipal; les aut
 
 ## Conditions transcrites
 - Au niveau général : seuils de 3, 6, et le cas échéant 9 ans après la nomination définitive; délai minimal d'un an entre deux avancements en grade.
-- Examen de promotion au deuxième avancement général : B1 (grade 9), C1 et C2bis (grade 6), C2 (grade 4). Dispense à 50 ans pour un dernier avancement, pas une dispense générale. Effets d'une réussite ultérieure à préciser.
+- Examen de promotion au deuxième avancement général : B1 (grade 9), C1 et C2bis (grade 6), C2 (grade 4). Dispense à 50 ans pour un dernier avancement sans examen, pas une dispense générale ni un blocage définitif si l'examen est réussi ultérieurement. Voir examen_promotion.md.
 - Accès au niveau supérieur : 3 ans après le dernier avancement général et au plus tôt 12 ans après nomination; au moins 12 jours de formation. A1 : cycle de management public; autres : formation continue. Transport : deuxième examen réussi et classement en rang utile en plus.
 - Promotion intermédiaire au niveau supérieur (B1 et transport) : 3 ans après la promotion précédente.
 - Dernière promotion : 3 ans après la promotion précédente, au plus tôt 20 ans après nomination, au moins 30 journées de formation continue.
@@ -16,6 +16,9 @@ Durée indiquée pour toutes les carrières : 24 mois à tâche complète; 36 mo
 
 ## Saisie individuelle et projection (confirmé le 14 décembre 2026)
 Voir [formulaire.md](formulaire.md). La nomination définitive est calculée à partir de la nomination provisoire et de la réduction saisie en mois entiers (0 à 12 inclus, 0 par défaut; toute valeur hors limites ou non entière bloque le calcul). Les dates d'examen et de formation sont facultatives : si renseignées, leur prise d'effet est le premier jour du mois suivant lorsque la date saisie n'est pas déjà le premier du mois; sinon conserver la date saisie. Si non renseignées, supposer la condition remplie au moment requis et signaler cette hypothèse. La date d'effet de l'avancement ou de la promotion ne peut précéder aucune des conditions cumulatives applicables. La nomination provisoire doit être le premier du mois; la nomination définitive l'est donc également. Les modalités du deuxième examen transport restent à préciser.
+
+## Examen de promotion et dispense à 50 ans (confirmé le 14 décembre 2026)
+Voir [examen_promotion.md](examen_promotion.md). L'avancement soumis à l'examen peut intervenir dès que les conditions d'ancienneté sont réunies et que l'examen a pris effet OU que le premier jour du mois suivant le 50e anniversaire est atteint. Sans réussite de l'examen, aucun changement de grade ultérieur; progression ordinaire en échelon maintenue dans le grade. En B1, accès au grade 10 à la plus tardive des trois dates : grade 9 + 12 mois, nomination définitive + 108 mois, prise d'effet de l'examen. La dispense ne remplace jamais l'examen pour la suite de la carrière.
 
 ## Bonification d'ancienneté (confirmée le 14 décembre 2026)
 Voir [bonification_anciennete.md](bonification_anciennete.md). Reporter chaque date de début et fin au premier du mois suivant si elle n'est pas déjà le premier. Calculer la différence en mois entiers, nulle pour des dates identiques. Ajouter automatiquement la période du service provisoire. Sommer les mois et les déduire de la nomination définitive pour obtenir la date de début fictif de la carrière. Interdire les chevauchements entre périodes déclarées et les périodes dépassant la nomination provisoire; contrôler les dates originales avant report. La nomination définitive et le début fictif sont toujours le premier du mois. Voir la convention technique de frontière dans la spécification dédiée.
