@@ -56,7 +56,48 @@ class EmployesTests(unittest.TestCase):
         d=replace(d,examen_non_reussi=False,examen=j("2041-03-15"))
         events=self.transitions(d)
         self.assertEqual(events["9"].date,j("2040-07-01"))
-        self.assertEqual(events["10"].date,j("2041-04-01"))
+        self.assertEqual(events["10"].date,j("2041-07-01"))
+        # Si la réussite intervient après le délai minimal, sa date d’effet prévaut.
+        d=replace(d,examen=j("2041-09-15"))
+        self.assertEqual(self.transitions(d)["10"].date,j("2041-10-01"))
+
+    def test_delai_minimal_dans_toutes_les_carrieres(self):
+        for groupe in ("A1","A2","B1","C1","C2"):
+            with self.subTest(groupe=groupe):
+                c="E_"+groupe
+                premier=self.ref.carrieres[c]["grade_computation"]
+                transitions=[(g,t) for (cid,g),t in self.ref.transitions.items() if cid==c]
+                for g,t in transitions:
+                    self.assertEqual(t.mois_precedent,None if g==premier else 12)
+                for d in (self.dossier(sous_groupe_id=c+"_ADMIN"),
+                          self.dossier(sous_groupe_id=c+"_ADMIN",
+                                       naissance=j("2005-06-15"),examen=j("2048-03-15"),
+                                       formation_12=j("2051-02-13"),formation_30=j("2051-07-15"))):
+                    dates=[e.date for e in self.transitions(d).values()]
+                    self.assertTrue(all(b>=ajouter_mois(a,12) for a,b in zip(dates,dates[1:])))
+
+    def test_examen_tardif_delai_minimal(self):
+        # Examen après les seuils ordinaires, mais avant la dispense à 50 ans.
+        for groupe, expected in {
+            "B1":{"8":"2029-01-01","9":"2048-04-01","10":"2049-04-01",
+                  "11":"2050-04-01","12":"2051-04-01"},
+            "C1":{"5":"2029-01-01","6":"2048-04-01","7bis":"2049-04-01"},
+            "C2":{"3":"2028-01-01","4":"2048-04-01","5":"2049-04-01"},
+        }.items():
+            with self.subTest(groupe=groupe):
+                d=self.dossier(sous_groupe_id="E_"+groupe+"_ADMIN",
+                               naissance=j("2005-06-15"),examen=j("2048-03-15"))
+                events=self.transitions(d)
+                self.assertEqual({g:e.date for g,e in events.items()},
+                                 {g:j(v) for g,v in expected.items()})
+
+    def test_formation_tardive_delai_minimal(self):
+        d=self.dossier(formation_12=j("2051-02-13"),formation_30=j("2051-07-15"))
+        events=self.transitions(d)
+        self.assertEqual(events["11"].date,j("2051-03-01"))
+        self.assertEqual(events["12"].date,j("2052-03-01"))
+        d=replace(d,formation_30=j("2052-07-15"))
+        self.assertEqual(self.transitions(d)["12"].date,j("2052-08-01"))
 
     def test_initiation(self):
         d=self.dossier()
