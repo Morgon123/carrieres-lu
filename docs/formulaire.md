@@ -10,7 +10,7 @@
 - Groupe de traitement et sous-groupe de traitement : sélectionner le groupe puis un sous-groupe parmi les options correspondantes de data/sous_groupes.csv. Le sous-groupe est conservé dans les données individuelles et affiché dans le résultat et l'export Excel. Pour A1, A2, B1, C1 et C2, il n'a aucun effet sur le calcul; pour C2bis, il détermine la carrière. La sélection du sous-groupe est proposée comme obligatoire pour éviter une identification statutaire incomplète.
 
 ## Interprétation des dates facultatives
-Une date renseignée doit être utilisée dans le calcul de la condition correspondante. Si elle est vide, la condition est supposée remplie à la première date où elle est nécessaire. Cette hypothèse doit être signalée dans le résultat et l'export, et ne constitue pas un fait administratif constaté. Le traitement d'un examen non réussi, d'une dispense à 50 ans et des dates effectives reste à préciser.
+Une date facultative renseignée est utilisée après report de sa prise d'effet au premier jour du mois suivant si elle n'est pas déjà le premier jour du mois. Conserver la date originale et la date d'effet. Appliquer ce principe aux examens et formations, y compris au deuxième examen transport si ce champ est retenu. Si elle est vide, la condition est supposée remplie à la première date où elle est nécessaire. Cette hypothèse doit être signalée dans le résultat et l'export, et ne constitue pas un fait administratif constaté. Le traitement d'un examen non réussi, d'une dispense à 50 ans et des dates effectives reste à préciser.
 
 ## Propositions techniques à confirmer
 - Taux de tâche durant le service provisoire : 100 % par défaut, 75 % ou 50 % en option (durée normale 24 ou 36 mois selon les sources fournies).
