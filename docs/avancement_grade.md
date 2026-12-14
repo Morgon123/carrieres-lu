@@ -41,4 +41,4 @@ Ces exemples testent la fonction de classement, sans supposer que toutes ces sit
 - En simultanéité depuis l'avant-dernier échelon des deux grades d'origine ci-dessus, les deux ordres aboutissent au dernier échelon de destination. Retenir A (grade puis échelon, sans augmentation au-delà du plafond). Aucune prochaine échéance ordinaire tant que l'agent est au dernier échelon.
 - Si aucun échelon strictement supérieur n'existe dès la recherche initiale (cas distinct du plafonnement de l'échelon supplémentaire), signaler l'impossibilité; règle à définir si ce cas se présente dans une future grille. Aucun cas de ce type n'a été détecté dans les grilles actuelles.
 
-Statut : règles de classement, simultanéité et plafonnement confirmées pour les grilles actuelles. Pas de moteur ni tests automatisés implémentés.
+Statut : règles de classement, simultanéité et plafonnement confirmées pour les grilles actuelles. Moteur et tests automatisés implémentés; premier passage CI réussi. Validation métier indépendante à effectuer.
