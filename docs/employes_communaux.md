@@ -1,6 +1,6 @@
 # Employés communaux — régime actuel
 
-Extension demandée le 14 décembre 2026. Source : CARREC.pdf, sections 2.1, 2.2, 2.3, 2.4 et 2.6. Le PDF n'est pas publié. D1 (régime transitoire) et le maintien de l'accès au grade 14 de certains employés A2 en service au 1er septembre 2017 sont exclus.
+Extension demandée le 14 décembre 2026. Source : CARREC.pdf, sections 2.1, 2.2, 2.3, 2.4 et 2.6. Le PDF n'est pas publié. Contrôle juridique complémentaire effectué sur le RGD modifié du 28.07.2017, consolidation au 01.08.2026 : voir [bases légales des employés](bases_legales_employes.md). D1 (régime transitoire) et le maintien de l'accès au grade 14 de certains employés A2 en service au 1er septembre 2017 sont exclus.
 
 ## Identifiants et terminologie
 
@@ -16,7 +16,7 @@ Les carrières E_A1, E_A2, E_B1, E_C1 et E_C2 et leurs sous-groupes E_... sont d
 | C1 | 4, 5, 6, 7bis | 4, 7, 19 | grade 6 : examen; 7bis : 30 jours |
 | C2 | 2, 3, 4, 5 | 3, 6, 19 | grade 4 : examen; 5 : 30 jours |
 
-22 grades, 239 échelons, 17 transitions. Plafonds : A1 530, A2 470, B1 435, C1 317, C2 259 points. Pas de délai minimal supplémentaire depuis l'avancement précédent dans le récapitulatif fourni. La date d'un avancement ne précède jamais le dernier changement de grade. Si une réussite tardive débloque plusieurs avancements déjà échus, ils peuvent tomber à la même date (hypothèse à confirmer).
+22 grades, 239 échelons, 17 transitions. Plafonds : A1 530, A2 470, B1 435, C1 317, C2 259 points. Le récapitulatif initial ne précisait pas de délai minimal supplémentaire. L'art. 22 (2) du RGD employés impose pourtant un an entre deux avancements en grade. Le CSV actuel ne l'applique pas encore : correction nécessaire, documentée dans l'audit juridique. Une réussite tardive ne peut pas légalement débloquer plusieurs changements de grade le même jour.
 
 ## Règles partagées et particularités
 
@@ -26,6 +26,6 @@ Dispense d'examen de carrière en B1, C1 et C2 : date la plus tardive entre le p
 
 ## Accessoires et limites
 
-Le supplément personnel à 55 ans suit la règle spécifique des employés communiquée par l'utilisateur : au moins 20 ans de service depuis le début de carrière, effet au premier du mois suivant le 55e anniversaire, classement au dernier grade accessible compte tenu des conditions d'examen. L'examen doit être réussi ou faire l'objet d'une dispense prévue, sauf si aucun examen n'est requis. Le supplément correspond à la différence positive entre le dernier échelon du grade accessible (allongements compris) et l'indemnité actuelle. La référence réglementaire précise reste à confirmer. Les références du RGD des fonctionnaires ne sont pas présentées comme base juridique des employés. Le +7 points mentionné à l'initiation en C2 et les autres accessoires du PDF sont hors périmètre, conformément au choix antérieur de ne gérer que le supplément à 55 ans. L'application n'établit pas l'admissibilité des diplômes ni le droit à une réduction d'initiation.
+Le supplément personnel à 55 ans suit la règle spécifique des employés communiquée par l'utilisateur : au moins 20 ans de service depuis le début de carrière, effet au premier du mois suivant le 55e anniversaire, classement au dernier grade accessible compte tenu des conditions d'examen. L'examen doit être réussi ou faire l'objet d'une dispense prévue, sauf si aucun examen n'est requis. Le supplément correspond à la différence positive entre le dernier échelon du grade accessible (allongements compris) et l'indemnité actuelle. Base réglementaire confirmée : art. 35 du RGD employés. Les interprétations de la dispense et d'une réussite ultérieure restent à confirmer. Les références du RGD des fonctionnaires ne sont pas présentées comme base juridique des employés. Le +7 points mentionné à l'initiation en C2 et les autres accessoires du PDF sont hors périmètre, conformément au choix antérieur de ne gérer que le supplément à 55 ans. L'application n'établit pas l'admissibilité des diplômes ni le droit à une réduction d'initiation.
 
-La validation indépendante des règles de calcul et des cas pratiques employés reste à faire.
+Le contrôle des grilles et des conditions réglementaires est effectué (voir audit). La validation pratique a commencé avec les fiches A1 et B1; les autres groupes restent à vérifier.
