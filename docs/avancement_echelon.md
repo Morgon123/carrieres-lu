@@ -7,7 +7,7 @@ Règles métier communiquées par l'utilisateur le 14 décembre 2026; pas de vé
 2. Premier avancement en échelon 12 mois après le début fictif.
 3. Avancements suivants tous les 24 mois, dans l'ordre des échelons de la grille applicable, jusqu'au dernier échelon du grade ou à la nomination définitive.
 4. Le traitement initial à la nomination définitive résulte de cette computation fictive. Ne pas confondre les points de cette computation avec le traitement réellement perçu pendant le service provisoire (échelon 4 du grade de computation).
-5. La nomination définitive ne réinitialise pas le délai en cours. Si l'échéance suivante est postérieure à la nomination, elle reste inchangée. Le cas d'une échéance exactement à la nomination est à expliciter dans les tests.
+5. La nomination définitive ne réinitialise pas le délai en cours. Si l'échéance suivante est postérieure à la nomination, elle reste inchangée. Une échéance exactement à la nomination définitive est incluse dans le traitement initial; la prochaine échéance est alors à 24 mois, sauf classement terminal.
 
 ## Règle commune après la nomination
 - Tant que l'agent n'est pas au dernier échelon de son grade, conserver la prochaine échéance de progression en échelon, même lorsqu'un avancement en grade ou une promotion intervient entre deux échéances.
@@ -38,7 +38,6 @@ Début fictif 2020-01-01; nomination définitive 2024-07-01.
 Dernier échelon atteint le 2030-01-01; promotion le 2034-07-01 vers un échelon non terminal : prochaine échéance 2036-07-01. Si le nouveau classement est terminal, aucune échéance.
 
 ## À préciser
-- Confirmer l'application de l'avancement en échelon à la date même de nomination définitive si l'échéance coïncide.
 - Présentation de la computation fictive séparément des événements de carrière réels.
 
 Statut : spécification enregistrée, moteur et tests automatisés non implémentés.
