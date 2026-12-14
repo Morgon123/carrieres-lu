@@ -41,6 +41,9 @@ class ExportExcelTests(unittest.TestCase):
                 for i in range(23,ws.max_row+1) if ws.cell(i,5).value is not None]
         self.assertEqual(rows[0],(datetime(2015,9,1),"7/3",None,194,None,"Début fictif de la carrière"))
         self.assertIn((datetime(2045,8,1),"11/10",None,380,45,"55 ans"),rows)
+        age_row = next(i for i in range(23,ws.max_row+1) if ws.cell(i,15).value == "55 ans")
+        self.assertTrue(all(ws.cell(age_row,j).font.bold for j in (2,5,6,10,13,15)))
+        self.assertFalse(ws.cell(24,5).font.bold)
         self.assertIn((datetime(2046,12,1),"12/9",None,425,45,"Promotion — Max."),rows)
         self.assertEqual(rows[-1],(None,"13/10",datetime(2051,12,1),470,None,"Max."))
         self.assertTrue(all(bool(x[0]) != bool(x[2]) for x in rows))
