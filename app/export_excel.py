@@ -135,7 +135,7 @@ def exporter_fiche(d, r, ref, natures, fins):
             (15,23,note,False),
         ]:
             ecrire(ws,row,a,b,v,date=is_date,border=True,align="left" if a==15 else "center",
-                   bold=e.nature in ("NOMINATION_DEFINITIVE","AVANCEMENT_GRADE","PROMOTION"),
+                   bold=not echelon,
                    fill=BLEU if e.nature=="NOMINATION_DEFINITIVE" else None)
         ws.row_dimensions[row].height = max(17, 15*((len(note)+46)//47))
     row += 2
