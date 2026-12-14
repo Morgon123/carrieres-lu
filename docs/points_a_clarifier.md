@@ -10,6 +10,6 @@ Les données sont transcrites de A1.pdf et CARR.pdf sans vérification législat
 ## Autres questions
 - Dispense d'examen à 50 ans : traitement du dernier avancement et conséquences d'une réussite ultérieure.
 - Date d'effet des avancements/promotions, seniorité, cumul des formations, rang utile et décisions nécessaires.
-- Modalités d'avancement en échelon et de classement après avancement.
+- Avancement en échelon : progression et blocage au dernier échelon confirmés (voir avancement_echelon.md). Restent à définir le classement après avancement/promotion et l'ordre des événements simultanés, notamment à la nomination définitive.
 - Bonification : chevauchements interdits; aucune période déclarée après la nomination provisoire; nomination provisoire obligatoirement le premier du mois (confirmé). Convention technique proposée : fin égale au début de la période suivante autorisée, sans double comptage. Voir bonification_anciennete.md.
 - Date de référence du jeu de données et bases légales précises.
