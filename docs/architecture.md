@@ -31,7 +31,7 @@ Statut : architecture proposée; périmètre initial validé le 14 décembre 202
 Voir [formulaire individuel](formulaire.md) pour les champs confirmés et les hypothèses de projection.
 
 ## Résultats
-Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). L'export doit permettre de retracer les paramètres et versions des règles.
+Chaque événement doit indiquer sa date, sa nature, la situation avant/après, les points indiciaires, la règle appliquée, sa base légale et le statut (constaté, calculé, conditionnel, projeté). Les événements simultanés sont conservés sur des lignes distinctes, à date identique, avec un ordre stable et le classement après chaque événement : nomination définitive puis échelon, ou ordre le plus favorable pour changement de grade et échelon. L'export doit permettre de retracer les paramètres et versions des règles.
 
 ## Confidentialité
 Pas de données nominatives dans GitHub, les tests, les journaux ou la télémétrie. Pas de persistance des dossiers par défaut.
