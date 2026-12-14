@@ -17,6 +17,9 @@ Durée indiquée pour toutes les carrières : 24 mois à tâche complète; 36 mo
 ## Saisie individuelle et projection (confirmé le 14 décembre 2026)
 Voir [formulaire.md](formulaire.md). La nomination définitive est calculée à partir de la nomination provisoire et de la réduction saisie en mois entiers. Les dates d'examen et de formation sont facultatives : utiliser la date saisie, sinon supposer la condition remplie au moment requis et signaler cette hypothèse. Les modalités calendaires exactes et le deuxième examen transport restent à préciser.
 
+## Bonification d'ancienneté (confirmée le 14 décembre 2026)
+Voir [bonification_anciennete.md](bonification_anciennete.md). Reporter chaque date de début et fin au premier du mois suivant si elle n'est pas déjà le premier. Calculer la différence en mois entiers, nulle pour des dates identiques. Ajouter automatiquement la période du service provisoire. Sommer les mois et les déduire de la nomination définitive pour obtenir la date de début fictif de la carrière. Les cas de chevauchement et l'ancre exacte si la nomination définitive n'est pas le premier du mois restent à confirmer.
+
 ## Accessoires de traitement (inventaire, hors grille)
 Majoration pour poste à responsabilités particulières : A1 37, A2 34, B1 32, C1 27, C2 22, transport 27, municipal 22 points, sous conditions.
 Autres accessoires mentionnés : A1 doctorat 20 points; B1 brevet de maîtrise/BTS 10 points les cinq premières années de service puis 15, et professions de santé 15; transport astreinte 22 et conduite 7; municipal astreinte 12, risque 22, police judiciaire 10; C2 supplément de 7 points plafonné au seuil de 150 points pour un traitement de base inférieur à 150. Conditions et caractère pensionnable/non pensionnable à reprendre avant implémentation; le périmètre des accessoires reste à valider.
@@ -25,6 +28,6 @@ Autres accessoires mentionnés : A1 doctorat 20 points; B1 brevet de maîtrise/B
 Identifiant, champ d'application, base légale et validité, données nécessaires, conditions cumulatives ou alternatives, méthode et date d'effet, priorité des événements simultanés, exceptions, cas pratiques attendus et statut de validation.
 
 ## À définir
-Bonification d'ancienneté, traitement initial, service provisoire, avancement en échelon, classement après changement de grade, dates d'effet, interruptions, formations et promotions, autres cas particuliers. Ne jamais présenter une promotion conditionnelle comme un droit acquis. Signaler toute donnée ou règle manquante.
+Traitement initial, modalités restantes de bonification d'ancienneté et de service provisoire, avancement en échelon, classement après changement de grade, dates d'effet, interruptions, formations et promotions, autres cas particuliers. Ne jamais présenter une promotion conditionnelle comme un droit acquis. Signaler toute donnée ou règle manquante.
 
 Sources : A1.pdf et CARR.pdf fournis par l'utilisateur; aucune vérification législative indépendante. Voir [points à clarifier](points_a_clarifier.md).
