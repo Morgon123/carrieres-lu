@@ -17,6 +17,7 @@ from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calcu
 from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
 from app.export_pdf import exporter_pdf
+from app.terminologie import termes, libelles_fin
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -40,8 +41,12 @@ FINS = {
     "DEUXIEME_EXAMEN_NON_REUSSI": "Progression bloquée : deuxième examen de promotion non renseigné.",
 }
 GROUPES = {}
+GROUPES_STATUT = {"FONCTIONNAIRE": {}, "EMPLOYE": {}}
 for ident, row in ref.sous_groupes.items():
-    GROUPES.setdefault(row["groupe"], []).append({"id": ident, "libelle": row["libelle"]})
+    option = {"id": ident, "libelle": row["libelle"]}
+    GROUPES.setdefault(row["groupe"], []).append(option)
+    statut = "EMPLOYE" if ident.startswith("E_") else "FONCTIONNAIRE"
+    GROUPES_STATUT[statut].setdefault(row["groupe"], []).append(option)
 
 
 def date_fr(d):
@@ -82,7 +87,7 @@ async def confidentialite(request, call_next):
 
 
 def valeur_initiale():
-    return dict(nom="", naissance="", nomination_provisoire="", groupe="",
+    return dict(statut="FONCTIONNAIRE", nom="", naissance="", nomination_provisoire="", groupe="",
                 sous_groupe_id="", duree_service="24", reduction="0", examen="",
                 examen_non_reussi=False, formation_12="", formation_30="", examen_2="",
                 periodes=[])
@@ -110,6 +115,12 @@ def lire_entier(v, libelle, defaut=None):
 def construire_dossier(v):
     groupe = v["groupe"]
     sous_groupe = v["sous_groupe_id"]
+    statut = v["statut"]
+    t = termes(statut == "EMPLOYE")
+    if statut not in GROUPES_STATUT:
+        raise ErreurCalcul("Sélectionnez un statut valide.")
+    if groupe not in GROUPES_STATUT[statut] or sous_groupe not in {o["id"] for o in GROUPES_STATUT[statut][groupe]}:
+        raise ErreurCalcul("Le groupe et le sous-groupe doivent correspondre au statut sélectionné.")
     if groupe not in GROUPES or sous_groupe not in ref.sous_groupes:
         raise ErreurCalcul("Sélectionnez un groupe et un sous-groupe de traitement.")
     if ref.sous_groupes[sous_groupe]["groupe"] != groupe:
@@ -123,12 +134,12 @@ def construire_dossier(v):
         ))
     return Dossier(
         nom=v["nom"].strip(), naissance=lire_date(v["naissance"], "Date de naissance", True),
-        nomination_provisoire=lire_date(v["nomination_provisoire"], "Nomination provisoire", True),
+        nomination_provisoire=lire_date(v["nomination_provisoire"], t["entree"], True),
         sous_groupe_id=sous_groupe,
-        duree_service=lire_entier(v["duree_service"], "Durée du service provisoire"),
+        duree_service=lire_entier(v["duree_service"], "Durée — " + t["periode"]),
         reduction=lire_entier(v["reduction"], "Réduction", 0),
         periodes=tuple(periodes),
-        examen=lire_date(v["examen"], "Examen de promotion"),
+        examen=lire_date(v["examen"], t["examen"]),
         examen_non_reussi=v["examen_non_reussi"],
         formation_12=lire_date(v["formation_12"], "Formation 12 jours"),
         formation_30=lire_date(v["formation_30"], "Formation 30 jours"),
@@ -138,10 +149,11 @@ def construire_dossier(v):
 
 def page(request, v=None, resultat=None, dossier=None, erreur=None):
     v = v if v is not None else valeur_initiale()
+    t = termes(v["statut"] == "EMPLOYE")
     dates_conditions = []
     if dossier:
         for libelle, d in (
-            ("Examen de promotion", dossier.examen),
+            (t["examen"], dossier.examen),
             ("Cycle de management public" if resultat.carriere_id == "A1" else "Formation 12 jours",
              dossier.formation_12),
             ("Formation 30 jours", dossier.formation_30),
@@ -152,8 +164,8 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None):
     developpement, hypotheses_accessoires = supplement_55(dossier, resultat, ref) if resultat else ((), ())
     return templates.TemplateResponse(
         request=request, name="index.html",
-        context=dict(v=v, groupes=GROUPES, r=resultat, dossier=dossier, erreur=erreur,
-                     natures=NATURES, fins=FINS, dates_conditions=dates_conditions,
+        context=dict(v=v, groupes=GROUPES, groupes_statut=GROUPES_STATUT, t=t, r=resultat, dossier=dossier, erreur=erreur,
+                     natures=NATURES, fins=libelles_fin(FINS, v["statut"] == "EMPLOYE"), dates_conditions=dates_conditions,
                      sous_groupes=ref.sous_groupes, developpement=developpement,
                      hypotheses_accessoires=hypotheses_accessoires,
                      remarque=lambda e: remarques(e, resultat, ref, NATURES)),
@@ -179,7 +191,7 @@ async def calcul(request: Request):
     v = valeur_initiale()
     for cle in v:
         if cle not in ("periodes", "examen_non_reussi"):
-            v[cle] = str(form.get(cle, ""))
+            v[cle] = str(form.get(cle, "FONCTIONNAIRE" if cle == "statut" else ""))
     v["examen_non_reussi"] = form.get("examen_non_reussi") == "1"
     employeurs = form.getlist("employeur")
     debuts = form.getlist("debut")
@@ -191,14 +203,16 @@ async def calcul(request: Request):
     try:
         dossier = construire_dossier(v)
         resultat = calculer(dossier, ref)
+        t = termes(dossier.est_employe)
+        fins = libelles_fin(FINS, dossier.est_employe)
         if request.url.path == "/imprimer":
-            fichier = exporter_pdf(dossier, resultat, ref, NATURES, FINS)
+            fichier = exporter_pdf(dossier, resultat, ref, NATURES, fins)
             return Response(fichier, media_type="application/pdf",
-                            headers={"Content-Disposition": 'attachment; filename="Fiche_de_traitement.pdf"'})
+                            headers={"Content-Disposition": f'attachment; filename="{t["fichier"]}.pdf"'})
         if request.url.path == "/exporter":
-            fichier = exporter_fiche(dossier, resultat, ref, NATURES, FINS)
+            fichier = exporter_fiche(dossier, resultat, ref, NATURES, fins)
             return Response(fichier, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            headers={"Content-Disposition": 'attachment; filename="Fiche_de_traitement.xlsx"'})
+                            headers={"Content-Disposition": f'attachment; filename="{t["fichier"]}.xlsx"'})
         return page(request, v, resultat, dossier)
     except ErreurCalcul as exc:
         return page(request, v, erreur=str(exc))
