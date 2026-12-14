@@ -1,7 +1,8 @@
-groupe;grade_computation;echelon_service_provisoire;echelon_base_traitement_initial
-A1;12;4;3
-A2;;;
-B1;;;
-C1;;;
-C2;;;
-C2bis;;;
+carriere_id;groupe;libelle;grade_computation;echelon_service_provisoire;echelon_base_traitement_initial;statut_parametres_initiaux
+A1;A1;A1;12;4;3;TRANSCRIT
+A2;A2;A2;10;4;3;TRANSCRIT
+B1;B1;B1;7;4;3;TRANSCRIT
+C1;C1;C1;4;4;3;TRANSCRIT
+C2;C2;C2;2;4;3;TRANSCRIT
+C2bis_TRANSPORT;C2bis;Agent de transport;3;4;3;CAS_PARTICULIER_A_PRECISER
+C2bis_MUNICIPAL;C2bis;Agent municipal;3;;;A_VERIFIER
