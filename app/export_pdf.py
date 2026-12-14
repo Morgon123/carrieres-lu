@@ -1,0 +1,215 @@
+"""Fiche PDF A4 : couleurs du site, pagination automatique et conditions séparées."""
+from io import BytesIO
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, PageBreak,
+)
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
+
+from app.engine.calcul import reporter
+from app.engine.accessoires import supplement_55
+from app.export_excel import ECHELONS, remarques
+
+# Palette identique à app/static/style.css.
+INK = colors.HexColor("#172b3b")
+MUTED = colors.HexColor("#526474")
+LINE = colors.HexColor("#d8e1e8")
+ACCENT = colors.HexColor("#205c76")
+HEADER = colors.HexColor("#e6eff4")
+STRIPE = colors.HexColor("#f8fafb")
+MILESTONE = colors.HexColor("#eaf2f7")
+AUTO = colors.HexColor("#f0f5f8")
+CALLOUT = colors.HexColor("#edf5f8")
+NAVY = colors.HexColor("#17384b")
+BLUE = colors.HexColor("#164e66")
+
+MARGIN = 28
+WIDTH = A4[0] - 2 * MARGIN - 12  # marges internes de la Frame ReportLab
+HEIGHT = A4[1] - 2 * MARGIN - 12
+
+
+def date_fr(d):
+    return d.strftime("%d/%m/%Y") if d else "—"
+
+
+def para(value, size=9, bold=False, color=INK, align=TA_LEFT):
+    # ReportLab Paragraph accepte du balisage : échapper toutes les données.
+    return Paragraph(escape(str(value)), ParagraphStyle(
+        "fiche", fontName="Helvetica-Bold" if bold else "Helvetica",
+        fontSize=size, leading=size * 1.18, textColor=color, alignment=align,
+        splitLongWords=True, spaceBefore=0, spaceAfter=0,
+    ))
+
+
+def tableau(rows, widths, size, pad, *, special=None, numeric=(), center=()):
+    data = []
+    special = special or {}
+    for i, row in enumerate(rows):
+        data.append([
+            para(v, size, bold=(i == 0 or special.get(i) in ("milestone", "total")
+                               and not (special.get(i) == "milestone" and j == len(row)-1)),
+                 align=TA_RIGHT if j in numeric else TA_CENTER if j in center else TA_LEFT)
+            for j, v in enumerate(row)
+        ])
+    t = Table(data, colWidths=[WIDTH * x for x in widths], repeatRows=1,
+              hAlign="LEFT", splitByRow=True, splitInRow=True)
+    commands = [
+        ("BACKGROUND", (0,0), (-1,0), HEADER),
+        ("ROWBACKGROUNDS", (0,1), (-1,-1), [colors.white, STRIPE]),
+        ("LINEBELOW", (0,0), (-1,-1), .35, LINE),
+        ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+        ("LEFTPADDING", (0,0), (-1,-1), 5),
+        ("RIGHTPADDING", (0,0), (-1,-1), 5),
+        ("TOPPADDING", (0,0), (-1,-1), pad),
+        ("BOTTOMPADDING", (0,0), (-1,-1), pad),
+    ]
+    for i, nature in special.items():
+        commands.append(("BACKGROUND", (0,i), (-1,i),
+                         {"milestone": MILESTONE, "automatic": AUTO, "total": HEADER}[nature]))
+    t.setStyle(TableStyle(commands))
+    return t
+
+
+def bandeau(text, size=10, background=CALLOUT):
+    t = Table([[para(text, size, bold=True)]], colWidths=[WIDTH], hAlign="LEFT")
+    t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),background),
+                           ("TOPPADDING",(0,0),(-1,-1),5),
+                           ("BOTTOMPADDING",(0,0),(-1,-1),5)]))
+    return t
+
+
+def entete(d, r, ref, size):
+    sous = ref.sous_groupes[r.sous_groupe_id]
+    return [
+        para("RÉSULTAT DE LA SIMULATION", 8, True, ACCENT),
+        Spacer(1,3),
+        para("Fiche de traitement", 19, True),
+        Spacer(1,3),
+        para(f'{d.nom} · {sous["groupe"]} — {sous["libelle"]}', size+1, color=MUTED),
+        Spacer(1,7),
+    ]
+
+
+def synthese(r, size):
+    s = r.carriere[-1].situation
+    labels = ["Nomination définitive", "Bonification d’ancienneté",
+              "Début fictif de la carrière", "Dernier classement simulé"]
+    values = [date_fr(r.nomination_definitive),
+              f"{r.bonification_mois // 12} a. {r.bonification_mois % 12} m.",
+              date_fr(r.debut_fictif), f"{s.points} points"]
+    cells = []
+    for label, value in zip(labels, values):
+        cells.append([para(label, max(7.5,size-1), color=MUTED),
+                      Spacer(1,3), para(value, size+3, True, BLUE)])
+    cells[-1].extend([Spacer(1,2), para(
+        f"Grade {s.grade}, éch. {s.echelon} · {date_fr(r.carriere[-1].date)}",
+        7.5, color=MUTED)])
+    t = Table([cells], colWidths=[WIDTH/4]*4)
+    t.setStyle(TableStyle([("BOX",(0,0),(-1,-1),.6,LINE),
+                           ("INNERGRID",(0,0),(-1,-1),.6,LINE),
+                           ("VALIGN",(0,0),(-1,-1),"TOP"),
+                           ("TOPPADDING",(0,0),(-1,-1),6),
+                           ("BOTTOMPADDING",(0,0),(-1,-1),6)]))
+    return t
+
+
+def fiche(d, r, ref, natures, fins, lignes, size, pad):
+    story = entete(d,r,ref,size) + [synthese(r,size), Spacer(1,8),
+        para("Périodes computables", 12, True), Spacer(1,4)]
+    periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
+    highlights = {}
+    for p in r.periodes:
+        periods.append([p.periode.employeur, date_fr(p.periode.debut), date_fr(p.debut_retenu),
+                        date_fr(p.periode.fin), date_fr(p.fin_retenue),
+                        p.mois//12, p.mois%12])
+        if p.automatique:
+            highlights[len(periods)-1] = "automatic"
+    periods.append(["Total","","","","",r.bonification_mois//12,r.bonification_mois%12])
+    highlights[len(periods)-1] = "total"
+    story += [tableau(periods, [.25,.145,.145,.145,.145,.09,.08],size,pad,
+                      special=highlights, numeric=(5,6)),
+              Spacer(1,8), para("Développement de la carrière",12,True), Spacer(1,3),
+              para("Les lignes précédant la nomination définitive correspondent à la computation fictive du traitement initial.",
+                   size-.3,color=MUTED), Spacer(1,3)]
+    rows = [["Date","Gr./Éch.","Échéance","Points","Primes","Remarques"]]
+    highlights = {}
+    for ligne in lignes:
+        e = ligne.evenement
+        echelon = e.nature in ECHELONS
+        rows.append(["" if echelon else date_fr(e.date),
+                     f"{e.situation.grade}/{e.situation.echelon}",
+                     date_fr(e.date) if echelon else "", e.situation.points,
+                     ligne.prime or "", remarques(e,r,ref,natures)])
+        if not echelon:
+            highlights[len(rows)-1] = "milestone"
+    story += [tableau(rows,[.15,.115,.15,.09,.09,.405],size,pad,
+                      special=highlights,numeric=(3,4),center=(1,)),
+              Spacer(1,5), bandeau(fins[r.motif_fin],size)]
+    return story
+
+
+def conditions(d,r,hypotheses):
+    story = [para("Conditions et hypothèses",19,True),Spacer(1,5),
+             para(d.nom,10,color=MUTED),Spacer(1,12),
+             para(f"Date de naissance : {date_fr(d.naissance)} · Service provisoire : "
+                  f"{d.duree_service} mois, réduction : {d.reduction} mois.",10),
+             Spacer(1,10)]
+    rows = [["Condition","Date saisie","Date d’effet"]]
+    for label, jour in [
+        ("Examen de promotion",d.examen),
+        ("Cycle de management public" if r.carriere_id=="A1" else "Formation 12 jours",d.formation_12),
+        ("Formation 30 jours",d.formation_30),("Deuxième examen",d.examen_2),
+    ]:
+        if jour:
+            rows.append([label,date_fr(jour),date_fr(reporter(jour))])
+    if len(rows)>1:
+        story += [tableau(rows,[.56,.22,.22],10,5),Spacer(1,10)]
+    if d.examen_non_reussi:
+        story += [para("Examen de promotion déclaré non réussi / non présenté.",10),Spacer(1,8)]
+    for h in dict.fromkeys(r.hypotheses+hypotheses):
+        story += [para("• "+h,10),Spacer(1,5)]
+    story += [Spacer(1,10), para(
+        "Projection selon les règles de la V1, sans limite d'âge, sans interruption. "
+        "Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). "
+        "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. "
+        "Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas "
+        "des décisions administratives. Références juridiques détaillées et validation métier complète encore à établir.",
+        10,color=MUTED)]
+    return story
+
+
+def mesurer(story):
+    return sum(f.wrap(WIDTH,HEIGHT)[1]+f.getSpaceBefore()+f.getSpaceAfter() for f in story)
+
+
+def pied(canvas, doc):
+    canvas.saveState()
+    canvas.setStrokeColor(LINE)
+    canvas.line(MARGIN,22,A4[0]-MARGIN,22)
+    canvas.setFont("Helvetica",8)
+    canvas.setFillColor(MUTED)
+    canvas.drawString(MARGIN,11,"Carrières LU · Fiche de traitement")
+    canvas.drawRightString(A4[0]-MARGIN,11,str(doc.page))
+    canvas.restoreState()
+
+
+def exporter_pdf(d,r,ref,natures,fins):
+    lignes,hypotheses = supplement_55(d,r,ref)
+    # Ajuster d'abord la densité; ne jamais tronquer ni réduire sous 8 points.
+    for size,pad in [(10,3),(9.5,2.4),(9,2),(8.5,1.5),(8,1)]:
+        story = fiche(d,r,ref,natures,fins,lignes,size,pad)
+        if mesurer(story) <= HEIGHT-3:
+            break
+    # Si la fiche reste trop longue, les tableaux se poursuivent naturellement.
+    # Les conditions commencent toujours sur une page distincte.
+    story += [PageBreak()] + conditions(d,r,hypotheses)
+    stream = BytesIO()
+    doc = SimpleDocTemplate(stream,pagesize=A4,leftMargin=MARGIN,rightMargin=MARGIN,
+                            topMargin=MARGIN,bottomMargin=MARGIN,
+                            title="Fiche de traitement",author="Carrières LU")
+    doc.build(story,onFirstPage=pied,onLaterPages=pied)
+    return stream.getvalue()
