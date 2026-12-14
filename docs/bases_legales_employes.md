@@ -23,7 +23,7 @@ Contrôle documentaire sur cette consolidation; actualité au-delà de cette dat
 | Années de grade | Art. 22 (3), art. 42 | 7, 12-13 | Bons et loyaux services depuis début de carrière; congés et interruptions non modélisés |
 | Classement | Art. 23 al. 1-2 | 7 | Même rédaction de principe que l'art. 8 (2) du RGD traitements; algorithme précis = interprétation métier |
 | Conservation de l'ancienneté d'échelon | Art. 23 al. 3 | 7 | Sauf ancien dernier échelon, le cas échéant allongé |
-| Dates | Art. 14, art. 26 | 5, 8 | Premier jour ouvrable pour entrée/naissance; convention de saisie premier jour calendaire et report examen/formation à revoir séparément |
+| Dates | Art. 14, art. 26 | 5, 8 | Textes distincts; report calendaire confirmé par l'utilisateur le 14.12.2026 : conserver le premier, sinon premier du mois suivant. Saisie de l'engagement limitée au premier du mois |
 | Avancements en échelon | Art. 1er, art. 21, art. 23; art. 7 RGD traitements | 2, 7 | Cadence un an puis deux ans appliquée par assimilation et concordante avec les fiches; renvoi précis à confirmer |
 | Examen | Art. 38 | 11 | Admission après trois ans depuis début de carrière; organisation et nombre de tentatives non vérifiés par moteur |
 | Supplément 55 ans | Art. 35 | 10-11 | Conditions propres aux employés confirmées, cf. ci-dessous |
@@ -44,7 +44,7 @@ Les 239 valeurs de points de 22 grilles d'employés ont été comparées à l'an
 
 ## Dispense de l'examen
 
-Art. 45 (2), 46 (2), 47 : second avancement autorisé sans examen lorsque l'employé est âgé de 50 ans au moins et a accompli au moins 8 années de grade depuis le début de carrière. Le moteur applique ces deux seuils et bloque les changements de grade suivants sans réussite ultérieure. Le report de l'anniversaire est une convention à rapprocher de l'art. 26 (premier jour ouvrable), distincte de la date légale du supplément.
+Art. 45 (2), 46 (2), 47 : second avancement autorisé sans examen lorsque l'employé est âgé de 50 ans au moins et a accompli au moins 8 années de grade depuis le début de carrière. Le moteur applique ces deux seuils et bloque les changements de grade suivants sans réussite ultérieure. Le report de l'anniversaire suit la convention calendaire confirmée le 14.12.2026 : conserver le premier du mois, sinon reporter au premier du mois suivant. Le texte de l'art. 26 vise le premier jour ouvrable; l'application administrative confirmée ne nécessite pas de calendrier ouvrable. Le supplément à 55 ans reste distinct.
 
 ## Supplément à 55 ans
 
