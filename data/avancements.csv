@@ -1,1 +1,5 @@
-groupe;grade_origine;grade_destination;regle_id
+groupe;grade_origine;grade_destination;regle_id;mois_depuis_nomination;mois_depuis_avancement_precedent;type_formation;jours_formation_min
+A1;12;13;AVANCEMENT_GENERAL;36;;;
+A1;13;14;AVANCEMENT_GENERAL;72;12;;
+A1;14;15;PROMOTION_SUPERIEUR;144;36;CYCLE_MANAGEMENT_PUBLIC;12
+A1;15;16;PROMOTION_SUPERIEUR;240;36;FORMATION_CONTINUE;30
