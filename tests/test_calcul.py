@@ -131,7 +131,9 @@ class MoteurTests(unittest.TestCase):
     def test_toutes_carrieres(self):
         attendus = {"A1": ("16", 560), "A2": ("14", 500), "B1": ("13", 470),
                     "C1": ("8bis", 348), "C2": ("6", 275),
-                    "C2bis_TRANSPORT": ("8bis", 339), "C2bis_MUNICIPAL": ("7bis", 320)}
+                    "C2bis_TRANSPORT": ("8bis", 339), "C2bis_MUNICIPAL": ("7bis", 320),
+                    "E_A1": ("15", 530), "E_A2": ("13", 470), "E_B1": ("12", 435),
+                    "E_C1": ("7bis", 317), "E_C2": ("5", 259)}
         for sous_groupe, params in self.ref.sous_groupes.items():
             c = params["carriere_id"]
             with self.subTest(sous_groupe=sous_groupe):
