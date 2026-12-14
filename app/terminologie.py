@@ -11,7 +11,7 @@ def termes(employe=False):
             "sous_groupe": "Sous-groupe d’indemnité",
             "examen": "Examen de carrière",
             "fiche": "Fiche d’indemnité",
-            "initial": "l’indemnité initiale",
+            "initial": "de l’indemnité initiale",
             "avant_entree": "l’engagement",
             "avant_debut": "le début de carrière",
             "fichier": "Fiche_indemnite",
