@@ -13,7 +13,7 @@ from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
 from app.engine.calcul import reporter
 from app.engine.accessoires import supplement_55
 from app.export_excel import ECHELONS, remarques
-from app.terminologie import termes
+from app.terminologie import termes, AVERTISSEMENT
 
 # Palette identique à app/static/style.css.
 INK = colors.HexColor("#172b3b")
@@ -30,7 +30,8 @@ BLUE = colors.HexColor("#164e66")
 
 MARGIN = 28
 WIDTH = A4[0] - 2 * MARGIN - 12  # marges internes de la Frame ReportLab
-HEIGHT = A4[1] - 2 * MARGIN - 12
+MARGE_BASSE = 62
+HEIGHT = A4[1] - MARGIN - MARGE_BASSE - 12
 
 
 def date_fr(d):
@@ -199,6 +200,9 @@ def mesurer(story):
 
 def pied(canvas, doc):
     canvas.saveState()
+    avertissement = para("Avertissement : " + AVERTISSEMENT,8,color=MUTED)
+    avertissement.wrap(A4[0]-2*MARGIN,MARGE_BASSE)
+    avertissement.drawOn(canvas,MARGIN,26)
     canvas.setStrokeColor(LINE)
     canvas.line(MARGIN,22,A4[0]-MARGIN,22)
     canvas.setFont("Helvetica",8)
@@ -220,7 +224,7 @@ def exporter_pdf(d,r,ref,natures,fins):
     story += [PageBreak()] + conditions(d,r,hypotheses)
     stream = BytesIO()
     doc = SimpleDocTemplate(stream,pagesize=A4,leftMargin=MARGIN,rightMargin=MARGIN,
-                            topMargin=MARGIN,bottomMargin=MARGIN,
+                            topMargin=MARGIN,bottomMargin=MARGE_BASSE,
                             title=termes(d.est_employe)["fiche"],author="Carrières LU")
     doc.build(story,onFirstPage=pied,onLaterPages=pied)
     return stream.getvalue()
