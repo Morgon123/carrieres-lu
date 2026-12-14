@@ -1,7 +1,7 @@
 # Modèle de données
 
 ## Périmètre et principes (14 décembre 2026)
-Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes sont équivalents sauf C2bis, qui distingue agent de transport et agent municipal. Sept structures principales sont donc définies. Les paramètres initiaux des deux carrières C2bis ont été confirmés par l'utilisateur : grade 3, échelon 4 pour le service provisoire et échelon 3 comme base du traitement initial. La substitution du grade 4 pour certains agents de transport est exclue car elle n'existe plus en pratique selon l'utilisateur.
+Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes sont équivalents sauf C2bis, qui distingue agent de transport et agent municipal. Sept structures principales sont donc définies. Tous les sous-groupes recensés dans les extraits fournis sont néanmoins sélectionnables dans le formulaire, via un référentiel séparé reliant chaque sous-groupe à sa carrière de calcul. Les paramètres initiaux des deux carrières C2bis ont été confirmés par l'utilisateur : grade 3, échelon 4 pour le service provisoire et échelon 3 comme base du traitement initial. La substitution du grade 4 pour certains agents de transport est exclue car elle n'existe plus en pratique selon l'utilisateur.
 
 Chaque carrière est identifiée par carriere_id, distinct du groupe. Les grades et échelons sont définis intégralement par carrière, sans héritage ni exceptions appliquées à la grille pendant le calcul. Les grades sont des chaînes de caractères (7bis, 8bis notamment); l'ordre explicite détermine la progression.
 
@@ -11,6 +11,7 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 | Fichier | Clé et objet |
 |---|---|
 | carrieres.csv | carriere_id; groupe, libellé, grade de computation, échelons de référence, statut des paramètres initiaux |
+| sous_groupes.csv | sous_groupe_id; groupe, libellé et carriere_id correspondant (15 options) |
 | grades.csv | carriere_id + grade; niveau et ordre |
 | echelons.csv | carriere_id + grade + echelon; ordre et points indiciaires |
 | avancements.csv | carriere_id + grade_origine + grade_destination; conditions |
@@ -32,7 +33,7 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 Deux échelons distincts dans le grade de computation : traitement du service provisoire et base du calcul du traitement initial. Les statuts TRANSCRIT et CONFIRME_UTILISATEUR distinguent les données transcrites des corrections confirmées par l'utilisateur; aucun ne constitue une validation légale indépendante. Voir [points à clarifier](points_a_clarifier.md).
 
 ### Validation prévue
-Unicité des clés et ordres, intégrité des références, niveaux cohérents, valeurs indiciaires renseignées, échelons de référence valides lorsqu'ils sont connus, transitions adjacentes au sein de la même carrière. Comparer les grades homonymes sans interdire les différences légitimes.
+Unicité des clés et ordres, intégrité des références (dont la correspondance groupe/sous-groupe/carrière), niveaux cohérents, valeurs indiciaires renseignées, échelons de référence valides lorsqu'ils sont connus, transitions adjacentes au sein de la même carrière. Comparer les grades homonymes sans interdire les différences légitimes.
 
 Le jeu de données doit être associé à une version et date de référence juridique (mécanisme à définir). Pas de dates de validité par ligne pour le moment.
 
