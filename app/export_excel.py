@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 
 from app.engine.calcul import ajouter_mois, reporter
 from app.engine.accessoires import supplement_55
-from app.terminologie import termes, libelles_evenements, AVERTISSEMENT
+from app.terminologie import termes, libelles_evenements, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import bases_legales, NOTE_BASES
 
 DATE_FMT = "dd/mm/yyyy"
@@ -176,7 +176,7 @@ def exporter_fiche(d, r, ref, natures, fins):
     row = 6
     for label,jour in [
         (t["examen"],d.examen),
-        ("Cycle de management public" if r.carriere_id=="A1" else "Formation 12 jours",d.formation_12),
+        ("Cycle de management public" if cycle_management_public(d.sous_groupe_id) else "Formation 12 jours",d.formation_12),
         ("Formation 30 jours",d.formation_30),
         ("Deuxième examen",d.examen_2),
     ]:
