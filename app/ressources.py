@@ -5,6 +5,8 @@ un filet de sécurité derrière un proxy ; le filtrage par client doit être as
 par un proxy de confiance avant l'ouverture publique.
 """
 from contextlib import contextmanager
+from concurrent.futures import ThreadPoolExecutor
+import asyncio
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 from math import ceil
@@ -42,6 +44,20 @@ class GardeRessources:
         # Pas de file d'attente et pas de création illimitée de threads.
         self.lectures = BoundedSemaphore(4)
         self.travaux = BoundedSemaphore(1)
+        self.executeur = ThreadPoolExecutor(max_workers=1, thread_name_prefix='carrieres')
+
+    async def executer(self, fonction, *args):
+        if not self.travaux.acquire(blocking=False):
+            return None
+        try:
+            futur = self.executeur.submit(fonction, *args)
+        except BaseException:
+            self.travaux.release()
+            raise
+        # Le créneau appartient au futur du thread, non à la requête ASGI.
+        # Une déconnexion/annulation ne libère donc pas un travail encore actif.
+        futur.add_done_callback(lambda _: self.travaux.release())
+        return await asyncio.wrap_future(futur)
 
     @staticmethod
     @contextmanager
