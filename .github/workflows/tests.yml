@@ -5,6 +5,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,8 +28,12 @@ jobs:
           trap 'docker logs carrieres-test; docker rm -f carrieres-test' EXIT
           curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
           docker exec carrieres-test sh -c 'test "$(id -u)" != 0 && grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status && grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status && test ! -w /app && test ! -w /app/data'
-          test -z "$(docker exec carrieres-test find / -xdev -type f -perm /6000 -print 2>/dev/null)"
-          if docker run --rm --user 0 carrieres-lu:test; then echo 'Le conteneur ne doit pas démarrer en root'; exit 1; fi
+          fichiers_privilegies=$(docker run --rm --user 0 --entrypoint find carrieres-lu:test / -xdev -type f -perm /6000 -print)
+          test -z "$fichiers_privilegies"
+          statut=0
+          timeout 10s docker run --name carrieres-root-test --user 0 carrieres-lu:test || statut=$?
+          docker rm -f carrieres-root-test
+          test "$statut" = 1
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 401
           curl --fail -u test:mot-de-passe-fictif http://127.0.0.1:8081/ -o /dev/null
           CARRIERES_TEST_USER=test CARRIERES_TEST_PASSWORD=mot-de-passe-fictif python tests/charge_http.py
