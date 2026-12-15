@@ -108,3 +108,43 @@ class BasesLegalesTests(unittest.TestCase):
                 self.assertTrue(any(article in str(c.value) and c.hyperlink for c in cellules))
                 self.assertFalse(any(exclu in str(c.value) for c in cellules))
                 self.assertFalse(any(c.data_type=="f" for c in cellules))
+
+    def test_libelles_hypotheses_trois_formats(self):
+        client = TestClient(app)
+        commun = "30 jours de formation continue supposés accomplis"
+        formation12 = "12 jours de formation continue supposés accomplis"
+        for statut, groupe, sg, attendus, exclus in [
+            ("FONCTIONNAIRE", "B1", "B1_ADMIN",
+             ("Examen de promotion supposé réussi", formation12, commun),
+             ("Examen de carrière supposé réussi", "cycle de formation en management public")),
+            ("EMPLOYE", "B1", "E_B1_ADMIN",
+             ("Examen de carrière supposé réussi", formation12, commun),
+             ("Examen de promotion supposé réussi", "cycle de formation en management public")),
+            ("FONCTIONNAIRE", "A1", "A1_ADMIN",
+             ("12 jours cycle de formation en management public supposés accomplis", commun),
+             ("Examen de promotion supposé réussi", "Examen de carrière supposé réussi", formation12)),
+        ]:
+            with self.subTest(sous_groupe=sg):
+                d = self.dossier(sg)
+                resultat = calculer(d, self.ref)
+                for libelle in attendus:
+                    self.assertIn(libelle, resultat.hypotheses)
+                data = dict(statut=statut, nom="Cas fictif", naissance="1990-06-15",
+                            nomination_provisoire="2023-01-01", groupe=groupe,
+                            sous_groupe_id=sg, duree_service="24", reduction="0")
+                html = client.post("/calculer", data=data)
+                self.assertEqual(html.status_code, 200)
+                pdf = client.post("/imprimer", data=data)
+                self.assertEqual(pdf.status_code, 200)
+                texte_pdf = " ".join(" ".join(p.extract_text().split())
+                                     for p in PdfReader(BytesIO(pdf.content)).pages)
+                xlsx = client.post("/exporter", data=data)
+                self.assertEqual(xlsx.status_code, 200)
+                wb = load_workbook(BytesIO(xlsx.content))
+                texte_excel = " ".join(str(c.value) for row in wb["Conditions"] for c in row if c.value)
+                for texte in (html.text, texte_pdf, texte_excel):
+                    for libelle in attendus:
+                        self.assertIn(libelle, texte)
+                    for libelle in exclus + ("Examen supposé réussi", "Formation 12 jours supposée accomplie",
+                                              "Formation 30 jours supposée accomplie"):
+                        self.assertNotIn(libelle, texte)
