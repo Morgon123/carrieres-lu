@@ -154,6 +154,25 @@ def main():
         preparer("EMPLOYE","A1","E_A1_ADMIN")
         expect(page.locator('#sous_groupe_id option[value="A1_ENSEIGNEMENT"]')).to_have_count(0)
 
+        for groupe in ("A1","A2","B1"):
+            preparer("EMPLOYE",groupe,"E_"+groupe+"_ENSEIGNEMENT")
+            expect(page.locator("#premier_examen")).to_be_hidden()
+            expect(page.locator("#examen")).to_be_disabled()
+            expect(page.locator("#examen_non_reussi")).to_be_disabled()
+            if groupe == "B1":
+                expect(page.locator("#champ_formation_12")).to_be_visible()
+                page.locator("#sous_groupe_id").select_option("E_B1_ADMIN")
+                expect(page.locator("#premier_examen")).to_be_visible()
+                page.locator("#examen_non_reussi").check()
+                page.locator("#sous_groupe_id").select_option("E_B1_ENSEIGNEMENT")
+                expect(page.locator("#premier_examen")).to_be_hidden()
+                expect(page.locator("#examen_non_reussi")).to_be_disabled()
+            else:
+                expect(page.locator("#champ_formation_12")).to_be_hidden()
+            soumettre(200)
+            expect(page.locator(".identity-group")).to_contain_text(groupe+" — Enseignement")
+            expect(page.locator("#bases-legales")).to_contain_text("Loi du 26.07.2023 — Enseignement musical")
+
         # Vérification du chemin de secours sans JavaScript.
         sans = browser.new_page(java_script_enabled=False)
         sans.route(ORIGINE+"/**",serveur)
