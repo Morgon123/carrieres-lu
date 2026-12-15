@@ -144,7 +144,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
       {% if dates_conditions %}<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Date saisie</th><th>Date d'effet</th></tr></thead><tbody>{% for libelle, saisie, effet in dates_conditions %}<tr><td>{{ libelle }}</td><td>{{ saisie|date_fr }}</td><td>{{ effet|date_fr }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
       {% if dossier.examen_non_reussi %}<p>{{ t.examen }} déclaré non réussi / non présenté.</p>{% endif %}
       {% if r.hypotheses or hypotheses_accessoires %}<ul>{% for h in r.hypotheses + hypotheses_accessoires %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
-      <p class="muted">Projection selon les règles de la V1, sans limite d'âge, sans interruption. Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). {{ t.reference_55 }} Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas des décisions administratives. Voir les bases légales ci-dessous. Validation métier complète encore à établir.</p>
+      <p class="muted">Projection selon les règles de la V1, sans limite d'âge, sans interruption. Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). {{ t.reference_55 }} Les autres accessoires sont exclus. Les conditions présumées et les avancements simulés ne sont pas des décisions administratives. Voir les bases légales ci-dessous. Validation métier complète encore à établir.</p>
     </section>
     <details class="panel result-panel bases-legales" id="bases-legales">
       <summary>Bases légales <span>Règles applicables au 01/08/2026</span></summary>
