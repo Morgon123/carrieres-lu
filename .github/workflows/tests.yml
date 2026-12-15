@@ -16,7 +16,7 @@ jobs:
       - name: Vérifier le formulaire dans Chromium
         run: |
           python -m pip install playwright
-          python -m playwright install --with-deps chromium
+          if ! command -v google-chrome && ! command -v chromium; then python -m playwright install --with-deps chromium; fi
           PYTHONPATH=. python tests/browser_formulaire.py
       - name: Vérifier le conteneur Railway
         run: |
