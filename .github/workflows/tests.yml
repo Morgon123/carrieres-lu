@@ -26,3 +26,5 @@ jobs:
           curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 401
           curl --fail -u test:mot-de-passe-fictif http://127.0.0.1:8081/ -o /dev/null
+          CARRIERES_TEST_USER=test CARRIERES_TEST_PASSWORD=mot-de-passe-fictif python tests/charge_http.py
+          docker stats --no-stream carrieres-test
