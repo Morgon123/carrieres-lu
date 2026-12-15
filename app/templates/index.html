@@ -18,6 +18,10 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
 <main class="wrap">
   <div class="intro"><h1>Établissement de la carrière</h1><p>Calculez la bonification d'ancienneté, le traitement initial et le développement de la carrière en points indiciaires.</p></div>
   <aside class="avertissement no-print"><strong>Avertissement</strong><p>{{ avertissement }}</p></aside>
+  <aside class="privacy-notice no-print" aria-label="Confidentialité">
+    <strong>Confidentialité des données</strong>
+    <p>Les noms et les employeurs sont facultatifs. Pour vos simulations, privilégiez les données fictives ou les pseudonymes. Les dates et autres informations nécessaires au calcul sont transmises au serveur lors du calcul et des exports ; l'application ne conserve pas de dossier. <a href="/confidentialite">En savoir plus</a>.</p>
+  </aside>
   {% if erreur or erreurs_champs %}
   <div class="error" role="alert" id="erreur" tabindex="-1">
     <strong>Calcul impossible.</strong>
@@ -29,7 +33,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
     <section class="panel">
       <h2><span class="num">01</span> Situation individuelle</h2>
       <div class="fields">
-        <label><span>Nom et prénom <span class="required">*</span></span><input name="nom" required maxlength="200" value="{{ v.nom }}" {{ etat("nom") }}>{{ message("nom") }}</label>
+        <label><span>Nom, prénom ou pseudonyme <small>(facultatif)</small></span><input name="nom" maxlength="200" placeholder="Simulation sans nom" value="{{ v.nom }}" {{ etat("nom") }}>{{ message("nom") }}</label>
         <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" id="naissance" required value="{{ v.naissance }}" {{ etat("naissance") }}>{{ message("naissance") }}</label>
         <label><span>Statut <span class="required">*</span></span><select name="statut" id="statut" required {{ etat("statut") }}><option value="FONCTIONNAIRE"{% if v.statut == "FONCTIONNAIRE" %} selected{% endif %}>Fonctionnaire communal</option><option value="EMPLOYE"{% if v.statut == "EMPLOYE" %} selected{% endif %}>Employé communal</option></select>{{ message("statut") }}</label>
         <label><span><span id="label_groupe">{{ t.groupe }}</span> <span class="required">*</span></span><select name="groupe" id="groupe" required {{ etat("groupe") }}>
@@ -57,10 +61,10 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
       <h2><span class="num">03</span> Bonification d'ancienneté</h2>
       <p class="muted">Saisissez les périodes antérieures à <span id="label_avant_entree">{{ t.avant_entree }}</span>, sans chevauchement. Chaque début doit être postérieur à la naissance et chaque fin strictement antérieure à la date d’entrée.</p>
       <div class="table-wrap">
-        <table class="input-table"><thead><tr><th>Employeur</th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
+        <table class="input-table"><thead><tr><th>Employeur <small>(facultatif)</small></th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody id="periodes">
           {% for p in v.periodes %}<tr class="periode">
-            <td><input name="employeur" aria-label="Employeur" required maxlength="200" value="{{ p.employeur }}" {{ etat("employeur_" ~ loop.index) }}>{{ message("employeur_" ~ loop.index) }}</td>
+            <td><input name="employeur" aria-label="Employeur (facultatif)" maxlength="200" value="{{ p.employeur }}" {{ etat("employeur_" ~ loop.index) }}>{{ message("employeur_" ~ loop.index) }}</td>
             <td><input type="date" name="debut" aria-label="Date de début" required value="{{ p.debut }}" {{ etat("debut_" ~ loop.index) }}>{{ message("debut_" ~ loop.index) }}</td>
             <td><input type="date" name="fin" aria-label="Date de fin" required value="{{ p.fin }}" {{ etat("fin_" ~ loop.index) }}>{{ message("fin_" ~ loop.index) }}</td>
             <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
@@ -71,7 +75,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
       </div>
       <button type="button" class="secondary" id="ajouter">+ Ajouter une période</button>
       <template id="periode-template"><tr class="periode">
-        <td><input name="employeur" aria-label="Employeur" required maxlength="200"></td>
+        <td><input name="employeur" aria-label="Employeur (facultatif)" maxlength="200"></td>
         <td><input type="date" name="debut" aria-label="Date de début" required></td>
         <td><input type="date" name="fin" aria-label="Date de fin" required></td>
         <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
@@ -160,6 +164,6 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
   </section>
   {% endif %}
 </main>
-<footer class="wrap footer">Carrières LU · Prototype de simulation · Données non conservées</footer>
+<footer class="wrap footer">Carrières LU · Prototype de simulation · <a href="/confidentialite">Confidentialité</a></footer>
 </body>
 </html>
