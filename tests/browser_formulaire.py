@@ -21,7 +21,8 @@ def main():
                            headers=headers, content=req.post_data_buffer)
         route.fulfill(status=r.status_code, body=r.content,
                       content_type=r.headers.get("content-type", "text/plain"),
-                      headers={"Cache-Control": "no-store"})
+                      headers={k: v for k, v in r.headers.items()
+                               if k.lower() not in ("content-length", "content-type", "content-encoding")})
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
@@ -29,6 +30,8 @@ def main():
         page.route(ORIGINE+"/**", serveur)
         erreurs_js = []
         page.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        page.on("console", lambda m: erreurs_js.append(m.text)
+                if m.type == "error" and "Content Security Policy" in m.text else None)
 
         def preparer(statut="FONCTIONNAIRE", groupe="B1", sg="B1_ADMIN"):
             page.goto(ORIGINE+"/")
