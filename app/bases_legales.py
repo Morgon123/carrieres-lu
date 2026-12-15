@@ -56,7 +56,7 @@ def bases_legales(d, r, ref):
     refs, liens = catalogue()
     c = r.carriere_id
     employe = d.est_employe
-    enseignement = d.sous_groupe_id == "A1_ENSEIGNEMENT"
+    enseignement = d.sous_groupe_id.endswith("_ENSEIGNEMENT")
     grades = {e.situation.grade for e in r.carriere}
     # Transitions parcourues, plus la première transition bloquée, le cas échéant.
     transitions = set()
@@ -65,15 +65,15 @@ def bases_legales(d, r, ref):
         if e.nature in ("AVANCEMENT_GRADE", "PROMOTION"):
             transitions.add((origine, e.situation.grade))
             origine = e.situation.grade
-    t = ref.transitions.get((c, origine))
+    t = ref.transition(d, origine)
     if t and r.motif_fin != "PLAFOND_CARRIERE":
         transitions.add((origine, t.destination))
 
     def applicable(lien):
         scope = lien["carriere_id"]
-        if scope not in {c, "E_*" if employe else ""} and not (enseignement and scope == "A1_ENSEIGNEMENT"):
+        if scope not in {c, "E_*" if employe else ""} and not (enseignement and scope == d.sous_groupe_id):
             return False
-        if enseignement and lien["reference_id"].startswith(("F_", "CIRC")):
+        if enseignement and lien["reference_id"].startswith(("F_", "EC_", "CIRC")):
             return False
         if enseignement and lien["reference_id"] == "L1985_ART22":
             return False
@@ -92,7 +92,8 @@ def bases_legales(d, r, ref):
 
     eligibles = [l for l in liens if applicable(l)]
     note_enseignement = ("Sous-groupe enseignement musical : professeur de conservatoire, "
-                         "selon les art. 27 et 37 de la loi du 26.07.2023." if enseignement else "")
+                         "selon les art. 27 et 37 de la loi du 26.07.2023." if enseignement and not employe else
+                         "Enseignement musical : classement selon l’art. 95 de la loi du 26.07.2023." if enseignement else "")
     rubriques = []
 
     def ajouter(titre, regles, note=""):
@@ -132,21 +133,24 @@ def bases_legales(d, r, ref):
     ajouter("Avancements en échelon",
             {"ECHELON_PREMIER","ECHELON_PERIODIQUE"},
             "Cadence appliquée par assimilation au régime des fonctionnaires ; renvoi précis à confirmer."
-            if employe else "")
+            if employe and not enseignement else "")
     ajouter("Avancements en grade et classement",
             {"AVANCEMENT_GENERAL","PROMOTION_SUPERIEUR","DELAI_GENERAL_12_MOIS",
              "DELAI_MINIMAL_GRADE","ANNEES_GRADE","CLASSEMENT_GRADE","ANCIENNETE_ECHELON"},
             "Classement et simultanéité : méthode de calcul retenue pour la simulation." +
             (" Les grades 15 et 16 sont des avancements en traitement assimilés à des promotions "
              "pour l’art. 6bis du statut uniquement. Le délai minimal général de 12 mois "
-             "entre avancements s’applique, sans délai supplémentaire de 36 mois." if enseignement else ""))
+             "entre avancements s’applique, sans délai supplémentaire de 36 mois." if enseignement and not employe else
+             " Le délai minimal de 12 mois est conservé comme convention de simulation ; "
+             "l’art. 77 (2) ne le prévoit pas expressément." if enseignement else ""))
     ajouter("Examens et formations",
             {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DISPENSE_EXAMEN_50",
              "DEUXIEME_EXAMEN","FORMATION"} if any(
                 l["regle_id"] in {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DEUXIEME_EXAMEN"}
                 and l["grade_destination"] for l in eligibles) else {"FORMATION"},
             ("Enseignement : 12 jours de formation continue, sans cycle de management public. "
-             if enseignement else "") +
+             if enseignement and not employe else
+             "Enseignement : aucun examen de carrière requis. " if enseignement else "") +
             "Les conditions présumées remplies ne sont pas vérifiées administrativement." +
             (" Rang utile présumé si deuxième examen renseigné." if c=="C2bis_TRANSPORT" else ""))
     ajouter("Report des dates",
@@ -155,5 +159,5 @@ def bases_legales(d, r, ref):
     ajouter("Supplément personnel à 55 ans",
             {"SUPPLEMENT_55_ANS","SUPPLEMENT_EXAMEN","SUPPLEMENT_REPORT_55"},
             "La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen requis."
-            if any(t.examen for (cid,_),t in ref.transitions.items() if cid==c) else "")
+            if ref.examen_requis(d) else "")
     return tuple(rubriques)
