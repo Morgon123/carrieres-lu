@@ -10,8 +10,8 @@ from starlette.requests import ClientDisconnect
 from fastapi.responses import PlainTextResponse
 
 MAX_CORPS = 64 * 1024
-MAX_CHAMPS = 400
-MAX_PERIODES = 50
+MAX_CHAMPS = 600
+MAX_PERIODES = 100
 MAX_TEXTE = 200
 
 ENTETES = {
