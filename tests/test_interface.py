@@ -184,8 +184,27 @@ class InterfaceTests(unittest.TestCase):
             for reduction in ("","0","12"):
                 self.assertEqual(self.soumettre(**base,reduction=reduction).status_code,200)
         page=self.client.get("/").text
-        self.assertIn('id="erreur_entree"',page)
-        self.assertIn('id="erreur_reduction"',page)
+        self.assertIn('id="erreur-nomination_provisoire"',page)
+        self.assertIn('id="erreur-reduction"',page)
+
+    def test_toutes_erreurs_dates_dans_la_meme_reponse(self):
+        r=self.soumettre(examen="2023-12-31",formation_12="2024-01-01",
+                         formation_30="2023-12-30",debut=["1990-07-26","2020-06-01"],
+                         fin=["2020-07-01","2022-01-01"])
+        self.assertEqual(r.status_code,422)
+        self.assertIn('id="erreur" tabindex="-1"',r.text)
+        for champ in ("examen","formation_12","formation_30","debut_1","debut_2","fin_2"):
+            with self.subTest(champ=champ):
+                self.assertIn(f'aria-describedby="erreur-{champ}" aria-invalid="true"',r.text)
+                self.assertIn(f'id="erreur-{champ}" aria-live="polite">',r.text)
+        self.assertIn("chevauchement",r.text)
+        self.assertNotIn('id="resultats"',r.text)
+        self.assertIn("2023-12-31",r.text)
+        self.assertIn("novalidate",r.text)
+        self.assertRegex(r.text,r'/static/formulaire\.js\?v=[0-9a-f]{12}')
+        r=self.soumettre(champ_incomplet=["examen"],examen="")
+        self.assertEqual(r.status_code,422)
+        self.assertIn("Examen de promotion : saisissez une date complète et valide.",r.text)
 
     def test_dates_formulaire_bornes_strictes(self):
         for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
