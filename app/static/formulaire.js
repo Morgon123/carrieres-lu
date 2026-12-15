@@ -28,7 +28,7 @@ function synchroniserExamens() {
   $("examen").disabled = !premier || $("examen_non_reussi").checked;
   $("deuxieme_examen").hidden = !second;
   $("examen_2").disabled = !second;
-  $("label_formation_12").textContent = groupe.value === "A1" && !estEmploye() ?
+  $("label_formation_12").textContent = groupe.value === "A1" && !estEmploye() && sous.value !== "A1_ENSEIGNEMENT" ?
     "Accomplissement du cycle de management public" : "Accomplissement des 12 jours de formation continue";
 }
 function synchroniserStatut() {
