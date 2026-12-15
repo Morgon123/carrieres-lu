@@ -8,9 +8,11 @@ RUN apt-get update \
     && pip install --no-cache-dir --no-deps -r requirements.txt \
     && pip check \
     && groupadd --system carrieres \
-    && useradd --system --gid carrieres --no-create-home carrieres
+    && useradd --system --gid carrieres --no-create-home carrieres \
+    && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 COPY app ./app
 COPY data ./data
+RUN chmod -R a-w /app
 USER carrieres
 EXPOSE 8000
-CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --no-access-log --no-proxy-headers --workers 1 --limit-concurrency 32 --timeout-keep-alive 5"]
+CMD ["python", "-m", "app.lancement_conteneur"]
