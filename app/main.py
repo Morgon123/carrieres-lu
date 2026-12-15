@@ -18,7 +18,7 @@ from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calcu
 from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
 from app.export_pdf import exporter_pdf
-from app.terminologie import termes, libelles_fin, AVERTISSEMENT
+from app.terminologie import termes, libelles_fin, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import bases_legales, NOTE_BASES
 from app.validation_formulaire import erreurs_formulaire
 
@@ -173,7 +173,7 @@ def page(request, v=None, resultat=None, dossier=None, erreur=None, erreurs_cham
     if dossier:
         for libelle, d in (
             (t["examen"], dossier.examen),
-            ("Cycle de management public" if resultat.carriere_id == "A1" else "Formation 12 jours",
+            ("Cycle de management public" if cycle_management_public(dossier.sous_groupe_id) else "Formation 12 jours",
              dossier.formation_12),
             ("Formation 30 jours", dossier.formation_30),
             ("Deuxième examen", dossier.examen_2),
