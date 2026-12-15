@@ -231,23 +231,24 @@ async def calcul(request: Request):
         try:
             adresse = adresse_client(request.headers)
         except ValueError:
-            return PlainTextResponse("Adresse client indisponible.", status_code=400)
+            return demande_refusee(request, 400, "Adresse client indisponible",
+                "La demande ne peut pas être traitée. Contactez le responsable du service si le problème persiste.")
         attente = quotas_clients.accepter(adresse)
         if attente:
-            return PlainTextResponse("Trop de demandes. Réessayez dans quelques instants.",
-                status_code=429, headers={"Retry-After": str(attente)})
+            return demande_refusee(request, 429, "Trop de demandes",
+                "Le quota de demandes est temporairement atteint.", attente)
     if mode != "local":
         attente = garde.requetes.accepter()
         if attente:
-            return PlainTextResponse("Trop de demandes. Réessayez dans quelques instants.",
-                status_code=429, headers={"Retry-After": str(attente)})
+            return demande_refusee(request, 429, "Trop de demandes",
+                "Le quota de demandes est temporairement atteint.", attente)
     with garde.place(garde.lectures) as disponible:
         if not disponible:
-            return service_occupe()
+            return service_occupe(request)
         try:
             form = await lire_formulaire_borne(request)
         except RequeteInvalide as exc:
-            return PlainTextResponse(str(exc), status_code=exc.statut)
+            return demande_refusee(request, exc.statut, "Formulaire non traité", str(exc))
     try:
         response = await garde.executer(traiter_formulaire, request, form)
     except Exception:
@@ -255,14 +256,25 @@ async def calcul(request: Request):
         # saisies. Ne jamais journaliser leur message, traceback ou repr.
         incident = uuid4().hex[:12]
         LOG.error("Échec du traitement — incident %s", incident)
-        return PlainTextResponse(
-            f"Une erreur interne est survenue. Référence : {incident}.", status_code=500)
-    return response if response is not None else service_occupe()
+        return demande_refusee(request, 500, "Erreur interne",
+            f"Une erreur interne est survenue. Référence : {incident}.")
+    return response if response is not None else service_occupe(request)
 
 
-def service_occupe():
-    return PlainTextResponse("Service momentanément occupé. Réessayez dans quelques instants.",
-        status_code=503, headers={"Retry-After": "2"})
+def demande_refusee(request, statut, titre, message, attente=None):
+    """Réponse sans données du formulaire ; HTML pour navigation, texte sinon."""
+    headers = {"Retry-After": str(attente)} if attente else {}
+    if any(part.split(";", 1)[0].strip().lower() == "text/html"
+           for part in request.headers.get("accept", "").split(",")):
+        return templates.TemplateResponse(request=request, name="demande_refusee.html",
+            context=dict(titre=titre, message=message, attente=attente),
+            status_code=statut, headers=headers)
+    return PlainTextResponse(message, status_code=statut, headers=headers)
+
+
+def service_occupe(request):
+    return demande_refusee(request, 503, "Service momentanément occupé",
+        "Un autre calcul ou export est en cours. Votre demande n'a pas été traitée.", 2)
 
 
 def traiter_formulaire(request, form):
