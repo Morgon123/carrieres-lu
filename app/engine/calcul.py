@@ -185,6 +185,22 @@ class Referentiel:
             if r["carriere_id"] not in self.carrieres or self.carrieres[r["carriere_id"]]["groupe"] != r["groupe"]:
                 raise ErreurCalcul("Sous-groupe incohérent.")
 
+    def transition(self, d, grade):
+        """Transition effective, en tenant compte des exceptions de sous-groupe."""
+        c = self.sous_groupes[d.sous_groupe_id]["carriere_id"]
+        t = self.transitions.get((c, grade))
+        if t and d.sous_groupe_id == "A1_ENSEIGNEMENT" and t.nature == "PROMOTION_SUPERIEUR":
+            # Art. 37 : avancement en traitement, délai général de 12 mois.
+            t = replace(t, nature="AVANCEMENT_GENERAL", mois_precedent=12)
+        if t and d.est_employe and d.sous_groupe_id.endswith("_ENSEIGNEMENT"):
+            # Art. 95 : avancements en grade, sans examen de carrière ni dispense à 50 ans.
+            t = replace(t, nature="AVANCEMENT_GENERAL", examen=False, dispense_age=None)
+        return t
+
+    def examen_requis(self, d):
+        c = self.sous_groupes[d.sous_groupe_id]["carriere_id"]
+        return any(self.transition(d, g).examen for cid, g in self.transitions if cid == c)
+
     def situation(self, c, grade, echelon):
         grille = self.grilles[c, grade]
         if not 1 <= echelon <= len(grille):
@@ -346,11 +362,7 @@ def calculer(d: Dossier, ref: Referentiel | None = None) -> Resultat:
     motif = "PLAFOND_CARRIERE"
     hypotheses = []
     while True:
-        t = ref.transitions.get((c, s.grade))
-        if t and d.sous_groupe_id == "A1_ENSEIGNEMENT" and t.nature == "PROMOTION_SUPERIEUR":
-            # Art. 37 de la loi du 26.07.2023 : avancements en traitement,
-            # avec le seul délai général de 12 mois du statut (art. 7 (4)).
-            t = replace(t, nature="AVANCEMENT_GENERAL", mois_precedent=12)
+        t = ref.transition(d, s.grade)
         date_grade, detail = date_transition(t, d, definitive, precedent, dispense_utilisee) if t else (None, "")
         if prochain is None and date_grade is None:
             motif = detail if t else "PLAFOND_CARRIERE"
