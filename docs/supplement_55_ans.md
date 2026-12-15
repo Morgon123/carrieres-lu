@@ -26,3 +26,5 @@ Les allongements spécifiques aux médecins A1 (575/594), D1 agents pompiers dir
 
 ## Tests
 Exemple B1 de la section 11.12.1 fourni par l'utilisateur : 60, 75, 60, 45, 15, puis 0 points. Trois fiches B1 de référence déjà utilisées pour le traitement de base : contrôle des primes à 55 ans. Tests des deux variantes transport, passage du grade 7 avec supplément au grade 7bis après réussite tardive du deuxième examen (y compris formation accomplie après 55 ans), dispense et simultanéité.
+
+Employés A1, A2 et B1 Enseignement : art. 90 de la loi du 26.07.2023, dernier grade et 20 ans depuis le début de carrière, âge 55 ans. Aucun examen de carrière requis, même en B1. Cibles 530, 470 et 435 points respectivement.
