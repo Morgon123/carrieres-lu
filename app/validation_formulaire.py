@@ -6,7 +6,7 @@ Le moteur conserve ses propres contrôles de cohérence.
 from datetime import date
 import re
 from app.engine.calcul import ajouter_mois
-from app.terminologie import termes
+from app.terminologie import termes, cycle_management_public
 
 MESSAGE_REDUCTION = "La réduction doit être un nombre entier compris entre 0 et 12 mois."
 
@@ -17,7 +17,7 @@ def erreurs_formulaire(v, groupes_statut, incomplets=()):
     t = termes(employe)
     entree = "l’engagement" if employe else "la nomination provisoire"
     definitive = "au début de carrière" if employe else "à la nomination définitive"
-    formation12 = ("Cycle de management public" if not employe and v["groupe"] == "A1"
+    formation12 = ("Cycle de management public" if cycle_management_public(v["sous_groupe_id"])
                    else "Formation 12 jours")
     incomplets = set(incomplets)
 
