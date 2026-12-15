@@ -65,7 +65,7 @@ class PublicationTests(unittest.TestCase):
                 ):
                     self.assertEqual(c.post("/calculer",data=DONNEES,headers=h).status_code,403)
                 self.assertEqual(c.post("/calculer",data=DONNEES,headers={"Origin":"https://" + HOST}).status_code,400)
-                for route, signature in (("/calculer", b'id="table-carriere"'), ("/imprimer", b"%PDF-"), ("/exporter", b"PK\\x03\\x04")):
+                for route, signature in (("/calculer", b'id="table-carriere"'), ("/imprimer", b"%PDF-"), ("/exporter", b"PK\x03\x04")):
                     r=c.post(route,data=DONNEES,headers=HEADERS)
                     self.assertEqual(r.status_code,200)
                     self.assertIn(signature,r.content)
