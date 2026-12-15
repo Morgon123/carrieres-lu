@@ -207,6 +207,11 @@ def health():
     return "OK"
 
 
+@app.get("/confidentialite", response_class=HTMLResponse)
+def confidentialite_page(request: Request):
+    return templates.TemplateResponse(request=request, name="confidentialite.html", context={})
+
+
 @app.get("/", response_class=HTMLResponse)
 def accueil(request: Request):
     return page(request)
