@@ -43,17 +43,17 @@ Sous Windows PowerShell, sans activation obligatoire :
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
 Sous Linux/macOS :
 
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. L'accès local est libre par défaut; l'hébergement Railway exige les variables CARRIERES_USER et CARRIERES_PASSWORD. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
+Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. Les noms et employeurs sont facultatifs ; les exports PDF et XLSX sont générés en mémoire. La page /confidentialite présente une information provisoire pour les tests, pas une notice RGPD définitive. L'accès local est libre par défaut; l'hébergement Railway exige les variables CARRIERES_USER et CARRIERES_PASSWORD. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
 
 ## Déploiement Railway
 
