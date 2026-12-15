@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl
 from starlette.datastructures import FormData
 from starlette.requests import ClientDisconnect
 from fastapi.responses import PlainTextResponse
+from app.publication import configuration_publique_valide
 
 MAX_CORPS = 64 * 1024
 MAX_CHAMPS = 600
@@ -39,6 +40,8 @@ def mode_acces():
     if mode == "private":
         return mode
     if mode == "local" and not heberge and not identifiants:
+        return mode
+    if mode == "public-beta" and configuration_publique_valide():
         return mode
     # Inconnu, local sur Railway, ou public encore non autorisé.
     return "ferme"
