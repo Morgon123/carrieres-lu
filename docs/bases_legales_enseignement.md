@@ -4,7 +4,7 @@ Source : loi du 26 juillet 2023 portant fixation des conditions de travail et de
 
 ## Périmètre et correspondances
 
-Le choix A1 — Enseignement concerne le professeur de conservatoire (art. 27 et 37), sans fonctions particulières de directeur ou directeur adjoint. La grille et les dates calculées restent celles d'A1 selon la règle métier confirmée le 15.12.2026. La référence au RGD traitements ordinaire est remplacée par la loi spécifique pour les règles de rémunération ; le statut général reste la base des conditions communes de nomination et de service provisoire.
+Le choix A1 — Enseignement concerne le professeur de conservatoire (art. 27 et 37), sans fonctions particulières de directeur ou directeur adjoint. La grille et les seuils d’ancienneté sont ceux d’A1, avec des avancements en traitement à tous les grades et sans délai additionnel de promotion. La référence au RGD traitements ordinaire est remplacée par la loi spécifique pour les règles de rémunération ; le statut général reste la base des conditions communes de nomination et de service provisoire.
 
 | Règle | Article | Page |
 |---|---|---|
@@ -25,7 +25,7 @@ Les 51 points des cinq grades ont été comparés aux données A1 : identiques, 
 
 ## Différences de rédaction à garder visibles
 
-L’art. 37 qualifie les accès aux grades 15 et 16 d'avancements en traitement, assimilés à des promotions pour l'application de l'art. 6bis du statut. Il ne prescrit pas expressément un délai de trois ans après le précédent avancement pour ces grades. Conformément à la demande de conserver les conditions A1, la V1 conserve le délai additionnel de 36 mois et les libellés existants de promotion. Il s’agit d'une convention métier à distinguer du texte légal. Le délai général minimal de 12 mois du statut général demeure. Les conventions existantes de report calendaire et de calcul des échelons sont conservées.
+L’art. 37 qualifie les accès aux grades 15 et 16 d'avancements en traitement, assimilés à des promotions pour l'application de l'art. 6bis du statut. Il ne prescrit pas expressément un délai de trois ans après le précédent avancement pour ces grades. Correction confirmée le 15.12.2026 : tous les changements de grade sont des avancements en traitement. Le délai additionnel de 36 mois est supprimé pour les grades 15 et 16 ; le délai général minimal de 12 mois du statut général demeure. Les conventions existantes de report calendaire et de calcul des échelons sont conservées.
 
 ## Accessoires et situations à traiter ultérieurement
 
@@ -38,4 +38,4 @@ L’art. 37 qualifie les accès aux grades 15 et 16 d'avancements en traitement,
 - Art. 102 : régimes transitoires E7/E8 ; hors périmètre.
 - Chapitre 5, notamment art. 75, 76, 78, 90 et 95 : employés de l'enseignement musical, non ajoutés dans cette étape. En particulier, art. 95 (6) ne prévoit pas d'examen de carrière pour la progression B1 de l'enseignement. Ne pas assimiler automatiquement cette carrière à B1 des employés ordinaires.
 
-Le catalogue des références contient les articles spécifiques aux règles mises en œuvre et une sélection des accessoires hors périmètre. Aucun changement de calcul dans cette étape.
+Le catalogue des références contient les articles spécifiques aux règles mises en œuvre et une sélection des accessoires hors périmètre. La nature des événements et le délai entre avancements ont été corrigés pour Enseignement exclusivement.
