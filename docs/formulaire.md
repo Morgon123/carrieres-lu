@@ -1,7 +1,7 @@
 # Formulaire individuel
 
 ## Champs confirmés le 14 décembre 2026
-- Nom (nom et prénom dans la maquette), date de naissance, date de nomination provisoire : obligatoires. La nomination provisoire doit impérativement être le premier d'un mois; une autre date est une erreur bloquante.
+- Nom, prénom ou pseudonyme : facultatif (affichage « Simulation sans nom » à défaut). Date de naissance et date de nomination provisoire : obligatoires. La nomination provisoire doit impérativement être le premier d'un mois; une autre date est une erreur bloquante.
 - Réduction du service provisoire : facultative, nombre entier compris entre 0 et 12 mois inclus, 0 par défaut. Toute valeur hors limites ou non entière est une erreur bloquante.
 - Durée normale du service provisoire : choix 24 ou 36 mois (24 par défaut proposé).
 - Date de réussite de l'examen de promotion, si applicable : facultative.
@@ -28,6 +28,6 @@ Contrôles bloquants sur le serveur lors de chaque pression sur « Calculer la c
 - C2bis transport : aucun champ distinct de rang utile demandé; pour la simulation, supposer le rang utile satisfait lorsque la date du deuxième examen est renseignée (hypothèse à confirmer et signaler).
 
 ## Bonification d'ancienneté
-Trois champs par période : employeur, date de début, date de fin. Nombre de périodes libre. Interdire les chevauchements entre périodes déclarées, les dates inversées et toute période dont la fin est égale ou postérieure à la nomination provisoire. Bloquer le calcul en cas d'erreur. Ajouter automatiquement la période du service provisoire (nomination provisoire → nomination définitive), non modifiable directement. Afficher les dates retenues, la durée de chaque période, le total en années/mois et la date de début fictif de la carrière. Voir [bonification_anciennete.md](bonification_anciennete.md).
+Trois champs par période : employeur facultatif (affichage « Période n » à défaut), date de début et date de fin obligatoires. Maximum 100 périodes. Interdire les chevauchements entre périodes déclarées, les dates inversées et toute période dont la fin est égale ou postérieure à la nomination provisoire. Bloquer le calcul en cas d'erreur. Ajouter automatiquement la période du service provisoire (nomination provisoire → nomination définitive), non modifiable directement. Afficher les dates retenues, la durée de chaque période, le total en années/mois et la date de début fictif de la carrière. Voir [bonification_anciennete.md](bonification_anciennete.md).
 
 Aucun dossier nominatif ne doit être enregistré dans GitHub.
