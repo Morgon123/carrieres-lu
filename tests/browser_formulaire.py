@@ -1,98 +1,165 @@
-"""Test réel du formulaire dans Chromium (Playwright, dépendance de test uniquement)."""
-from pathlib import Path
+"""Contrôle du formulaire réel : navigateur, POST HTTP simulé par TestClient,
+réponse HTML du serveur et visibilité des messages, sans intercepter submit.
+"""
 from shutil import which
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright, expect
 from app.main import app
 
-ROOT = Path(__file__).resolve().parents[1]
+ORIGINE = "http://carrieres.test"
 
 
 def main():
-    html = TestClient(app).get("/").text.replace(
-        '<script defer src="/static/formulaire.js"></script>', "")
+    client = TestClient(app)
+
+    def serveur(route):
+        req = route.request
+        headers = {}
+        if req.headers.get("content-type"):
+            headers["content-type"] = req.headers["content-type"]
+        r = client.request(req.method, req.url[len(ORIGINE):],
+                           headers=headers, content=req.post_data_buffer)
+        route.fulfill(status=r.status_code, body=r.content,
+                      content_type=r.headers.get("content-type", "text/plain"),
+                      headers={"Cache-Control": "no-store"})
+
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=which('google-chrome') or which('chromium'))
+        browser = p.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
         page = browser.new_page(locale="fr-FR")
+        page.route(ORIGINE+"/**", serveur)
         erreurs_js = []
         page.on("pageerror", lambda e: erreurs_js.append(str(e)))
-        page.set_content(html)
-        page.add_style_tag(path=ROOT / "app/static/style.css")
-        page.add_script_tag(path=ROOT / "app/static/formulaire.js")
-        # Observer si le code autorise la soumission, sans navigation.
-        page.evaluate("""() => {
-            window.soumissions = [];
-            document.getElementById("dossier").addEventListener("submit", e => {
-                window.soumissions.push(e.defaultPrevented);
-                e.preventDefault();
-            });
-        }""")
-        page.locator('input[name="nom"]').fill("Cas fictif")
-        page.locator("#naissance").fill("1981-09-17")
-        page.locator("#groupe").select_option("B1")
-        page.locator("#sous_groupe_id").select_option("B1_ADMIN")
-        entree = page.locator("#nomination_provisoire")
+
+        def preparer(statut="FONCTIONNAIRE", groupe="B1", sg="B1_ADMIN"):
+            page.goto(ORIGINE+"/")
+            page.locator('input[name="nom"]').fill("Cas fictif")
+            page.locator("#naissance").fill("1981-09-17")
+            page.locator("#statut").select_option(statut)
+            page.locator("#groupe").select_option(groupe)
+            page.locator("#sous_groupe_id").select_option(sg)
+            page.locator("#nomination_provisoire").fill("2026-01-01")
+
+        def soumettre(statut=422):
+            with page.expect_navigation(wait_until="domcontentloaded") as nav:
+                page.get_by_role("button", name="Calculer la carrière").click()
+            assert nav.value.status == statut, nav.value.status
+            if statut == 422:
+                expect(page.locator("#erreur")).to_be_visible()
+                expect(page.locator("#resultats")).to_have_count(0)
+            else:
+                expect(page.locator("#resultats")).to_be_visible()
+                expect(page.locator("#erreur")).to_have_count(0)
+
+        def message(champ, texte):
+            expect(page.locator("#erreur")).to_contain_text(texte)
+            expect(page.locator("#erreur-"+champ)).to_be_visible()
+            expect(page.locator("#erreur-"+champ)).to_contain_text(texte)
+
+        preparer()
+        entree=page.locator("#nomination_provisoire")
         entree.focus()
-        # Événements émis pendant la saisie segmentée de l'année.
         for valeur in ("0002-01-01","0020-01-01","0202-01-01","2026-01-01"):
             entree.evaluate("""(el,v) => {
                 el.value=v;
                 el.dispatchEvent(new Event('input',{bubbles:true}));
                 el.dispatchEvent(new Event('change',{bubbles:true}));
-            }""", valeur)
-            expect(page.locator("#erreur_entree")).to_be_hidden()
+            }""",valeur)
+            expect(page.locator("#erreur-nomination_provisoire")).to_be_hidden()
+            assert entree.get_attribute("min") is None
         page.locator("#reduction").focus()
         expect(page.locator("#nomination_definitive")).to_have_text("01/01/2028")
-        examen = page.locator("#examen")
-        examen.fill("2027-12-31")
-        page.locator("#formation_12").focus()
-        expect(page.locator("#examen + .field-error")).to_contain_text(
-            "strictement postérieure à la nomination définitive")
-        bouton = page.get_by_role("button", name="Calculer la carrière")
-        bouton.click()
-        expect(page.locator("#erreurs_formulaire")).to_be_visible()
-        expect(page.locator("#examen + .field-error")).to_be_visible()
-        expect(examen).to_be_focused()
-        assert page.evaluate("window.soumissions") == [True]
 
-        examen.fill("2028-01-02")
-        page.locator("#formation_12").focus()
-        expect(page.locator("#examen + .field-error")).to_be_hidden()
-        page.locator("#formation_12").fill("2028-02-10")
-        page.locator("#formation_30").fill("2028-02-09")
-        bouton.click()
-        expect(page.locator("#formation_30 + .field-error")).to_contain_text(
-            "strictement postérieure à l’accomplissement")
-        assert page.evaluate("window.soumissions") == [True, True], page.evaluate("window.soumissions")
-        page.locator("#formation_30").fill("2028-02-11")
-        bouton.click()
-        expect(page.locator("#erreurs_formulaire")).to_be_hidden()
-        assert page.evaluate("window.soumissions") == [True, True, False], page.evaluate("window.soumissions")
+        # Une seule pression du bouton pour plusieurs erreurs simultanées.
+        page.locator("#examen").fill("2027-12-31")
+        page.locator("#formation_12").fill("2028-01-01")
+        page.locator("#formation_30").fill("2027-12-30")
+        soumettre()
+        for champ in ("examen","formation_12","formation_30"):
+            message(champ,"strictement postérieure à la nomination définitive")
+        message("formation_30","date d’accomplissement")
+        expect(page.locator("#examen")).to_have_value("2027-12-31")
+        page.locator("#examen").fill("2028-01-02")
+        page.locator("#formation_12").fill("2028-01-02")
+        page.locator("#formation_30").fill("2028-01-03")
+        soumettre(200)
 
-        page.locator("#reduction").fill("13")
-        expect(page.locator("#erreur_reduction")).to_be_visible()
-        page.locator("#reduction").fill("0")
-        expect(page.locator("#erreur_reduction")).to_be_hidden()
+        # Toutes les bornes, y compris les égalités, pour les deux statuts.
+        for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
+            for date_entree in ("1981-09-01","1981-09-17","2026-01-02"):
+                preparer(statut,sg=sg)
+                page.locator("#nomination_provisoire").fill(date_entree)
+                soumettre()
+                message("nomination_provisoire",
+                        "date de naissance" if date_entree.startswith("1981") else "premier jour du mois")
+            for champ in ("examen","formation_12","formation_30"):
+                for date_invalide in ("2027-12-31","2028-01-01"):
+                    preparer(statut,sg=sg)
+                    page.locator("#"+champ).fill(date_invalide)
+                    soumettre()
+                    message(champ,"strictement postérieure")
+            for valeur in ("13","-1","1.5"):
+                preparer(statut,sg=sg)
+                page.locator("#reduction").fill(valeur)
+                expect(page.locator("#erreur-reduction")).to_be_visible()
+                soumettre()
+                message("reduction","compris entre 0 et 12 mois")
+            preparer(statut,sg=sg)
+            page.locator("#formation_12").fill("2029-01-02")
+            page.locator("#formation_30").fill("2029-01-02")
+            soumettre()
+            message("formation_30","date d’accomplissement")
+            page.locator("#formation_30").fill("2029-01-03")
+            soumettre(200)
 
-        page.locator("#ajouter").click()
-        periode = page.locator("#periodes .periode").last
-        periode.locator('[name="employeur"]').fill("Cas fictif")
-        periode.locator('[name="debut"]').fill("1980-01-01")
-        periode.locator('[name="fin"]').fill("2026-01-01")
-        bouton.click()
-        expect(periode.locator('[name="debut"] + .field-error')).to_contain_text(
-            "date de naissance")
-        expect(periode.locator('[name="fin"] + .field-error')).to_contain_text(
-            "strictement antérieure")
-        assert page.evaluate("window.soumissions")[-1] is True
-        periode.locator('[name="debut"]').fill("2020-01-01")
-        periode.locator('[name="fin"]').fill("2025-12-31")
-        bouton.click()
-        assert page.evaluate("window.soumissions")[-1] is False
+        for premier,second in [("2029-01-03","2029-01-02"),("2029-01-02","2029-01-02"),
+                               ("","2028-01-01")]:
+            preparer(groupe="C2bis",sg="C2bis_TRANSPORT")
+            page.locator("#examen").fill(premier)
+            page.locator("#examen_2").fill(second)
+            soumettre()
+            message("examen_2","premier examen de promotion" if premier else "nomination définitive")
+        page.locator("#examen_2").fill("2029-01-02")
+        soumettre(200)
 
+        preparer()
+        def periode(debut,fin):
+            page.locator("#ajouter").click()
+            tr=page.locator("#periodes .periode").last
+            tr.locator('[name="employeur"]').fill("Cas fictif")
+            tr.locator('[name="debut"]').fill(debut)
+            tr.locator('[name="fin"]').fill(fin)
+        periode("1981-09-17","2026-01-01")
+        periode("2024-01-01","2023-01-01")
+        periode("2020-01-01","2021-01-01")
+        soumettre()
+        message("debut_1","date de naissance")
+        message("fin_1","strictement antérieure")
+        message("fin_2","ne peut pas précéder le début")
+        message("debut_3","chevauchement")
+        tr=page.locator("#periodes .periode")
+        tr.nth(0).locator('[name="debut"]').fill("2010-01-01")
+        tr.nth(0).locator('[name="fin"]').fill("2019-01-01")
+        tr.nth(1).locator('[name="fin"]').fill("2025-12-31")
+        soumettre(200)
+
+        # Vérification du chemin de secours sans JavaScript.
+        sans = browser.new_page(java_script_enabled=False)
+        sans.route(ORIGINE+"/**",serveur)
+        sans.goto(ORIGINE+"/")
+        sans.locator('input[name="nom"]').fill("Cas fictif")
+        sans.locator("#naissance").fill("1981-09-17")
+        sans.locator("#groupe").select_option("B1")
+        sans.locator("#sous_groupe_id").select_option("B1_ADMIN")
+        sans.locator("#nomination_provisoire").fill("2026-01-01")
+        sans.locator("#examen").fill("2027-01-01")
+        with sans.expect_navigation(wait_until="domcontentloaded") as nav:
+            sans.get_by_role("button",name="Calculer la carrière").click()
+        assert nav.value.status == 422
+        expect(sans.locator("#erreur")).to_contain_text("Examen de promotion")
+        expect(sans.locator("#erreur-examen")).to_be_visible()
         assert not erreurs_js, erreurs_js
         browser.close()
-        print("Chromium : saisie des dates, erreurs visibles, blocage et correction OK.")
+        print("Chromium : POST réel, toutes les bornes, erreurs visibles, corrections et secours sans JS OK.")
 
 
 if __name__ == "__main__":
