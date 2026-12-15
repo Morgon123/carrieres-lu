@@ -13,7 +13,7 @@ def cycle_management_public(sous_groupe_id):
     return sous_groupe_id.startswith("A1_") and sous_groupe_id != "A1_ENSEIGNEMENT"
 
 
-def termes(employe=False):
+def termes(employe=False, sous_groupe_id=None):
     if employe:
         return {
             "statut": "Employé communal",
@@ -43,7 +43,9 @@ def termes(employe=False):
         "avant_entree": "la nomination provisoire",
         "avant_debut": "la nomination définitive",
         "fichier": "Fiche_de_traitement",
-        "reference_55": "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de promotion.",
+        "reference_55": ("Base : loi du 26.07.2023 relative à l’enseignement musical, art. 47 (6)."
+                         if sous_groupe_id == "A1_ENSEIGNEMENT" else
+                         "Base indiquée : RGD du 28.07.2017, art. 26 (8), et RGD du 25.03.2022 pour l'extension aux agents de transport. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de promotion."),
     }
 
 
