@@ -14,6 +14,15 @@
 ## Interprétation des dates facultatives
 Une date facultative renseignée est utilisée après report de sa prise d'effet au premier jour du mois suivant si elle n'est pas déjà le premier jour du mois. Conserver la date originale et la date d'effet. Appliquer ce principe aux examens et formations, y compris au deuxième examen transport. Sauf pour ce deuxième examen, si elle est vide, la condition est supposée remplie à la première date où elle est nécessaire. Le deuxième examen transport vide bloque l'accès au niveau supérieur. Cette hypothèse doit être signalée dans le résultat et l'export, et ne constitue pas un fait administratif constaté. La dispense à 50 ans autorise uniquement l'avancement concerné sans examen; les changements de grade ultérieurs nécessitent la réussite de l'examen. Pour distinguer une date vide (condition supposée remplie) d'un examen jamais réussi, prévoir une option explicite « Examen non réussi / non présenté » (proposition d'interface à valider), mutuellement exclusive avec une date de réussite. Voir examen_promotion.md.
 
+## Contrôles supplémentaires des dates (15 décembre 2026)
+
+Contrôles bloquants dans le formulaire et sur le serveur pour le calcul et les exports, portant sur les dates saisies avant report mensuel. Les mêmes contrôles s'appliquent aux employés (engagement, début de carrière, examen de carrière).
+
+- Toute date renseignée d'examen ou de formation doit être strictement postérieure à la nomination définitive / au début de carrière, y compris le deuxième examen de promotion.
+- Si les deux dates sont renseignées, le deuxième examen doit être strictement postérieur au premier ; les 30 jours de formation doivent être accomplis strictement après les 12 jours (ou le cycle de management public en A1).
+- Pour chaque période déclarée, le début doit être strictement postérieur à la naissance et la fin strictement antérieure à la nomination provisoire / à l'engagement. La période automatique n'est pas concernée.
+- Les dates facultatives restent facultatives ; l'absence de date antérieure ne rend pas obligatoire sa saisie. Les règles de projection sont inchangées.
+
 ## Propositions techniques à confirmer
 - Date de nomination définitive : ajout de la durée nette en mois calendaires à la nomination provisoire, toujours le premier du mois. La date calculée est donc également le premier du mois.
 - C2bis transport : aucun champ distinct de rang utile demandé; pour la simulation, supposer le rang utile satisfait lorsque la date du deuxième examen est renseignée (hypothèse à confirmer et signaler).
