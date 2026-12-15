@@ -53,7 +53,8 @@ class BudgetTests(unittest.TestCase):
 
     def test_echecs_auth_budget_separe(self):
         garde = GardeRessources()
-        garde.echecs_auth = Budget(20,2,lambda: 1.0)
+        temps = [1.0]
+        garde.echecs_auth = Budget(20,2,lambda: temps[0])
         try:
             with patch.dict(os.environ,PRIVE,clear=True), patch.object(main,"garde",garde):
                 client=TestClient(app)
@@ -62,8 +63,10 @@ class BudgetTests(unittest.TestCase):
                 r=client.get("/",auth=("test","incorrect"))
                 self.assertEqual(r.status_code,429)
                 self.assertEqual(r.headers["retry-after"],"3")
-                self.assertEqual(client.get("/",auth=AUTH).status_code,200)
+                self.assertEqual(client.get("/",auth=AUTH).status_code,429)
                 self.assertEqual(client.get("/health").status_code,200)
+                temps[0] += 3
+                self.assertEqual(client.get("/",auth=AUTH).status_code,200)
         finally:
             garde.executeur.shutdown()
 
