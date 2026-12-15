@@ -138,9 +138,8 @@ def bases_legales(d, r, ref):
              "DELAI_MINIMAL_GRADE","ANNEES_GRADE","CLASSEMENT_GRADE","ANCIENNETE_ECHELON"},
             "Classement et simultanéité : méthode de calcul retenue pour la simulation." +
             (" Les grades 15 et 16 sont des avancements en traitement assimilés à des promotions "
-             "pour l’art. 6bis du statut. Le délai supplémentaire de 36 mois entre avancements "
-             "vers ces grades est maintenu par convention métier ; il n’est pas expressément "
-             "prévu par l’art. 37." if enseignement else ""))
+             "pour l’art. 6bis du statut uniquement. Le délai minimal général de 12 mois "
+             "entre avancements s’applique, sans délai supplémentaire de 36 mois." if enseignement else ""))
     ajouter("Examens et formations",
             {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DISPENSE_EXAMEN_50",
              "DEUXIEME_EXAMEN","FORMATION"} if any(
