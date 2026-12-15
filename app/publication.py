@@ -44,9 +44,13 @@ def requete_publique_valide(request):
     if not domaine or request.headers.getlist("host") != [domaine]:
         return False
     if request.method == "POST":
-        if request.headers.getlist("origin") != ["https://" + domaine]:
-            return False
+        origines = request.headers.getlist("origin")
         sites = request.headers.getlist("sec-fetch-site")
         if sites and sites != ["same-origin"]:
+            return False
+        # Referrer-Policy: no-referrer peut produire Origin: null pour
+        # un formulaire natif. Exiger alors la preuve navigateur same-origin.
+        if origines != ["https://" + domaine] and not (
+                origines in ([], ["null"]) and sites == ["same-origin"]):
             return False
     return True
