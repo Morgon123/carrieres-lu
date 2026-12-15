@@ -32,7 +32,7 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
     examen = reporter(d.examen) if d.examen else None
     formation = reporter(d.formation_12) if d.formation_12 else None
     extension_transport = date(2022, 5, 1)
-    examen_requis = any(t.examen for (cid, _), t in ref.transitions.items() if cid == c)
+    examen_requis = ref.examen_requis(d)
     hypotheses = set()
 
     def montant(s: Situation, jour: date) -> int:
@@ -74,7 +74,7 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
     seuils = {age}
     if vingt_ans is not None:
         seuils.add(vingt_ans)
-    if examen:
+    if examen and examen_requis:
         seuils.add(examen)
     if c == "C2bis_TRANSPORT":
         seuils.update((douze_ans, extension_transport))
