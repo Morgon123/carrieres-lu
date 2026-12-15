@@ -142,6 +142,18 @@ def main():
         tr.nth(1).locator('[name="fin"]').fill("2025-12-31")
         soumettre(200)
 
+        preparer(groupe="A1",sg="A1_ENSEIGNEMENT")
+        expect(page.locator("#label_formation_12")).to_have_text("Accomplissement des 12 jours de formation continue")
+        page.locator("#sous_groupe_id").select_option("A1_ADMIN")
+        expect(page.locator("#label_formation_12")).to_have_text("Accomplissement du cycle de management public")
+        page.locator("#sous_groupe_id").select_option("A1_ENSEIGNEMENT")
+        page.locator("#formation_12").fill("2041-03-15")
+        page.locator("#formation_30").fill("2049-08-02")
+        soumettre(200)
+        expect(page.locator(".identity-group")).to_contain_text("A1 — Enseignement")
+        preparer("EMPLOYE","A1","E_A1_ADMIN")
+        expect(page.locator('#sous_groupe_id option[value="A1_ENSEIGNEMENT"]')).to_have_count(0)
+
         # Vérification du chemin de secours sans JavaScript.
         sans = browser.new_page(java_script_enabled=False)
         sans.route(ORIGINE+"/**",serveur)
