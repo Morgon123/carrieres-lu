@@ -53,7 +53,7 @@ def supplement_55(d: Dossier, r: Resultat, ref: Referentiel):
                 return 0
             cible = "7bis"
             if formation is None:
-                hypotheses.add("Supplément 55 ans — formation de 12 jours supposée accomplie pour l'agent de transport.")
+                hypotheses.add("Supplément 55 ans — 12 jours de formation continue supposés accomplis pour l'agent de transport.")
         elif s.grade == grades[-3]:
             cible = grades[-2]
         elif s.grade in grades[-2:]:
