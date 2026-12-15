@@ -218,7 +218,7 @@ def valider(d: Dossier, ref: Referentiel) -> str:
         raise ErreurCalcul("Nom obligatoire.")
     entree = "l'engagement" if d.est_employe else "la nomination provisoire"
     if d.naissance >= d.nomination_provisoire:
-        raise ErreurCalcul(f"Date de naissance incompatible avec {entree}.")
+        raise ErreurCalcul("L’engagement doit être strictement postérieur à la date de naissance." if d.est_employe else "La nomination provisoire doit être strictement postérieure à la date de naissance.")
     if d.nomination_provisoire.day != 1:
         raise ErreurCalcul(f"La date de {entree} doit être le premier du mois.")
     if type(d.duree_service) is not int or d.duree_service not in (24, 36):
@@ -226,7 +226,7 @@ def valider(d: Dossier, ref: Referentiel) -> str:
     if d.est_employe and d.duree_service != 24:
         raise ErreurCalcul("Durée normale de la période d’initiation : 24 mois.")
     if type(d.reduction) is not int or not 0 <= d.reduction <= 12:
-        raise ErreurCalcul("Réduction : entier de 0 à 12 mois.")
+        raise ErreurCalcul("La réduction doit être un nombre entier compris entre 0 et 12 mois.")
     if d.examen_non_reussi and d.examen is not None:
         raise ErreurCalcul("Examen non réussi et date de réussite incompatibles.")
     if d.sous_groupe_id not in ref.sous_groupes:
