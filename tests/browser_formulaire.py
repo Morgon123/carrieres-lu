@@ -176,6 +176,20 @@ def main():
             expect(page.locator(".identity-group")).to_contain_text(groupe+" — Enseignement")
             expect(page.locator("#bases-legales")).to_contain_text("Loi du 26.07.2023 — Enseignement musical")
 
+        # Simulation sans identifiants personnels.
+        preparer()
+        page.locator('input[name="nom"]').fill("")
+        page.locator("#ajouter").click()
+        tr = page.locator("#periodes .periode").last
+        tr.locator('[name="debut"]').fill("2010-01-01")
+        tr.locator('[name="fin"]').fill("2011-01-01")
+        soumettre(200)
+        expect(page.locator(".identity-name")).to_have_text("Simulation sans nom")
+        expect(page.locator("#table-bonification")).to_contain_text("Période 1")
+        expect(page.locator(".privacy-notice")).to_be_visible()
+        page.goto(ORIGINE+"/confidentialite")
+        expect(page.locator("h1")).to_have_text("Confidentialité des données")
+
         # Vérification du chemin de secours sans JavaScript.
         sans = browser.new_page(java_script_enabled=False)
         sans.route(ORIGINE+"/**",serveur)
