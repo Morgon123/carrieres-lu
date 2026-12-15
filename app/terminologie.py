@@ -8,6 +8,11 @@ AVERTISSEMENT = (
 )
 
 
+def cycle_management_public(sous_groupe_id):
+    """Le sous-groupe Enseignement suit la formation continue ordinaire."""
+    return sous_groupe_id.startswith("A1_") and sous_groupe_id != "A1_ENSEIGNEMENT"
+
+
 def termes(employe=False):
     if employe:
         return {
