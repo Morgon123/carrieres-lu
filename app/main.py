@@ -26,6 +26,7 @@ from app.bases_legales import bases_legales, NOTE_BASES
 from app.validation_formulaire import erreurs_formulaire
 from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide
 from app.ressources import garde
+from app.proxy import configuration_proxy, adresse_client, quotas_clients
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", debug=False, docs_url=None, redoc_url=None, openapi_url=None)
@@ -76,7 +77,8 @@ async def confidentialite(request, call_next):
     utilisateur = os.getenv("CARRIERES_USER", "")
     mot_de_passe = os.getenv("CARRIERES_PASSWORD", "")
     mode = mode_acces()
-    if mode == "ferme" or (mode == "private" and (not utilisateur or not mot_de_passe)):
+    if (mode == "ferme" or configuration_proxy(mode) == "invalide"
+            or (mode == "private" and (not utilisateur or not mot_de_passe))):
         response = PlainTextResponse("Configuration d'accès manquante.", status_code=503)
     elif mode == "private" and request.url.path != "/health":
         attente = garde.echecs_auth.attente()
@@ -224,7 +226,17 @@ def accueil(request: Request):
 async def calcul(request: Request):
     # Le mode local sert également aux tests de régression. Les limites de
     # taille, de durée et de concurrence restent actives dans tous les modes.
-    if mode_acces() != "local":
+    mode = mode_acces()
+    if configuration_proxy(mode) == "railway-edge":
+        try:
+            adresse = adresse_client(request.headers)
+        except ValueError:
+            return PlainTextResponse("Adresse client indisponible.", status_code=400)
+        attente = quotas_clients.accepter(adresse)
+        if attente:
+            return PlainTextResponse("Trop de demandes. Réessayez dans quelques instants.",
+                status_code=429, headers={"Retry-After": str(attente)})
+    if mode != "local":
         attente = garde.requetes.accepter()
         if attente:
             return PlainTextResponse("Trop de demandes. Réessayez dans quelques instants.",
