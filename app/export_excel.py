@@ -80,7 +80,7 @@ def mise_en_page(ws, last_col, last_row):
 
 
 def exporter_fiche(d, r, ref, natures, fins):
-    t = termes(d.est_employe)
+    t = termes(d.est_employe, d.sous_groupe_id)
     wb = Workbook()
     ws = wb.active
     ws.title = t["fiche"]
