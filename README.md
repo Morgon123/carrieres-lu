@@ -33,7 +33,7 @@ La rubrique repliable « Bases légales » de l'interface et les sections Condit
 
 ## Lancer l'interface web en local
 
-Depuis la racine du dépôt, avec Python 3.10+ (3.12 testé) :
+Depuis la racine du dépôt, avec Python 3.12 (versions des dépendances verrouillées et testées sous Linux) :
 
 ```bash
 python -m venv .venv
@@ -63,6 +63,8 @@ Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requireme
 4. Dans Settings / Networking / Public Networking, générer un domaine HTTPS. Ouvrir le domaine et s'authentifier avec les identifiants choisis. Ne pas utiliser HTTP sans TLS.
 
 Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de base de données ni volume n'est nécessaire. L'authentification HTTP Basic est destinée au prototype de test, pas à un déploiement administratif; utiliser uniquement des dossiers fictifs ou anonymisés. Railway peut facturer les ressources consommées.
+
+Les dépendances Python et l'image Docker sont désormais verrouillées. Le workflow Audit de sécurité contrôle les dépendances et l'image construite ; consulter ses résultats avant toute promotion vers la production. Voir [publication_securite.md](docs/publication_securite.md).
 
 ## Documentation
 - [Architecture et feuille de route](docs/architecture.md)
