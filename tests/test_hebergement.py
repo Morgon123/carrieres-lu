@@ -60,7 +60,7 @@ class HebergementTests(unittest.TestCase):
                 self.assertEqual(r.headers["x-robots-tag"], "noindex, nofollow")
 
     def test_limites_requetes_toutes_routes(self):
-        from app.securite import MAX_CORPS, MAX_PERIODES
+        from app.securite import MAX_CORPS, MAX_PERIODES, MAX_CHAMPS
         with patch.dict(os.environ, {}, clear=True):
             client = TestClient(app)
             for route in ("/calculer", "/exporter", "/imprimer"):
@@ -73,4 +73,4 @@ class HebergementTests(unittest.TestCase):
                     self.assertEqual(client.post(route, content=b"nom=%FF", headers=headers).status_code, 400)
                     self.assertEqual(client.post(route, data={"nom":"x"*201}).status_code, 422)
                     self.assertEqual(client.post(route, data={"employeur":["x"]*(MAX_PERIODES+1)}).status_code, 422)
-                    self.assertEqual(client.post(route, content=b"x=1&"*401, headers=headers).status_code, 400)
+                    self.assertEqual(client.post(route, content=b"x=1&"*(MAX_CHAMPS+1), headers=headers).status_code, 400)
