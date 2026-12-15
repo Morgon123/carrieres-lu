@@ -35,9 +35,9 @@
     <section class="panel">
       <h2><span class="num">02</span> <span id="label_periode">{{ t.periode }}</span></h2>
       <div class="fields">
-        <label><span><span id="label_entree">{{ t.entree }}</span> <span class="required">*</span></span><input type="date" name="nomination_provisoire" id="nomination_provisoire" required value="{{ v.nomination_provisoire }}"><small>Le premier jour d'un mois.</small></label>
+        <label><span><span id="label_entree">{{ t.entree }}</span> <span class="required">*</span></span><input type="date" name="nomination_provisoire" id="nomination_provisoire" required aria-describedby="aide_entree erreur_entree" value="{{ v.nomination_provisoire }}"><small id="aide_entree">Le premier jour d'un mois.</small><small class="field-error" id="erreur_entree" aria-live="polite" hidden></small></label>
         <label>Durée normale<select name="duree_service" id="duree_service" required><option value="24"{% if v.duree_service == '24' %} selected{% endif %}>24 mois</option><option value="36"{% if v.duree_service == '36' %} selected{% endif %}>36 mois</option></select></label>
-        <label>Réduction (mois)<input type="number" name="reduction" id="reduction" min="0" max="12" step="1" value="{{ v.reduction }}"><small>0 à 12 mois entiers.</small></label>
+        <label>Réduction (mois)<input type="number" name="reduction" id="reduction" min="0" max="12" step="1" aria-describedby="aide_reduction erreur_reduction" value="{{ v.reduction }}"><small id="aide_reduction">0 à 12 mois entiers.</small><small class="field-error" id="erreur_reduction" aria-live="polite" hidden></small></label>
         <div class="computed"><span id="label_debut">{{ t.debut }}</span><output id="nomination_definitive" aria-live="polite">{{ r.nomination_definitive|date_fr if r else '—' }}</output><small>Date calculée automatiquement</small></div>
       </div>
     </section>
