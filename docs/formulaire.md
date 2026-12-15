@@ -16,7 +16,7 @@ Une date facultative renseignée est utilisée après report de sa prise d'effet
 
 ## Contrôles supplémentaires des dates (15 décembre 2026)
 
-Contrôles bloquants dans le formulaire et sur le serveur pour le calcul et les exports, portant sur les dates saisies avant report mensuel. Les mêmes contrôles s'appliquent aux employés (engagement, début de carrière, examen de carrière).
+Contrôles bloquants dans le formulaire et sur le serveur pour le calcul et les exports, portant sur les dates saisies avant report mensuel. La nomination provisoire / l’engagement doit être strictement postérieur à la naissance. Une erreur rouge sous le champ signale immédiatement une date d’entrée invalide ou une réduction hors de l’intervalle entier 0–12 mois ; la date de début de carrière calculée reste vide tant que l’erreur persiste. Les mêmes contrôles s'appliquent aux employés (engagement, début de carrière, examen de carrière).
 
 - Toute date renseignée d'examen ou de formation doit être strictement postérieure à la nomination définitive / au début de carrière, y compris le deuxième examen de promotion.
 - Si les deux dates sont renseignées, le deuxième examen doit être strictement postérieur au premier ; les 30 jours de formation doivent être accomplis strictement après les 12 jours (ou le cycle de management public en A1).
