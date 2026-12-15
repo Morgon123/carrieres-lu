@@ -16,8 +16,8 @@ class BasesLegalesTests(unittest.TestCase):
     def setUpClass(cls):
         cls.ref=Referentiel()
 
-    def dossier(self,sg,**kw):
-        return Dossier("Cas fictif",date(1990,6,15),date(2023,1,1),sg,**kw)
+    def dossier(self,sg,naissance=date(1990,6,15),**kw):
+        return Dossier("Cas fictif",naissance,date(2023,1,1),sg,**kw)
 
     def test_catalogue_integrite(self):
         refs,liens=catalogue()
