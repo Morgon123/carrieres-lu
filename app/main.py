@@ -114,6 +114,16 @@ def lire_entier(v, libelle, defaut=None):
     return int(v)
 
 
+def lire_reduction(v):
+    try:
+        n = lire_entier(v, "Réduction", 0)
+    except ErreurCalcul:
+        raise ErreurCalcul("La réduction doit être un nombre entier compris entre 0 et 12 mois.") from None
+    if not 0 <= n <= 12:
+        raise ErreurCalcul("La réduction doit être un nombre entier compris entre 0 et 12 mois.")
+    return n
+
+
 def construire_dossier(v):
     groupe = v["groupe"]
     sous_groupe = v["sous_groupe_id"]
@@ -139,7 +149,7 @@ def construire_dossier(v):
         nomination_provisoire=lire_date(v["nomination_provisoire"], t["entree"], True),
         sous_groupe_id=sous_groupe,
         duree_service=lire_entier(v["duree_service"], "Durée — " + t["periode"]),
-        reduction=lire_entier(v["reduction"], "Réduction", 0),
+        reduction=lire_reduction(v["reduction"]),
         periodes=tuple(periodes),
         examen=lire_date(v["examen"], t["examen"]),
         examen_non_reussi=v["examen_non_reussi"],
