@@ -53,7 +53,7 @@ Limites et hypothèses : un seul processus Uvicorn et une seule réplique, compt
 
 ### Étape 3 : minimisation des données et confidentialité
 
-Les noms et employeurs sont facultatifs dans le formulaire et les exports. L'interface fournit les libellés « Simulation sans nom » et « Période n » en l'absence de valeur, sans modifier les règles du moteur. Les dates restent obligatoires selon les règles de saisie. Les informations sont traitées par le serveur ; l'absence de nom ne garantit pas l'anonymat.
+Les noms et employeurs sont facultatifs dans le formulaire et les exports. L'interface fournit les libellés « Simulation sans nom » et « Période n » en l'absence de valeur, sans modifier les règles du moteur. Le PDF contient un champ AcroForm nom/prénom, vide si aucun nom n’a été saisi ; il peut être complété et enregistré localement dans un lecteur PDF compatible. Le nom n’est pas répété en texte fixe dans les conditions. La police standard du formulaire PDF peut limiter certains caractères et la longueur visible à l’impression. Les dates restent obligatoires selon les règles de saisie. Les informations sont traitées par le serveur ; l'absence de nom ne garantit pas l'anonymat.
 
 Pas de base de dossiers, de suivi d'audience ni de cookies de suivi dans l'application. Les PDF et XLSX sont produits en mémoire, y compris les feuilles XML intermédiaires d'Excel (adaptation des API internes d'openpyxl 3.1.5, version fixée et tests de non-régression à refaire lors des mises à jour). Les exceptions imprévues du traitement des dossiers donnent lieu à un code d'incident aléatoire et un message générique, sans journalisation des valeurs ou trace d'exception. Les journaux d'accès Uvicorn sont désactivés dans Docker et les commandes locales documentées.
 
