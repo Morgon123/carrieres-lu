@@ -78,6 +78,7 @@
         <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" id="formation_30" value="{{ v.formation_30 }}"></label>
       </div>
     </section>
+    <div class="error" role="alert" id="erreurs_formulaire" hidden><strong>Calcul impossible.</strong> Corrigez les champs signalés en rouge avant de calculer la carrière.</div>
     <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n'est enregistré par l'application.</small><button type="submit" class="primary">Calculer la carrière</button></div>
   </form>
   {% if r %}
