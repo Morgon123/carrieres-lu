@@ -28,7 +28,9 @@ def termes(employe=False, sous_groupe_id=None):
             "avant_entree": "l’engagement",
             "avant_debut": "le début de carrière",
             "fichier": "Fiche_indemnite",
-            "reference_55": "Base : RGD du 28.07.2017 relatif aux employés communaux, art. 35. Dernier grade accessible, 20 ans depuis le début de carrière et âge de 55 ans. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de carrière.",
+            "reference_55": ("Base : loi du 26.07.2023 relative à l’enseignement musical, art. 90. Dernier grade, 20 ans depuis le début de carrière et âge de 55 ans."
+                             if sous_groupe_id and sous_groupe_id.endswith("_ENSEIGNEMENT") else
+                             "Base : RGD du 28.07.2017 relatif aux employés communaux, art. 35. Dernier grade accessible, 20 ans depuis le début de carrière et âge de 55 ans. La dispense du second avancement à 50 ans ne vaut pas réussite de l’examen de carrière."),
         }
     return {
         "statut": "Fonctionnaire communal",
