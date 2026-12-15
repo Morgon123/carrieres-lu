@@ -6,11 +6,12 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, PageBreak,
+    SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, PageBreak, Flowable,
 )
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
-from app.engine.calcul import reporter
+from app.engine.calcul import reporter, ErreurCalcul
 from app.engine.accessoires import supplement_55
 from app.export_excel import ECHELONS, remarques
 from app.terminologie import termes, AVERTISSEMENT, cycle_management_public
@@ -87,9 +88,46 @@ def bandeau(text, size=10, background=CALLOUT):
     return t
 
 
+class ChampNom(Flowable):
+    """Champ AcroForm imprimable, modifiable localement après téléchargement."""
+    def __init__(self, nom):
+        super().__init__()
+        self.nom = " ".join(nom.split())
+        self.height = 27
+
+    def wrap(self, availWidth, availHeight):
+        self.width = availWidth
+        return self.width, self.height
+
+    def draw(self):
+        canvas = self.canv
+        canvas.saveState()
+        try:
+            canvas.setFont("Helvetica", 7.5)
+            canvas.setFillColor(MUTED)
+            canvas.drawString(0, 20, "Nom et prénom")
+            largeur = stringWidth(self.nom, "Helvetica-Bold", 11)
+            taille = max(6, min(11, int(11 * (self.width - 6) / max(largeur, 1))))
+            try:
+                canvas.acroForm.textfieldRelative(
+                    name="nom", tooltip="Nom et prénom", value=self.nom,
+                    x=0, y=0, width=self.width, height=18,
+                    fontName="Helvetica-Bold", fontSize=taille,
+                    fillColor=colors.white, borderColor=LINE, textColor=INK,
+                    borderWidth=.6, maxlen=200, annotationFlags="print",
+                )
+            except (KeyError, UnicodeError):
+                raise ErreurCalcul(
+                    "Certains caractères du nom ne sont pas pris en charge par le champ PDF. "
+                    "Laissez le nom vide et complétez-le après téléchargement dans un lecteur PDF compatible."
+                ) from None
+        finally:
+            canvas.restoreState()
+
+
 def entete(d, r, ref, size):
     sous = ref.sous_groupes[r.sous_groupe_id]
-    identite = Table([[para(d.nom, size+3, True),
+    identite = Table([[ChampNom(d.nom),
                        para(f'{sous["groupe"]} — {sous["libelle"]}', size+1, True, BLUE, TA_RIGHT)]],
                     colWidths=[WIDTH*.54, WIDTH*.46], hAlign="LEFT", splitByRow=True, splitInRow=True)
     identite.setStyle(TableStyle([
@@ -168,8 +206,9 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
 
 def conditions(d,r,hypotheses,ref):
     t = termes(d.est_employe, d.sous_groupe_id)
+    sous = ref.sous_groupes[r.sous_groupe_id]
     story = [para("Conditions et hypothèses",19,True),Spacer(1,5),
-             para(d.nom,10,color=MUTED),Spacer(1,12),
+             para(f'{sous["groupe"]} — {sous["libelle"]}',10,color=MUTED),Spacer(1,12),
              para(f"Date de naissance : {date_fr(d.naissance)} · {t['periode']} : "
                   f"{d.duree_service} mois, réduction : {d.reduction} mois.",10),
              Spacer(1,10)]
