@@ -149,6 +149,26 @@ Le [projet de notice RGPD](notice_confidentialite_publique_projet.md) reste hors
 
 Le workflow d'audit comporte désormais une planification le lundi à 05h37 UTC ; Dependabot propose des mises à jour hebdomadaires des dépendances Python, de Docker et des Actions GitHub. Ces fichiers restent sur la branche de développement : GitHub ne déclenche la planification et ne lit la configuration Dependabot que depuis la branche par défaut. Ils ne sont donc pas actifs à ce stade. Avant promotion, vérifier la cohérence des deux requirements, pip check, l'intégralité des tests et les audits pour chaque proposition. Pas de fusion ni de déploiement automatique de mises à jour. Les audits périodiques peuvent être retardés ou suspendus par GitHub ; vérifier les notifications et l'état des exécutions. Références : [événement schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [configuration Dependabot](https://docs.github.com/en/code-security/concepts/supply-chain-security/about-the-dependabot-yml-file).
 
+### Étape 10 : préparation du mode bêta publique, verrouillé
+
+Le [CI 49565982409](https://github.com/Morgon123/carrieres-lu/actions/runs/49565982409) valide les pages de refus et les tests du conteneur restreint. Le mode privé de développement reste inchangé.
+
+Le module `app/publication.py` prépare un chemin `public-beta`, mais le verrou de code `PUBLICATION_AUTORISEE = False` interdit toute activation par les seules variables d'environnement. Même une configuration complète renvoie 503 sur toutes les routes (healthcheck compris). Ce verrou ne doit être levé qu'après validation explicite du propriétaire, des contrôles de sécurité, de la notice réellement intégrée et du déploiement.
+
+La configuration candidate, **à ne pas appliquer maintenant**, exige simultanément :
+
+- `CARRIERES_MODE=public-beta` et `CARRIERES_PROXY=railway-edge` ;
+- variables Railway de projet, environnement et service présentes ; correspondance exacte avec `CARRIERES_PUBLIC_ENVIRONMENT_ID` et `CARRIERES_PUBLIC_SERVICE_ID` ;
+- `CARRIERES_PUBLIC_HOST` : domaine DNS unique en minuscules sans protocole, port ou chemin ;
+- absence des identifiants privés (éviter la réutilisation accidentelle de la configuration de test) ;
+- verrou de publication autorisé dans le code après revue.
+
+En mode candidat, les requêtes utilisent exclusivement le Host attendu (sauf GET /health pour la sonde Railway). Les POST doivent provenir de l'origine HTTPS attendue ; le cas Origin absent ou null est accepté uniquement avec Sec-Fetch-Site: same-origin, notamment pour les formulaires natifs sous Referrer-Policy: no-referrer. Voir [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy). Les POST d'origine étrangère sont refusés (403), le quota client et le budget global restent obligatoires. Ces en-têtes limitent les soumissions intersites dans le navigateur, mais sont falsifiables par un client HTTP autonome ; ils n'authentifient ni le proxy ni le client. Le contrôle Host n'empêche pas à lui seul un accès direct. Vérifier la topologie réseau, le proxy, HTTPS et les navigateurs réels avant toute ouverture.
+
+La bêta conserve noindex, nofollow et no-store ; noindex n'est pas une restriction d'accès. Les tests simulent l'autorisation uniquement en mémoire et vérifient séparément le verrou réel, les configurations incomplètes, les origines, le quota et les trois routes. La notice actuelle reste celle du test privé ; elle devra être remplacée ou adaptée au mode public avant de lever le verrou.
+
+La première bêta doit être un service distinct, dans un environnement isolé, sans héritage d'identifiants ni de réseau non maîtrisé, avec domaine dédié, budget accepté et procédure d'arrêt testée. Pour fermer une bêta future, désactiver son domaine public et arrêter son service ou rétablir un build verrouillé ; ne pas intervenir sur main ou release/0.1. La publication ne fait pas partie de cette étape.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
