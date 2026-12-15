@@ -1,0 +1,49 @@
+name: Comparaison image de base (expérimentale)
+on:
+  push:
+    branches: [phase-1-public-security]
+    paths:
+      - '.github/workflows/image-experimentale.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bookworm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Construire une candidate Debian Bookworm isolée
+        run: |
+          set -eu
+          docker pull python:3.12-slim-bookworm
+          BASE=$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim-bookworm)
+          printf 'Image candidate : %s\n' "$BASE"
+          sed "1c FROM $BASE" Dockerfile > "$RUNNER_TEMP/Dockerfile.candidate"
+          docker build -f "$RUNNER_TEMP/Dockerfile.candidate" -t carrieres-lu:candidate .
+          docker save carrieres-lu:candidate -o "$RUNNER_TEMP/carrieres-candidate.tar"
+      - name: Vérifier les calculs, exports et saturation de la candidate
+        run: |
+          set -eu
+          python -m pip install --no-deps -r requirements-dev.txt
+          python -m pip check
+          docker run -d --name carrieres-candidate -p 127.0.0.1:8081:8081 -e PORT=8081 -e RAILWAY_PROJECT_ID=fictif -e CARRIERES_USER=test -e CARRIERES_PASSWORD=mot-de-passe-fictif carrieres-lu:candidate
+          trap 'docker logs carrieres-candidate; docker rm -f carrieres-candidate' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 401
+          CARRIERES_TEST_USER=test CARRIERES_TEST_PASSWORD=mot-de-passe-fictif python tests/charge_http.py
+          docker stats --no-stream carrieres-candidate
+      - name: Audit strict de la candidate (même scanner)
+        if: ${{ !cancelled() && hashFiles('Dockerfile') != '' }}
+        run: |
+          test -f "$RUNNER_TEMP/carrieres-candidate.tar"
+          docker run --rm \
+            -v "$RUNNER_TEMP/carrieres-candidate.tar:/scan/image.tar:ro" \
+            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
