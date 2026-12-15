@@ -18,7 +18,7 @@ function synchroniserGroupes() {
   synchroniserExamens();
 }
 function synchroniserExamens() {
-  const premier = !["A1", "A2", ""].includes(groupe.value);
+  const premier = !["A1", "A2", ""].includes(groupe.value) && sous.value !== "E_B1_ENSEIGNEMENT";
   const second = !estEmploye() && sous.value === "C2bis_TRANSPORT";
   const formation12 = !estEmploye() || groupe.value === "B1";
   $("champ_formation_12").hidden = !formation12;
