@@ -129,6 +129,14 @@ Le script envoie sept petits POST volontairement invalides avec des IP fictives 
 
 Aucune modification de Railway, activation publique ni acceptation définitive du modèle de confiance n'a été effectuée. Le passage au mode public reste bloqué.
 
+### Étape 8 : restrictions du conteneur et contrôle de préproduction
+
+Le [CI 49560992520](https://github.com/Morgon123/carrieres-lu/actions/runs/49560992520) valide 94 tests, Chromium et le conteneur avec le quota client désactivé par défaut. L'audit 49560992411 rapporte toujours 47 HIGH et 0 CRITICAL ; aucun changement de base Debian ni exclusion.
+
+Le Dockerfile retire les bits setuid/setgid des fichiers de l'image, rend /app non modifiable et conserve l'utilisateur non-root. Le lanceur Linux refuse un UID effectif root et impose no_new_privs via prctl avant de remplacer le processus par Uvicorn, sans shell. Il échoue si la protection n'est pas confirmée. Cela réduit les possibilités d'élévation de privilèges via exec, sans corriger les CVE ni garantir l'absence de toute forme d'élévation. Ne pas surcharger la commande de démarrage Railway. Le CI vérifie ces protections et ajoute un deuxième essai HTTP avec système en lecture seule, tmpfs limité, toutes les capabilities supprimées, 64 PID, 256 Mio et un vCPU. Ces restrictions supplémentaires de Docker ne sont pas déclarées actives sur Railway. Leur compatibilité réelle reste à vérifier.
+
+La procédure [verification_railway.md](verification_railway.md) détaille les contrôles à réaliser dans un environnement privé séparé : branche, authentification, limites de ressources, métriques, proxy, journaux et DPA. Railway documente les journaux HTTP de l'edge indépendamment des journaux Uvicorn et une visibilité selon le forfait. Un test avec marqueurs fictifs est nécessaire ; la région européenne ne garantit pas la localisation de tous les traitements. La décision sur le budget, le forfait, le responsable du traitement et l'autorisation de publication appartient au propriétaire du projet.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
