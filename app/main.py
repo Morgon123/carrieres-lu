@@ -213,6 +213,10 @@ async def calcul(request: Request):
         if cle not in ("periodes", "examen_non_reussi"):
             v[cle] = str(form.get(cle, "FONCTIONNAIRE" if cle == "statut" else ""))
     v["examen_non_reussi"] = form.get("examen_non_reussi") == "1"
+    # Aucun examen de carrière applicable aux employés de l’enseignement.
+    if v["statut"] == "EMPLOYE" and v["sous_groupe_id"] in {"E_A1_ENSEIGNEMENT", "E_A2_ENSEIGNEMENT", "E_B1_ENSEIGNEMENT"}:
+        v["examen"] = ""
+        v["examen_non_reussi"] = False
     employeurs = form.getlist("employeur")
     debuts = form.getlist("debut")
     fins = form.getlist("fin")
@@ -220,7 +224,10 @@ async def calcul(request: Request):
         return page(request, v, erreur="Les champs des périodes sont incomplets.")
     v["periodes"] = [dict(employeur=str(e), debut=str(a), fin=str(b))
                     for e, a, b in zip(employeurs, debuts, fins)]
-    erreurs = erreurs_formulaire(v, GROUPES_STATUT, form.getlist("champ_incomplet"))
+    incomplets = form.getlist("champ_incomplet")
+    if v["statut"] == "EMPLOYE" and v["sous_groupe_id"].endswith("_ENSEIGNEMENT"):
+        incomplets = [c for c in incomplets if c != "examen"]
+    erreurs = erreurs_formulaire(v, GROUPES_STATUT, incomplets)
     if erreurs:
         return page(request, v, erreurs_champs=erreurs)
     try:
