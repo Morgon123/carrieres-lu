@@ -165,6 +165,28 @@ class InterfaceTests(unittest.TestCase):
                 self.assertNotIn('id="resultats"', r.text)
                 self.assertIn("Exercice B1", r.text)
 
+    def test_controles_entree_reduction(self):
+        for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
+            base=dict(statut=statut,sous_groupe_id=sg,naissance="1990-07-01",
+                      employeur=[],debut=[],fin=[])
+            for invalide,message in [
+                ({"nomination_provisoire":"1990-06-01"},"à la date de naissance"),
+                ({"nomination_provisoire":"1990-07-01"},"à la date de naissance"),
+                ({"reduction":"13"},"compris entre 0 et 12 mois"),
+                ({"reduction":"-1"},"compris entre 0 et 12 mois"),
+                ({"reduction":"1.5"},"compris entre 0 et 12 mois"),
+            ]:
+                for route in ("/calculer","/imprimer","/exporter"):
+                    with self.subTest(statut=statut,donnees=invalide,route=route):
+                        r=self.client.post(route,data=self.formulaire(**base,**invalide))
+                        self.assertEqual(r.status_code,422)
+                        self.assertIn(message,r.text)
+            for reduction in ("","0","12"):
+                self.assertEqual(self.soumettre(**base,reduction=reduction).status_code,200)
+        page=self.client.get("/").text
+        self.assertIn('id="erreur_entree"',page)
+        self.assertIn('id="erreur_reduction"',page)
+
     def test_dates_formulaire_bornes_strictes(self):
         for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
             base = dict(statut=statut, sous_groupe_id=sg)
