@@ -51,10 +51,18 @@ Les POST invalides consomment également le budget de débit. Les réponses de s
 
 Limites et hypothèses : un seul processus Uvicorn et une seule réplique, compteurs globaux volatils réinitialisés au redémarrage. Le débit global des POST est désactivé en mode local pour les tests ; les limites de lecture et de concurrence restent actives. Les en-têtes proxy ne sont pas interprétés par Uvicorn. Aucun quota par adresse IP n'est revendiqué : le filtrage par client au proxy de confiance reste à configurer avant publication. Le refroidissement des tentatives Basic peut affecter tous les utilisateurs privés en cas d'abus. Le délai de 5 secondes porte sur la réception, pas sur l'exécution Python ; un délai d'exécution réellement interruptible nécessiterait un processus isolé et une supervision. La limite Uvicorn peut rejeter les connexions avant que l'application ajoute ses en-têtes. Les limites doivent être confirmées par un essai de charge et la configuration du proxy de production.
 
+### Étape 3 : minimisation des données et confidentialité
+
+Les noms et employeurs sont facultatifs dans le formulaire et les exports. L'interface fournit les libellés « Simulation sans nom » et « Période n » en l'absence de valeur, sans modifier les règles du moteur. Les dates restent obligatoires selon les règles de saisie. Les informations sont traitées par le serveur ; l'absence de nom ne garantit pas l'anonymat.
+
+Pas de base de dossiers, de suivi d'audience ni de cookies de suivi dans l'application. Les PDF et XLSX sont produits en mémoire, y compris les feuilles XML intermédiaires d'Excel (adaptation des API internes d'openpyxl 3.1.5, version fixée et tests de non-régression à refaire lors des mises à jour). Les exceptions imprévues du traitement des dossiers donnent lieu à un code d'incident aléatoire et un message générique, sans journalisation des valeurs ou trace d'exception. Les journaux d'accès Uvicorn sont désactivés dans Docker et les commandes locales documentées.
+
+La page /confidentialite et l'information dans le formulaire sont provisoires, réservées à la version privée de test. Vérifier encore les journaux de l'hébergeur et de ses infrastructures, les métadonnées et durées de conservation, la notice RGPD complète et les conditions du fournisseur. Aucune affirmation de conformité définitive.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
-2. Minimisation des données : nom et employeur facultatifs, information sur l'absence de stockage des dossiers, vérification des journaux, télémétrie et durées de conservation chez l'hébergeur.
+2. Vérifier les journaux, télémétrie, métadonnées et durées de conservation chez l'hébergeur ; tester l'absence de données de dossier dans les journaux de préproduction.
 3. Vérification des dépendances et vulnérabilités, verrouillage des versions testées, analyse des images Docker et du code ; gestion des secrets, HTTPS et configuration du proxy.
 4. Notice de confidentialité : identifier le responsable, les finalités, la base juridique, les prestataires et les droits des personnes. Vérifier les conditions contractuelles et transferts du fournisseur.
 5. Tests de charge et revue sécurité, budget plafond et alertes Railway, environnement de préproduction séparé.
