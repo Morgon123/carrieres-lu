@@ -37,8 +37,6 @@ def erreurs_formulaire(v, groupes_statut, incomplets=()):
             ajouter(champ, f"{libelle} : saisissez une date complète et valide.")
             return None
 
-    if not v["nom"].strip():
-        ajouter("nom", "Nom et prénom : champ obligatoire.")
     groupes = groupes_statut.get(v["statut"], {})
     if v["statut"] not in groupes_statut:
         ajouter("statut", "Sélectionnez un statut valide.")
@@ -93,8 +91,6 @@ def erreurs_formulaire(v, groupes_statut, incomplets=()):
     periodes = []
     for i, p in enumerate(v["periodes"],1):
         a,b = f"debut_{i}",f"fin_{i}"
-        if not p["employeur"].strip():
-            ajouter(f"employeur_{i}", f"Période {i} — employeur : champ obligatoire.")
         debut = lire_date(a,p["debut"],f"Période {i} — début",True)
         fin = lire_date(b,p["fin"],f"Période {i} — fin",True)
         if debut and naissance and debut <= naissance:
