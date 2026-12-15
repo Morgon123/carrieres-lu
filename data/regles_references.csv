@@ -294,9 +294,9 @@ SUPPLEMENT_RECALCUL;A1_ENSEIGNEMENT;;;ENS_ART47_6;APPLICATION;Recalcul sur class
 PLAFOND_SIMULATION;A1_ENSEIGNEMENT;;;ENS_ART33;CONVENTION;Fin au dernier échelon du dernier grade accessible sans limite d'âge
 AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;12;13;ENS_ART36_37;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;13;14;ENS_ART36_37;DIRECT;Seuils de grade et conditions expressément définis
-PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis ; délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
+PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis  — délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
 FORMATION;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;DIRECT;12 jours de formation continue ou formation reconnue équivalente
-PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis ; délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
+PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis  — délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
 FORMATION;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;DIRECT;30 jours ou équivalence ou dispense
 STRUCTURE_CARRIERE;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Niveau général et supérieur de la carrière prise en charge
 PRIME_ENSEIGNEMENT;A1_ENSEIGNEMENT;;;ENS_ART46;HORS_PERIMETRE;6 points non pensionnables après 15 ans depuis nomination définitive
