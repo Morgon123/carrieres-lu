@@ -20,7 +20,8 @@ class ExportPdfTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.headers["cache-control"], "no-store")
         self.assertEqual(r.headers["content-type"], "application/pdf")
-        self.assertIn('filename="Fiche_de_traitement.pdf"', r.headers["content-disposition"])
+        fichier = "Fiche_indemnite.pdf" if kw.get("statut") == "EMPLOYE" else "Fiche_de_traitement.pdf"
+        self.assertIn(f'filename="{fichier}"', r.headers["content-disposition"])
         return PdfReader(BytesIO(r.content))
 
     def test_deux_pages_b1(self):
