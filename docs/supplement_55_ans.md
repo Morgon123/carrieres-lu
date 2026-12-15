@@ -22,7 +22,7 @@ Base réglementaire confirmée : art. 35 du RGD modifié du 28.07.2017 détermin
 Voir [employés communaux](employes_communaux.md).
 
 ## Périmètre
-Les allongements spécifiques aux médecins A1 (575/594), D1 agents pompiers dirigeants (âge 50), fonctions dirigeantes de l'art. 15 et rubrique Enseignement ne sont pas modélisés dans les grilles actuelles; aucune simulation spéciale de ces situations. Les grades de fin de carrière utilisés sont uniquement ceux des sept carrières existantes. Les autres accessoires ne sont pas implémentés.
+Les allongements spécifiques aux médecins A1 (575/594), D1 agents pompiers dirigeants (âge 50), fonctions dirigeantes de l'art. 15 ne sont pas modélisés dans les grilles actuelles; aucune simulation spéciale de ces situations. Les grades de fin de carrière utilisés sont uniquement ceux des sept carrières existantes. A1 Enseignement (professeur de conservatoire) utilise les mêmes plafonds de 530 et 560 points selon l’art. 47 (6) de la loi du 26.07.2023. Les autres accessoires ne sont pas implémentés.
 
 ## Tests
 Exemple B1 de la section 11.12.1 fourni par l'utilisateur : 60, 75, 60, 45, 15, puis 0 points. Trois fiches B1 de référence déjà utilisées pour le traitement de base : contrôle des primes à 55 ans. Tests des deux variantes transport, passage du grade 7 avec supplément au grade 7bis après réussite tardive du deuxième examen (y compris formation accomplie après 55 ans), dispense et simultanéité.
