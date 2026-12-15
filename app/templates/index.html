@@ -18,7 +18,7 @@
       <h2><span class="num">01</span> Situation individuelle</h2>
       <div class="fields">
         <label><span>Nom et prénom <span class="required">*</span></span><input name="nom" required maxlength="200" value="{{ v.nom }}"></label>
-        <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" required value="{{ v.naissance }}"></label>
+        <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" id="naissance" required value="{{ v.naissance }}"></label>
         <label><span>Statut <span class="required">*</span></span><select name="statut" id="statut" required><option value="FONCTIONNAIRE"{% if v.statut == "FONCTIONNAIRE" %} selected{% endif %}>Fonctionnaire communal</option><option value="EMPLOYE"{% if v.statut == "EMPLOYE" %} selected{% endif %}>Employé communal</option></select></label>
         <label><span><span id="label_groupe">{{ t.groupe }}</span> <span class="required">*</span></span><select name="groupe" id="groupe" required>
           <option value="">Sélectionner</option>
@@ -43,7 +43,7 @@
     </section>
     <section class="panel">
       <h2><span class="num">03</span> Bonification d'ancienneté</h2>
-      <p class="muted">Saisissez les périodes antérieures à <span id="label_avant_entree">{{ t.avant_entree }}</span>, sans chevauchement.</p>
+      <p class="muted">Saisissez les périodes antérieures à <span id="label_avant_entree">{{ t.avant_entree }}</span>, sans chevauchement. Chaque début doit être postérieur à la naissance et chaque fin strictement antérieure à la date d’entrée.</p>
       <div class="table-wrap">
         <table class="input-table"><thead><tr><th>Employeur</th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody id="periodes">
@@ -67,15 +67,15 @@
     </section>
     <section class="panel">
       <h2><span class="num">04</span> Examens et formations</h2>
-      <p class="muted">Une date vide signifie que la condition est supposée remplie à la première date utile<span id="exception_transport">, sauf pour le deuxième examen des agents de transport</span>.</p>
+      <p class="muted">Une date vide signifie que la condition est supposée remplie à la première date utile<span id="exception_transport">, sauf pour le deuxième examen des agents de transport</span>. Toute date renseignée doit être strictement postérieure à la date calculée de début de carrière. Les dates successives d’examen et de formation doivent respecter leur ordre chronologique.</p>
       <div class="fields">
         <div class="exam-field" id="premier_examen">
           <label><span id="label_examen">Réussite de l’{{ t.examen|lower }}</span><input type="date" name="examen" id="examen" value="{{ v.examen }}"></label>
           <label class="check"><input type="checkbox" name="examen_non_reussi" id="examen_non_reussi" value="1"{% if v.examen_non_reussi %} checked{% endif %}> Examen non réussi / non présenté</label>
         </div>
         <label id="deuxieme_examen">Réussite du deuxième examen de promotion<input type="date" name="examen_2" id="examen_2" value="{{ v.examen_2 }}"><small>Agents de transport : sans date, accès au niveau supérieur bloqué.</small></label>
-        <label id="champ_formation_12"><span id="label_formation_12">Accomplissement des 12 jours de formation continue</span><input type="date" name="formation_12" value="{{ v.formation_12 }}"></label>
-        <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" value="{{ v.formation_30 }}"></label>
+        <label id="champ_formation_12"><span id="label_formation_12">Accomplissement des 12 jours de formation continue</span><input type="date" name="formation_12" id="formation_12" value="{{ v.formation_12 }}"></label>
+        <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" id="formation_30" value="{{ v.formation_30 }}"></label>
       </div>
     </section>
     <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n'est enregistré par l'application.</small><button type="submit" class="primary">Calculer la carrière</button></div>
