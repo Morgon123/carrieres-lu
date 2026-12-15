@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demande non traitée — Carrières LU</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ version_static['style.css'] }}">
+</head>
+<body>
+  <main class="wrap privacy-page">
+    <div class="intro"><h1>{{ titre }}</h1></div>
+    <section class="panel" role="alert">
+      <p>{{ message }}</p>
+      {% if attente %}<p>Attendez au moins {{ attente }} seconde(s) avant de soumettre une nouvelle demande.</p>{% endif %}
+      <p>Pour revenir à votre saisie, utilisez le bouton Précédent de votre navigateur. Vérifiez que vos données sont toujours présentes avant de réessayer. Ne rechargez pas cette page pour éviter de renvoyer automatiquement le formulaire.</p>
+      <p><a href="/">Commencer une nouvelle simulation (formulaire vide)</a></p>
+    </section>
+  </main>
+</body>
+</html>
