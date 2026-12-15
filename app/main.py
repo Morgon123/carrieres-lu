@@ -168,7 +168,7 @@ def construire_dossier(v):
 
 def page(request, v=None, resultat=None, dossier=None, erreur=None, erreurs_champs=None):
     v = v if v is not None else valeur_initiale()
-    t = termes(v["statut"] == "EMPLOYE")
+    t = termes(v["statut"] == "EMPLOYE", v["sous_groupe_id"])
     dates_conditions = []
     if dossier:
         for libelle, d in (
@@ -226,7 +226,7 @@ async def calcul(request: Request):
     try:
         dossier = construire_dossier(v)
         resultat = calculer(dossier, ref)
-        t = termes(dossier.est_employe)
+        t = termes(dossier.est_employe, dossier.sous_groupe_id)
         fins = libelles_fin(FINS, dossier.est_employe)
         if request.url.path == "/imprimer":
             fichier = exporter_pdf(dossier, resultat, ref, NATURES, fins)
