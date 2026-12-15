@@ -23,7 +23,8 @@ class BasesLegalesTests(unittest.TestCase):
         refs,liens=catalogue()
         self.assertTrue(all(l["reference_id"] in refs for l in liens if l["reference_id"]))
         self.assertTrue(all(r["url"].startswith("https://") for r in refs.values()))
-        self.assertEqual(len(refs),80)
+        self.assertEqual(len(refs),100)
+        self.assertTrue(all(None not in l for l in liens))
 
     def test_filtrage_toutes_carrieres(self):
         attendus={
@@ -42,11 +43,17 @@ class BasesLegalesTests(unittest.TestCase):
                 references=[x for rubrique in rubriques for x in rubrique.references]
                 articles={a for x in references for a in x.articles}
                 c=params["carriere_id"]
-                self.assertIn(attendus[c],articles)
+                enseignement = sg == "A1_ENSEIGNEMENT"
+                self.assertIn("Art. 36 et 37" if enseignement else attendus[c],articles)
+                if enseignement:
+                    self.assertNotIn(attendus[c],articles)
+                    self.assertFalse(any(x.source.startswith("RGD du 28.07.2017") for x in references))
+                else:
+                    self.assertFalse(any(x.source.startswith("Loi du 26.07.2023") for x in references))
                 for autre,article in attendus.items():
                     if autre!=c:
                         self.assertNotIn(article,articles)
-                self.assertIn("Art. 35" if d.est_employe else "Art. 26 (8)",articles)
+                self.assertIn("Art. 35" if d.est_employe else "Art. 47 (6)" if enseignement else "Art. 26 (8)",articles)
                 self.assertNotIn("Art. 26 (8)" if d.est_employe else "Art. 35",articles)
                 self.assertNotIn("Art. 7 (4)" if d.est_employe else "Art. 22 (2)",articles)
                 self.assertIn("Art. 22 (2)" if d.est_employe else "Art. 7 (4)",articles)
@@ -174,18 +181,27 @@ class BasesLegalesTests(unittest.TestCase):
         html=client.post("/calculer",data=data)
         self.assertEqual(html.status_code,200)
         self.assertIn("A1 — Enseignement",html.text)
-        self.assertIn("Base spécifique à confirmer",html.text)
+        self.assertIn("Loi du 26.07.2023 — Enseignement musical",html.text)
+        self.assertNotIn("Base spécifique à confirmer",html.text)
+        self.assertNotIn("RGD du 28.07.2017 — Fonctionnaires",html.text)
+        self.assertIn("art. 47 (6)",html.text)
         self.assertIn("Formation 12 jours",html.text)
         pdf=client.post("/imprimer",data=data)
         self.assertEqual(pdf.status_code,200)
         texte=" ".join(" ".join(p.extract_text().split()) for p in PdfReader(BytesIO(pdf.content)).pages)
         self.assertIn("Enseignement",texte)
+        self.assertIn("Loi du 26.07.2023 — Enseignement musical",texte)
+        self.assertIn("Art. 47 (6)",texte)
+        self.assertNotIn("RGD du 28.07.2017 — Fonctionnaires",texte)
         self.assertIn("Formation 12 jours",texte)
         excel=client.post("/exporter",data=data)
         self.assertEqual(excel.status_code,200)
         wb=load_workbook(BytesIO(excel.content))
         self.assertTrue(any(c.value=="Formation 12 jours" for row in wb["Conditions"] for c in row))
         self.assertFalse(any(c.value=="Cycle de management public" for row in wb["Conditions"] for c in row))
+        cellules = [c for row in wb["Conditions"] for c in row if c.value]
+        self.assertTrue(any("Loi du 26.07.2023 — Enseignement musical" in str(c.value) and c.hyperlink for c in cellules))
+        self.assertFalse(any("RGD du 28.07.2017 — Fonctionnaires" in str(c.value) for c in cellules))
         invalide=client.post("/calculer",data={**data,"formation_30":"2041-03-15"})
         self.assertEqual(invalide.status_code,422)
         self.assertIn("date d’accomplissement (Formation 12 jours)",invalide.text)
