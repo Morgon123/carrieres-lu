@@ -35,9 +35,25 @@ Si le déploiement actuel fonctionne, aucune opération n'est requise. En cas de
 
 Ces limites initiales sont volontairement conservatrices et pourront être ajustées après essais. Elles ne suffisent pas à protéger le service contre tous les abus.
 
+### Étape 2 : limites de débit et de concurrence
+
+| Protection | Limite initiale |
+|---|---|
+| Calculs et exports cumulés | Budget global de 60 requêtes/minute, rafale de 12 |
+| Échecs d'authentification privée | 20/minute, rafale de 10, suspension temporaire de la vérification si épuisé |
+| Lectures de formulaires simultanées | 4 |
+| Délai total de réception d'un formulaire | 5 secondes |
+| Calcul/export simultané | 1, sans file d'attente |
+| Concurrence Uvicorn | 32 |
+| Inactivité HTTP keep-alive | 5 secondes |
+
+Les POST invalides consomment également le budget de débit. Les réponses de saturation utilisent HTTP 429 ou 503 avec Retry-After ; les réceptions trop lentes sont rejetées avec HTTP 408. Le traitement synchrone est déplacé vers un thread dédié afin de laisser la boucle ASGI disponible. Le créneau de travail est libéré à la fin effective du futur, même si le client se déconnecte. Aucune adresse IP ni donnée de dossier n'est stockée par les compteurs.
+
+Limites et hypothèses : un seul processus Uvicorn et une seule réplique, compteurs globaux volatils réinitialisés au redémarrage. Le débit global des POST est désactivé en mode local pour les tests ; les limites de lecture et de concurrence restent actives. Les en-têtes proxy ne sont pas interprétés par Uvicorn. Aucun quota par adresse IP n'est revendiqué : le filtrage par client au proxy de confiance reste à configurer avant publication. Le refroidissement des tentatives Basic peut affecter tous les utilisateurs privés en cas d'abus. Le délai de 5 secondes porte sur la réception, pas sur l'exécution Python ; un délai d'exécution réellement interruptible nécessiterait un processus isolé et une supervision. La limite Uvicorn peut rejeter les connexions avant que l'application ajoute ses en-têtes. Les limites doivent être confirmées par un essai de charge et la configuration du proxy de production.
+
 ### Étapes à réaliser avant toute ouverture
 
-1. Limitation de débit tenant compte du proxy de confiance ; limites de concurrence et délais de requête ; tester les exports simultanés et les requêtes lentes. Ne pas faire confiance à une adresse IP fournie librement par le client.
+1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
 2. Minimisation des données : nom et employeur facultatifs, information sur l'absence de stockage des dossiers, vérification des journaux, télémétrie et durées de conservation chez l'hébergeur.
 3. Vérification des dépendances et vulnérabilités, verrouillage des versions testées, analyse des images Docker et du code ; gestion des secrets, HTTPS et configuration du proxy.
 4. Notice de confidentialité : identifier le responsable, les finalités, la base juridique, les prestataires et les droits des personnes. Vérifier les conditions contractuelles et transferts du fournisseur.
