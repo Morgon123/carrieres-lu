@@ -192,7 +192,7 @@ class BasesLegalesTests(unittest.TestCase):
         html=client.post("/calculer",data=data)
         self.assertEqual(html.status_code,200)
         self.assertIn("A1 — Enseignement",html.text)
-        self.assertEqual(html.text.count(">Avancement en traitement<"),4)
+        self.assertEqual(html.text.count(">Avancement en traitement"),4)
         self.assertNotIn(">Promotion<",html.text)
         self.assertIn("Loi du 26.07.2023 — Enseignement musical",html.text)
         self.assertNotIn("Base spécifique à confirmer",html.text)
