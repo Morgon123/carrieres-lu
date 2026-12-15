@@ -258,3 +258,49 @@ STRUCTURE_CARRIERE;E_A2;;;EC_ART44;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_B1;;;EC_ART45;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_C1;;;EC_ART46;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_C2;;;EC_ART47;DIRECT;Niveaux et grades du groupe
+CHAMP_APPLICATION;A1_ENSEIGNEMENT;;;ENS_ART27;DIRECT;Communes syndicats et établissements publics
+CLASSIFICATION;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Rubrique Enseignement, catégorie A, groupe A1
+TRAITEMENT_BASE;A1_ENSEIGNEMENT;;;ENS_ART28_1;DIRECT;Calcul en points indiciaires sans conversion en euros ni proratisation
+TRAITEMENT_INITIAL;A1_ENSEIGNEMENT;;;ENS_ART1;DIRECT;Définitions distinctes de début de carrière et traitement initial
+GRADE_COMPUTATION;A1_ENSEIGNEMENT;;;ENS_ART30;DIRECT;Grade 12
+ECHELON_DEBUT;A1_ENSEIGNEMENT;;;ENS_ART30;DIRECT;Troisième échelon
+ECHELON_SERVICE_PROVISOIRE;A1_ENSEIGNEMENT;;;ENS_ART55_1;DIRECT;Quatrième échelon
+BONIFICATION;A1_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Périodes de travail complet ou partiel en totalité et mois entiers
+BONIFICATION_REPORT;A1_ENSEIGNEMENT;;;ENS_ART31_2;DIRECT;Report des dates des périodes au premier du mois suivant
+BONIFICATION_SERVICE_PROVISOIRE;A1_ENSEIGNEMENT;;;ENS_ART31_1;APPLICATION;Période de travail intégrée au décompte avant nomination définitive
+BONIFICATION_CONTROLES;A1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+DEBUT_FICTIF;A1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Soustraction du total de mois à la nomination définitive
+DEBUT_FICTIF;A1_ENSEIGNEMENT;;;ENS_ART33;APPLICATION;Échéancier de computation
+NOMINATION_PREMIER_DU_MOIS;A1_ENSEIGNEMENT;;;ENS_ART32_1;CONVENTION;Saisie limitée au premier du mois - texte prévoit traitement dû dès entrée en fonctions
+REPORT_DATE_CONDITION;A1_ENSEIGNEMENT;;;ENS_ART32_2;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
+ECHELON_PREMIER;A1_ENSEIGNEMENT;;;ENS_ART33;DIRECT;Un an de service ou service computable
+ECHELON_PERIODIQUE;A1_ENSEIGNEMENT;;;ENS_ART33;DIRECT;Deux années de bons et loyaux services
+ECHELON_PLAFOND;A1_ENSEIGNEMENT;;;ENS_ART34_2;APPLICATION;Dernier échelon effectif et arrêt des échéances
+CLASSEMENT_GRADE;A1_ENSEIGNEMENT;;;ENS_ART34_2;INTERPRETATION;Algorithme en deux étapes confirmé par utilisateur
+ANCIENNETE_ECHELON;A1_ENSEIGNEMENT;;;ENS_ART34_2;DIRECT;Report du temps passé dans ancien échelon sauf maximum
+REPRISE_ECHELON_APRES_MAX;A1_ENSEIGNEMENT;;;ENS_ART34_2;APPLICATION;Nouvelle échéance de deux ans après changement de grade hors maximum
+REPRISE_ECHELON_APRES_MAX;A1_ENSEIGNEMENT;;;ENS_ART33;APPLICATION;Nouvelle échéance de deux ans
+PLAFONNEMENT_CLASSEMENT;A1_ENSEIGNEMENT;;;ENS_ART34_2;CONVENTION;Ne pas inventer d'échelon au-delà de la grille
+SIMULTANEITE_NOMINATION;A1_ENSEIGNEMENT;;;ENS_ART33;CONVENTION;Deux lignes nomination puis échelon
+SIMULTANEITE_GRADE_ECHELON;A1_ENSEIGNEMENT;;;ENS_ART33;CONVENTION;Comparer les deux ordres
+SIMULTANEITE_GRADE_ECHELON;A1_ENSEIGNEMENT;;;ENS_ART34_2;CONVENTION;Retenir ordre le plus favorable - égalité grade puis échelon
+NATURE_AVANCEMENT;A1_ENSEIGNEMENT;;;ENS_ART34_1;DIRECT;Distinction avancement en traitement et promotion
+NIVEAUX;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Grades 12 à 16, grades 15 et 16 assimilés à des promotions pour art. 6bis
+ANNEES_GRADE;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Depuis nomination définitive - sans interruptions dans simulation
+GRILLES;A1_ENSEIGNEMENT;;;ENS_ANN_I;DIRECT;51 échelons des grades 12 à 16 identiques à A1
+SUPPLEMENT_55_ANS;A1_ENSEIGNEMENT;;;ENS_ART47_6;DIRECT;55 ans - différence avec plafond pertinent des trois derniers grades
+SUPPLEMENT_REPORT_55;A1_ENSEIGNEMENT;;;ENS_ART47_6;DIRECT;Premier du mois suivant 55e anniversaire
+SUPPLEMENT_RECALCUL;A1_ENSEIGNEMENT;;;ENS_ART47_6;APPLICATION;Recalcul sur classement courant et cible applicable
+PLAFOND_SIMULATION;A1_ENSEIGNEMENT;;;ENS_ART33;CONVENTION;Fin au dernier échelon du dernier grade accessible sans limite d'âge
+AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;12;13;ENS_ART36_37;DIRECT;Seuils de grade et conditions expressément définis
+AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;13;14;ENS_ART36_37;DIRECT;Seuils de grade et conditions expressément définis
+PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis ; délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
+FORMATION;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;DIRECT;12 jours de formation continue ou formation reconnue équivalente
+PROMOTION_SUPERIEUR;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;APPLICATION;Avancement en traitement selon art. 37, assimilé à promotion pour art. 6bis ; délai additionnel de 36 mois maintenu selon règle métier du 15.12.2026
+FORMATION;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;DIRECT;30 jours ou équivalence ou dispense
+STRUCTURE_CARRIERE;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Niveau général et supérieur de la carrière prise en charge
+PRIME_ENSEIGNEMENT;A1_ENSEIGNEMENT;;;ENS_ART46;HORS_PERIMETRE;6 points non pensionnables après 15 ans depuis nomination définitive
+POSTE_RESPONSABILITE;A1_ENSEIGNEMENT;;;ENS_ART38;HORS_PERIMETRE;25 points et contingent spécifique
+PRIME_DOCTORAT;A1_ENSEIGNEMENT;;;ENS_ART45;HORS_PERIMETRE;20 points sous conditions
+ALLOCATION_FAMILLE;A1_ENSEIGNEMENT;;;ENS_ART40;HORS_PERIMETRE;29 points sous conditions
+ALLOCATION_FIN_ANNEE;A1_ENSEIGNEMENT;;;ENS_ART42;HORS_PERIMETRE;Traitement de base de décembre, proratisation éventuelle
