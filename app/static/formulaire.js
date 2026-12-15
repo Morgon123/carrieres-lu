@@ -60,6 +60,53 @@ $("examen_non_reussi").addEventListener("change", synchroniserExamens);
 synchroniserStatut();
 
 const fmt = s => s ? s.split("-").reverse().join("/") : "—";
+// Comparer les jours civils originaux, sans report au mois suivant.
+function jourAdjacent(s, delta) {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  const d = new Date(s + "T00:00:00Z");
+  if (Number.isNaN(d.getTime())) return "";
+  d.setUTCDate(d.getUTCDate() + delta);
+  const an = d.getUTCFullYear();
+  return an >= 1 && an <= 9999 ? d.toISOString().slice(0,10) : "";
+}
+function borne(el, attribut, valeur) {
+  if (valeur) el.setAttribute(attribut, valeur);
+  else el.removeAttribute(attribut);
+}
+function validerDates(fin, p) {
+  const naissance = $("naissance").value;
+  const entree = estEmploye() ? "l’engagement" : "la nomination provisoire";
+  const debutCarriere = estEmploye() ? "au début de carrière" : "à la nomination définitive";
+  for (const tr of $("periodes").querySelectorAll(".periode")) {
+    const debut = tr.querySelector('input[name="debut"]'), terme = tr.querySelector('input[name="fin"]');
+    borne(debut,"min",jourAdjacent(naissance,1));
+    borne(debut,"max",jourAdjacent(p,-1));
+    borne(terme,"min",debut.value);
+    borne(terme,"max",jourAdjacent(p,-1));
+    debut.setCustomValidity(debut.value && naissance && debut.value <= naissance ?
+      "Le début doit être strictement postérieur à la date de naissance." :
+      debut.value && p && debut.value >= p ?
+      "Le début doit être strictement antérieur à " + entree + "." : "");
+    terme.setCustomValidity(terme.value && p && terme.value >= p ?
+      "La fin doit être strictement antérieure à " + entree + "." :
+      terme.value && debut.value && terme.value < debut.value ?
+      "La fin ne peut pas précéder le début." : "");
+  }
+  for (const [id, precedent] of [
+    ["examen",null],["formation_12",null],["formation_30","formation_12"],["examen_2","examen"]
+  ]) {
+    const el = $(id);
+    const avant = precedent && !$(precedent).disabled ? $(precedent).value : "";
+    const limite = avant && avant > fin ? avant : fin;
+    borne(el,"min",el.disabled ? "" : jourAdjacent(limite,1));
+    el.setCustomValidity(el.disabled || !el.value ? "" :
+      fin && el.value <= fin ?
+        "La date doit être strictement postérieure " + debutCarriere + "." :
+      avant && el.value <= avant ?
+        (id === "examen_2" ? "La date doit être strictement postérieure au premier examen de promotion." :
+          "La date doit être strictement postérieure à l’accomplissement des 12 jours de formation ou du cycle de management public.") : "");
+  }
+}
 function datesService() {
   const input = $("nomination_provisoire"), p = input.value;
   const red = $("reduction"), n = red.value === "" ? 0 : Number(red.value);
@@ -76,14 +123,10 @@ function datesService() {
   $("nomination_definitive").textContent = fmt(fin);
   $("auto_debut").textContent = fmt(p);
   $("auto_fin").textContent = fmt(fin);
-  for (const el of $("periodes").querySelectorAll('input[type="date"]')) {
-    if (p) el.max = p; else el.removeAttribute("max");
-  }
+  validerDates(fin, p);
 }
-for (const id of ["nomination_provisoire","reduction","duree_service"]) {
-  $(id).addEventListener("input", datesService);
-  $(id).addEventListener("change", datesService);
-}
+$("dossier").addEventListener("input", datesService);
+$("dossier").addEventListener("change", datesService);
 $("ajouter").addEventListener("click", () => {
   $("periodes").append($("periode-template").content.cloneNode(true));
   datesService();
