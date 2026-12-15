@@ -19,8 +19,8 @@ def configuration_proxy(mode):
     """off par défaut ; toute configuration inattendue est fermée."""
     choix = os.getenv("CARRIERES_PROXY", "off")
     if choix == "off":
-        return choix
-    if (choix == "railway-edge" and mode == "private"
+        return choix if mode != "public-beta" else "invalide"
+    if (choix == "railway-edge" and mode in ("private", "public-beta")
             and os.getenv("RAILWAY_PROJECT_ID") and os.getenv("RAILWAY_ENVIRONMENT_ID")):
         return choix
     return "invalide"
