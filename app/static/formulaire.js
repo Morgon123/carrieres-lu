@@ -185,7 +185,10 @@ function actualiserSaisie(e) {
   datesService();
 }
 formulaire.addEventListener("input", actualiserSaisie);
-formulaire.addEventListener("change", actualiserSaisie);
+formulaire.addEventListener("change", e => {
+  // Certains navigateurs émettent change après focusout : ne pas effacer l’erreur.
+  if (!estDate(e.target)) actualiserSaisie(e);
+});
 // La validation native peut bloquer submit avant que nos messages soient affichés.
 // Avec JS, contrôler explicitement toutes les contraintes au moment de submit.
 // Sans JS, les contraintes HTML et la validation serveur restent actives.
