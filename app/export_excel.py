@@ -1,7 +1,7 @@
 """Export d'une fiche de traitement, inspirée de la maquette Excel fournie.
 Les résultats sont ceux du moteur; aucune formule Excel de carrière indépendante.
 """
-from io import BytesIO
+from app.excel_memoire import enregistrer_memoire
 
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText, TextBlock
@@ -219,6 +219,4 @@ def exporter_fiche(d, r, ref, natures, fins):
     ecrire_avertissement(detail,row,5)
     detail.row_dimensions[row].height = 56
     mise_en_page(detail,5,row)
-    stream = BytesIO()
-    wb.save(stream)
-    return stream.getvalue()
+    return enregistrer_memoire(wb)
