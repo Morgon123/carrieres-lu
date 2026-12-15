@@ -59,11 +59,19 @@ Pas de base de dossiers, de suivi d'audience ni de cookies de suivi dans l'appli
 
 La page /confidentialite et l'information dans le formulaire sont provisoires, réservées à la version privée de test. Vérifier encore les journaux de l'hébergeur et de ses infrastructures, les métadonnées et durées de conservation, la notice RGPD complète et les conditions du fournisseur. Aucune affirmation de conformité définitive.
 
+### Étape 4 : verrouillage et audit des dépendances
+
+Les fichiers requirements.txt et requirements-dev.txt fixent les versions directes et transitives observées lors du CI réussi 49554574029 (Python 3.12 sous Linux). Le Dockerfile fixe également l'image Python par son empreinte SHA-256. Le CI et la construction du conteneur installent sans résolution de dépendances supplémentaire et exécutent pip check. Les fichiers de verrouillage ne contiennent pas encore les empreintes des archives Python ; ils ne constituent pas une garantie de reconstruction bit pour bit. Les autres systèmes d'exploitation peuvent nécessiter des dépendances conditionnelles supplémentaires.
+
+Le workflow Audit de sécurité exécute pip-audit 2.10.1 sur les versions verrouillées (production et tests) et Trivy 0.77.0 sur l'image Docker construite, avec échec du job en présence de vulnérabilités HIGH ou CRITICAL pour Trivy. Le scanner d'image est lui-même fixé par empreinte, reçoit uniquement une archive de l'image en lecture seule et n'a pas accès au socket Docker ni à des identifiants Railway. Les résultats d'audit ne sont pas assimilables à un audit complet du code ni à une garantie d'absence de vulnérabilités. Examiner tout échec, y compris les erreurs réseau ou de base de vulnérabilités, avant une promotion de version.
+
+Les audits se déclenchent sur les commits et les pull requests. Une exécution périodique et la configuration Dependabot devront être établies sur la branche par défaut après validation de la nouvelle version, sans modifier la référence 0.1. Pas de mise à jour automatique des dépendances en production. Réexaminer régulièrement l'image de base, les versions Python et les dépendances ; tester les mises à jour sur la branche de développement. Les API internes openpyxl imposent en particulier des tests des exports Excel en mémoire.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
 2. Vérifier les journaux, télémétrie, métadonnées et durées de conservation chez l'hébergeur ; tester l'absence de données de dossier dans les journaux de préproduction.
-3. Vérification des dépendances et vulnérabilités, verrouillage des versions testées, analyse des images Docker et du code ; gestion des secrets, HTTPS et configuration du proxy.
+3. Examiner les résultats des audits, traiter les vulnérabilités constatées ; compléter par une revue du code, des secrets, de la configuration HTTPS et du proxy. Mettre en place les audits périodiques et notifications de mises à jour lors de la promotion.
 4. Notice de confidentialité : identifier le responsable, les finalités, la base juridique, les prestataires et les droits des personnes. Vérifier les conditions contractuelles et transferts du fournisseur.
 5. Tests de charge et revue sécurité, budget plafond et alertes Railway, environnement de préproduction séparé.
 6. Seulement après validation explicite : activer un mode public et déployer une bêta séparée. Ne pas modifier le service privé avant décision.
