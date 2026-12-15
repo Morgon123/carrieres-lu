@@ -83,11 +83,11 @@ function validerDates(fin, p) {
     borne(debut,"max",jourAdjacent(p,-1));
     borne(terme,"min",debut.value);
     borne(terme,"max",jourAdjacent(p,-1));
-    debut.setCustomValidity(debut.value && naissance && debut.value <= naissance ?
+    erreurChamp(debut,null,debut.value && naissance && debut.value <= naissance ?
       "Le début doit être strictement postérieur à la date de naissance." :
       debut.value && p && debut.value >= p ?
       "Le début doit être strictement antérieur à " + entree + "." : "");
-    terme.setCustomValidity(terme.value && p && terme.value >= p ?
+    erreurChamp(terme,null,terme.value && p && terme.value >= p ?
       "La fin doit être strictement antérieure à " + entree + "." :
       terme.value && debut.value && terme.value < debut.value ?
       "La fin ne peut pas précéder le début." : "");
@@ -99,7 +99,7 @@ function validerDates(fin, p) {
     const avant = precedent && !$(precedent).disabled ? $(precedent).value : "";
     const limite = avant && avant > fin ? avant : fin;
     borne(el,"min",el.disabled ? "" : jourAdjacent(limite,1));
-    el.setCustomValidity(el.disabled || !el.value ? "" :
+    erreurChamp(el,null,el.disabled || !el.value ? "" :
       fin && el.value <= fin ?
         "La date doit être strictement postérieure " + debutCarriere + "." :
       avant && el.value <= avant ?
@@ -107,13 +107,32 @@ function validerDates(fin, p) {
           "La date doit être strictement postérieure à l’accomplissement des 12 jours de formation ou du cycle de management public.") : "");
   }
 }
-function erreurChamp(input, id, message) {
-  input.setCustomValidity(message);
+let compteurErreurs = 0;
+function afficherErreur(input, id, message) {
+  let erreur = id ? $(id) : input.parentElement.querySelector('[data-erreur-champ]');
+  if (!erreur && !message) return;
+  if (!erreur) {
+    erreur = document.createElement("small");
+    erreur.className = "field-error";
+    erreur.dataset.erreurChamp = "";
+    erreur.id = "erreur-champ-" + (++compteurErreurs);
+    erreur.setAttribute("aria-live","polite");
+    input.insertAdjacentElement("afterend",erreur);
+    const description = input.getAttribute("aria-describedby");
+    input.setAttribute("aria-describedby",[description,erreur.id].filter(Boolean).join(" "));
+  }
   if (message) input.setAttribute("aria-invalid","true");
   else input.removeAttribute("aria-invalid");
-  const erreur = $(id);
   erreur.textContent = message;
   erreur.hidden = !message;
+}
+function idErreur(input) {
+  return input.id === "nomination_provisoire" ? "erreur_entree" :
+    input.id === "reduction" ? "erreur_reduction" : null;
+}
+function erreurChamp(input, id, message) {
+  input.setCustomValidity(message);
+  afficherErreur(input,id,message);
 }
 function datesService() {
   const input = $("nomination_provisoire"), p = input.value;
@@ -152,22 +171,47 @@ formulaire.addEventListener("focusin", e => {
   // Les bornes dynamiques peuvent gêner la saisie segmentée selon le navigateur.
   champ.removeAttribute("min");
   champ.removeAttribute("max");
-  if (champ.id === "nomination_provisoire") erreurChamp(champ,"erreur_entree","");
-  else champ.setCustomValidity("");
+  // Conserver le message après une tentative de validation, même si le champ reçoit le focus.
 });
 formulaire.addEventListener("focusout", e => {
   if (estDate(e.target) && e.relatedTarget !== e.target) datesService();
 });
 function actualiserSaisie(e) {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
+    erreurChamp(e.target,idErreur(e.target),"");
+  }
+  $("erreurs_formulaire").hidden = true;
   if (estDate(e.target)) return;
   datesService();
 }
 formulaire.addEventListener("input", actualiserSaisie);
 formulaire.addEventListener("change", actualiserSaisie);
-// Notamment en cas de validation au clavier sans quitter le champ date.
+// La validation native peut bloquer submit avant que nos messages soient affichés.
+// Avec JS, contrôler explicitement toutes les contraintes au moment de submit.
+// Sans JS, les contraintes HTML et la validation serveur restent actives.
+formulaire.noValidate = true;
 formulaire.addEventListener("submit", e => {
   datesService();
-  if (!formulaire.reportValidity()) e.preventDefault();
+  const invalides = [];
+  for (const champ of formulaire.elements) {
+    if (!champ.willValidate) continue;
+    if (champ.validity.valid) {
+      afficherErreur(champ,idErreur(champ),"");
+      continue;
+    }
+    const message = champ.validity.customError ? champ.validationMessage :
+      champ.validity.badInput ? "Saisissez une valeur complète et valide." :
+      champ.validity.valueMissing ? "Ce champ est obligatoire." :
+      "Saisissez une valeur valide.";
+    afficherErreur(champ,idErreur(champ),message);
+    invalides.push(champ);
+  }
+  const resume = $("erreurs_formulaire");
+  resume.hidden = !invalides.length;
+  if (invalides.length) {
+    e.preventDefault();
+    invalides[0].focus();
+  }
 });
 $("ajouter").addEventListener("click", () => {
   $("periodes").append($("periode-template").content.cloneNode(true));
