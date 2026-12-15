@@ -15,6 +15,7 @@ NOTE_BASES = ("Références des règles examinées pour cette carrière, y compr
               "qui peuvent bloquer sa progression. Les interprétations et conventions de "
               "simulation ne constituent pas une validation juridique individuelle.")
 SOURCES = {
+    "ENS_": "Loi du 26.07.2023 — Enseignement musical",
     "F_": "RGD du 28.07.2017 — Fonctionnaires",
     "EC_": "RGD du 28.07.2017 — Employés",
     "L1985_": "Loi du 24.12.1985 — Statut général",
@@ -70,7 +71,11 @@ def bases_legales(d, r, ref):
 
     def applicable(lien):
         scope = lien["carriere_id"]
-        if scope != c and scope != ("E_*" if employe else ""):
+        if scope not in {c, "E_*" if employe else ""} and not (enseignement and scope == "A1_ENSEIGNEMENT"):
+            return False
+        if enseignement and lien["reference_id"].startswith(("F_", "CIRC")):
+            return False
+        if enseignement and lien["reference_id"] == "L1985_ART22":
             return False
         if lien["statut"] not in STATUTS or not lien["reference_id"]:
             return False
@@ -86,11 +91,8 @@ def bases_legales(d, r, ref):
         return True
 
     eligibles = [l for l in liens if applicable(l)]
-    note_enseignement = ("Enseignement A1 : simulation par assimilation à la carrière A1 ordinaire "
-                         "selon la règle métier communiquée le 15.12.2026 ; 12 jours de formation "
-                         "continue au lieu du cycle de management public. L’art. 12 (1) a) à c) "
-                         "est cité comme modèle de calcul, non comme base juridique directe de "
-                         "ce sous-groupe. Base spécifique à confirmer." if enseignement else "")
+    note_enseignement = ("Sous-groupe enseignement musical : professeur de conservatoire, "
+                         "selon les art. 27 et 37 de la loi du 26.07.2023." if enseignement else "")
     rubriques = []
 
     def ajouter(titre, regles, note=""):
@@ -134,7 +136,11 @@ def bases_legales(d, r, ref):
     ajouter("Avancements en grade et classement",
             {"AVANCEMENT_GENERAL","PROMOTION_SUPERIEUR","DELAI_GENERAL_12_MOIS",
              "DELAI_MINIMAL_GRADE","ANNEES_GRADE","CLASSEMENT_GRADE","ANCIENNETE_ECHELON"},
-            "Classement et simultanéité : méthode de calcul retenue pour la simulation.")
+            "Classement et simultanéité : méthode de calcul retenue pour la simulation." +
+            (" Les grades 15 et 16 sont des avancements en traitement assimilés à des promotions "
+             "pour l’art. 6bis du statut. Le délai supplémentaire de 36 mois entre avancements "
+             "vers ces grades est maintenu par convention métier ; il n’est pas expressément "
+             "prévu par l’art. 37." if enseignement else ""))
     ajouter("Examens et formations",
             {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DISPENSE_EXAMEN_50",
              "DEUXIEME_EXAMEN","FORMATION"} if any(
