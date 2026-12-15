@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
+from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, ajouter_mois, calculer, reporter, valider
 
 from app.engine.accessoires import supplement_55
 from app.export_excel import exporter_fiche, remarques
@@ -149,6 +149,34 @@ def construire_dossier(v):
     )
 
 
+def valider_dates_formulaire(d):
+    """Contrôles de saisie supplémentaires, sur les dates originales."""
+    # Valider d'abord les paramètres nécessaires au calcul de la date de début.
+    valider(d, ref)
+    t = termes(d.est_employe)
+    definitive = ajouter_mois(d.nomination_provisoire, d.duree_service - d.reduction)
+    debut_carriere = "au début de carrière" if d.est_employe else "à la nomination définitive"
+    entree = "l’engagement" if d.est_employe else "la nomination provisoire"
+    formation12 = ("Cycle de management public" if not d.est_employe
+                   and d.sous_groupe_id.startswith("A1_") else "Formation 12 jours")
+    for libelle, jour in (
+        (t["examen"], d.examen), (formation12, d.formation_12),
+        ("Formation 30 jours", d.formation_30),
+        ("Deuxième examen de promotion", d.examen_2),
+    ):
+        if jour is not None and jour <= definitive:
+            raise ErreurCalcul(f"{libelle} : la date doit être strictement postérieure {debut_carriere}.")
+    if d.examen_2 is not None and d.examen is not None and d.examen_2 <= d.examen:
+        raise ErreurCalcul("Deuxième examen de promotion : la date doit être strictement postérieure au premier examen de promotion.")
+    if d.formation_30 is not None and d.formation_12 is not None and d.formation_30 <= d.formation_12:
+        raise ErreurCalcul(f"Formation 30 jours : la date doit être strictement postérieure à la date d’accomplissement ({formation12}).")
+    for i, p in enumerate(d.periodes, 1):
+        if p.debut <= d.naissance:
+            raise ErreurCalcul(f"Période {i} — début : la date doit être strictement postérieure à la date de naissance.")
+        if p.fin >= d.nomination_provisoire:
+            raise ErreurCalcul(f"Période {i} — fin : la date doit être strictement antérieure à {entree}.")
+
+
 def page(request, v=None, resultat=None, dossier=None, erreur=None):
     v = v if v is not None else valeur_initiale()
     t = termes(v["statut"] == "EMPLOYE")
@@ -205,6 +233,7 @@ async def calcul(request: Request):
                     for e, a, b in zip(employeurs, debuts, fins)]
     try:
         dossier = construire_dossier(v)
+        valider_dates_formulaire(dossier)
         resultat = calculer(dossier, ref)
         t = termes(dossier.est_employe)
         fins = libelles_fin(FINS, dossier.est_employe)
