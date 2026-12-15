@@ -84,6 +84,8 @@ class ExportPdfTests(unittest.TestCase):
         r = self.client.post("/calculer",data=self.donnees)
         self.assertEqual(r.status_code,200)
         self.assertIn('formaction="/imprimer"',r.text)
+        self.assertIn(">Exporter vers PDF</button>",r.text)
+        self.assertNotIn(">Imprimer</button>",r.text)
 
     def test_texte_echappe(self):
         pdf = self.exporter(nom="A <b> & B")
