@@ -55,6 +55,7 @@ def bases_legales(d, r, ref):
     refs, liens = catalogue()
     c = r.carriere_id
     employe = d.est_employe
+    enseignement = d.sous_groupe_id == "A1_ENSEIGNEMENT"
     grades = {e.situation.grade for e in r.carriere}
     # Transitions parcourues, plus la première transition bloquée, le cas échéant.
     transitions = set()
@@ -85,6 +86,11 @@ def bases_legales(d, r, ref):
         return True
 
     eligibles = [l for l in liens if applicable(l)]
+    note_enseignement = ("Enseignement A1 : simulation par assimilation à la carrière A1 ordinaire "
+                         "selon la règle métier communiquée le 15.12.2026 ; 12 jours de formation "
+                         "continue au lieu du cycle de management public. L’art. 12 (1) a) à c) "
+                         "est cité comme modèle de calcul, non comme base juridique directe de "
+                         "ce sous-groupe. Base spécifique à confirmer." if enseignement else "")
     rubriques = []
 
     def ajouter(titre, regles, note=""):
@@ -111,7 +117,7 @@ def bases_legales(d, r, ref):
 
     ajouter("Classement et grilles indiciaires",
             {"CHAMP_APPLICATION","CLASSIFICATION","STRUCTURE_CARRIERE","TRAITEMENT_BASE",
-             "NIVEAUX","GRILLES","ALLONGEMENT"})
+             "NIVEAUX","GRILLES","ALLONGEMENT"}, note_enseignement)
     ajouter("Période d’initiation et début de carrière" if employe else
             "Service provisoire et nomination définitive",
             {"DUREE_SERVICE_PROVISOIRE","ECHELON_SERVICE_PROVISOIRE",
@@ -134,6 +140,8 @@ def bases_legales(d, r, ref):
              "DEUXIEME_EXAMEN","FORMATION"} if any(
                 l["regle_id"] in {"EXAMEN_PROMOTION","EXAMEN_CARRIERE","DEUXIEME_EXAMEN"}
                 and l["grade_destination"] for l in eligibles) else {"FORMATION"},
+            ("Enseignement : 12 jours de formation continue, sans cycle de management public. "
+             if enseignement else "") +
             "Les conditions présumées remplies ne sont pas vérifiées administrativement." +
             (" Rang utile présumé si deuxième examen renseigné." if c=="C2bis_TRANSPORT" else ""))
     ajouter("Report des dates",
