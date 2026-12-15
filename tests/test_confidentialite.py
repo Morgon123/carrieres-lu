@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+from pypdf import PdfReader
 from app.main import app
 
 
@@ -35,6 +36,7 @@ class ConfidentialiteTests(unittest.TestCase):
                 pdf = self.client.post("/imprimer", data=anonyme)
                 self.assertEqual(pdf.status_code, 200)
                 self.assertTrue(pdf.content.startswith(b"%PDF-"))
+                self.assertEqual(PdfReader(BytesIO(pdf.content)).get_fields()["nom"]["/V"], "")
                 xlsx = self.client.post("/exporter", data=anonyme)
                 self.assertEqual(xlsx.status_code, 200)
                 wb = load_workbook(BytesIO(xlsx.content))
