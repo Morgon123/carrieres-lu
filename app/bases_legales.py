@@ -15,10 +15,10 @@ NOTE_BASES = ("Références des règles examinées pour cette carrière, y compr
               "qui peuvent bloquer sa progression. Les interprétations et conventions de "
               "simulation ne constituent pas une validation juridique individuelle.")
 SOURCES = {
-    "F_": "RGD du 28.07.2017 — fonctionnaires",
-    "EC_": "RGD du 28.07.2017 — employés",
-    "L1985_": "Loi du 24.12.1985 — statut général",
-    "R20170814_": "RGD du 14.08.2017 — réduction du service provisoire",
+    "F_": "RGD du 28.07.2017 — Fonctionnaires",
+    "EC_": "RGD du 28.07.2017 — Employés",
+    "L1985_": "Loi du 24.12.1985 — Statut général",
+    "R20170814_": "RGD du 14.08.2017 — Réduction du service provisoire",
     "CIRC": "Circulaire n° 3757",
 }
 
