@@ -191,7 +191,7 @@ def conditions(d,r,hypotheses,ref):
         "Projection selon les règles de la V1, sans limite d'âge, sans interruption. "
         "Seul le supplément personnel à 55 ans est inclus dans la colonne Primes (en points indiciaires). " +
         t["reference_55"] + " "
-        "Les autres accessoires sont exclus. Les conditions présumées et les promotions simulées ne sont pas "
+        "Les autres accessoires sont exclus. Les conditions présumées et les avancements simulés ne sont pas "
         "des décisions administratives. Validation métier complète encore à établir.",
         10,color=MUTED)]
     story += [Spacer(1,12),para("Bases légales",13,True),
