@@ -1,5 +1,7 @@
 # Carrières LU
 
+**Version de développement après 0.1 — préparation de la publication.** La référence stable est la branche [`release/0.1`](https://github.com/Morgon123/carrieres-lu/tree/release/0.1), commit `89f06dca`. Le déploiement privé actuel reste sur `main`. Voir [versionnement, retour arrière et phase 1 sécurité](docs/publication_securite.md). Le mode public est volontairement désactivé à ce stade.
+
 Application web d’établissement et de simulation des carrières des fonctionnaires et employés communaux au Luxembourg.
 
 ## Objectif
