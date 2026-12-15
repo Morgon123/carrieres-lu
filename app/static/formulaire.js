@@ -142,8 +142,33 @@ function datesService() {
   $("auto_fin").textContent = fmt(fin);
   validerDates(fin, p);
 }
-$("dossier").addEventListener("input", datesService);
-$("dossier").addEventListener("change", datesService);
+// Les champs date natifs émettent input/change pendant la saisie des
+// segments jour, mois et année. Ne pas valider une année encore incomplète.
+const formulaire = $("dossier");
+const estDate = el => el instanceof HTMLInputElement && el.type === "date";
+formulaire.addEventListener("focusin", e => {
+  if (!estDate(e.target)) return;
+  const champ = e.target;
+  // Les bornes dynamiques peuvent gêner la saisie segmentée selon le navigateur.
+  champ.removeAttribute("min");
+  champ.removeAttribute("max");
+  if (champ.id === "nomination_provisoire") erreurChamp(champ,"erreur_entree","");
+  else champ.setCustomValidity("");
+});
+formulaire.addEventListener("focusout", e => {
+  if (estDate(e.target) && e.relatedTarget !== e.target) datesService();
+});
+function actualiserSaisie(e) {
+  if (estDate(e.target)) return;
+  datesService();
+}
+formulaire.addEventListener("input", actualiserSaisie);
+formulaire.addEventListener("change", actualiserSaisie);
+// Notamment en cas de validation au clavier sans quitter le champ date.
+formulaire.addEventListener("submit", e => {
+  datesService();
+  if (!formulaire.reportValidity()) e.preventDefault();
+});
 $("ajouter").addEventListener("click", () => {
   $("periodes").append($("periode-template").content.cloneNode(true));
   datesService();
