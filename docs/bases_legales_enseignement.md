@@ -1,4 +1,4 @@
-# Bases légales — A1 Enseignement
+# Bases légales — Enseignement musical
 
 Source : loi du 26 juillet 2023 portant fixation des conditions de travail et de rémunération du personnel enseignant de l’enseignement musical dans le secteur communal, Mémorial A n° 487 du 4 août 2023, [texte publié](https://legilux.public.lu/eli/etat/leg/loi/2023/07/26/a487/jo). Texte fourni par l'utilisateur, non consolidé : modifications ultérieures non contrôlées. Art. 105 : entrée en vigueur générale le 01.09.2023 ; chapitres 5, 7 et 8 avec effet au 01.01.2023.
 
@@ -36,6 +36,26 @@ L’art. 37 qualifie les accès aux grades 15 et 16 d'avancements en traitement,
 - Art. 39 : fonctions dirigeantes ; hors périmètre.
 - Art. 47 (1)-(5) : mobilité, changement de groupe, reprise de service et changement de statut ; hors périmètre.
 - Art. 102 : régimes transitoires E7/E8 ; hors périmètre.
-- Chapitre 5, notamment art. 75, 76, 78, 90 et 95 : employés de l'enseignement musical, non ajoutés dans cette étape. En particulier, art. 95 (6) ne prévoit pas d'examen de carrière pour la progression B1 de l'enseignement. Ne pas assimiler automatiquement cette carrière à B1 des employés ordinaires.
+- Les employés de l’enseignement musical A1, A2 et B1 sont désormais pris en charge (voir ci-dessous).
 
 Le catalogue des références contient les articles spécifiques aux règles mises en œuvre et une sélection des accessoires hors périmètre. La nature des événements et le délai entre avancements ont été corrigés pour Enseignement exclusivement.
+
+
+## Employés communaux — chapitre 5
+
+| Règle | Article |
+|---|---|
+| Engagement et champ | 59, 68 |
+| Indemnité de base | 69, 71, 72 |
+| Période d'initiation, échelons 3 puis 4, réduction | 75 (1)-(3) |
+| Bonification et début de carrière | 76 (1)-(3), 31 |
+| Avancements en échelon | 76 (4) |
+| Classification et avancements en grade | 77, 78, 95 |
+| Report des dates | 81 |
+| Supplément personnel à 55 ans | 90 |
+| A1 | 95 (4) |
+| A2 | 95 (5) |
+| B1, y compris allongement grade 12, 10e échelon 435 | 95 (6) |
+| Grilles | Annexe I |
+
+Les 148 échelons applicables aux trois groupes correspondent aux tables ordinaires, y compris l'allongement B1. Seuils A1 et A2 : 4, 7, 20 ans (30 jours au dernier grade). B1 : 4, 7, 11, 19, 25 ans (12 jours à l'accès supérieur, 30 jours au dernier grade). Aucun examen de carrière, ni condition d'âge 50 ans. Art. 90 : supplément au dernier grade après 20 ans et 55 ans, sans examen. Les dates, classement et calculs de base restent ceux des employés ordinaires. Art. 76 (4) fournit une base explicite pour les échelons, contrairement au renvoi encore à confirmer pour le régime ordinaire. Le délai général de 12 mois entre avancements est conservé comme convention de simulation selon la demande du 15.12.2026 : l'art. 77 (2) ne le précise pas, contrairement à l'art. 22 (2) du RGD des employés ordinaires. Les accessoires non implémentés, régimes transitoires et fonctions dirigeantes restent hors périmètre. Vérification sur le texte publié fourni, sans contrôle indépendant des modifications ultérieures.
