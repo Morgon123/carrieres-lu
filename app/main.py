@@ -21,6 +21,7 @@ from app.export_pdf import exporter_pdf
 from app.terminologie import termes, libelles_fin, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import bases_legales, NOTE_BASES
 from app.validation_formulaire import erreurs_formulaire
+from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -69,11 +70,10 @@ templates.env.globals["version_static"] = {
 async def confidentialite(request, call_next):
     utilisateur = os.getenv("CARRIERES_USER", "")
     mot_de_passe = os.getenv("CARRIERES_PASSWORD", "")
-    railway = bool(os.getenv("RAILWAY_PROJECT_ID") or os.getenv("RAILWAY_ENVIRONMENT_ID"))
-    protection = bool(railway or utilisateur or mot_de_passe)
-    if protection and (not utilisateur or not mot_de_passe):
+    mode = mode_acces()
+    if mode == "ferme" or (mode == "private" and (not utilisateur or not mot_de_passe)):
         response = PlainTextResponse("Configuration d'accès manquante.", status_code=503)
-    elif protection and request.url.path != "/health":
+    elif mode == "private" and request.url.path != "/health":
         attendu = (utilisateur + ":" + mot_de_passe).encode("utf-8")
         try:
             scheme, token = request.headers.get("authorization", "").split(" ", 1)
@@ -88,10 +88,8 @@ async def confidentialite(request, call_next):
                 headers={"WWW-Authenticate": 'Basic realm="Carrieres LU", charset="UTF-8"'})
     else:
         response = await call_next(request)
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
+    for cle, valeur in ENTETES.items():
+        response.headers[cle] = valeur
     return response
 
 
@@ -207,7 +205,10 @@ def accueil(request: Request):
 @app.post("/exporter")
 @app.post("/calculer", response_class=HTMLResponse)
 async def calcul(request: Request):
-    form = await request.form()
+    try:
+        form = await lire_formulaire_borne(request)
+    except RequeteInvalide as exc:
+        return PlainTextResponse(str(exc), status_code=exc.statut)
     v = valeur_initiale()
     for cle in v:
         if cle not in ("periodes", "examen_non_reussi"):
