@@ -4,40 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Carrières LU — Établissement de la carrière</title>
-  <link rel="stylesheet" href="/static/style.css">
-  <script defer src="/static/formulaire.js"></script>
+  <link rel="stylesheet" href="/static/style.css?v={{ version_static['style.css'] }}">
+  <script defer src="/static/formulaire.js?v={{ version_static['formulaire.js'] }}"></script>
 </head>
 <body>
 <header class="site-header"><div class="wrap header-inner"><a href="/" class="brand">Carrières <span>LU</span></a><span>Fonctionnaires et employés communaux · Prototype V1</span></div></header>
+{% macro etat(champ) -%}
+aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-invalid="true"{% endif %}
+{%- endmacro %}
+{% macro message(champ) -%}
+<small class="field-error" id="erreur-{{ champ }}" aria-live="polite"{% if not erreurs_champs.get(champ) %} hidden{% endif %}>{{ erreurs_champs.get(champ,[])|join(' ') }}</small>
+{%- endmacro %}
 <main class="wrap">
   <div class="intro"><h1>Établissement de la carrière</h1><p>Calculez la bonification d'ancienneté, le traitement initial et le développement de la carrière en points indiciaires.</p></div>
   <aside class="avertissement no-print"><strong>Avertissement</strong><p>{{ avertissement }}</p></aside>
-  {% if erreur %}<div class="error" role="alert" id="erreur"><strong>Calcul impossible.</strong> {{ erreur }}</div>{% endif %}
-  <form method="post" action="/calculer" id="dossier" autocomplete="off">
+  {% if erreur or erreurs_champs %}
+  <div class="error" role="alert" id="erreur" tabindex="-1">
+    <strong>Calcul impossible.</strong>
+    {% if erreur %}{{ erreur }}{% endif %}
+    {% if erreurs_champs %}<p>Veuillez corriger les erreurs suivantes :</p><ul>{% for messages in erreurs_champs.values() %}{% for msg in messages %}<li>{{ msg }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+  <form method="post" action="/calculer" id="dossier" autocomplete="off" novalidate>
     <section class="panel">
       <h2><span class="num">01</span> Situation individuelle</h2>
       <div class="fields">
-        <label><span>Nom et prénom <span class="required">*</span></span><input name="nom" required maxlength="200" value="{{ v.nom }}"></label>
-        <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" id="naissance" required value="{{ v.naissance }}"></label>
-        <label><span>Statut <span class="required">*</span></span><select name="statut" id="statut" required><option value="FONCTIONNAIRE"{% if v.statut == "FONCTIONNAIRE" %} selected{% endif %}>Fonctionnaire communal</option><option value="EMPLOYE"{% if v.statut == "EMPLOYE" %} selected{% endif %}>Employé communal</option></select></label>
-        <label><span><span id="label_groupe">{{ t.groupe }}</span> <span class="required">*</span></span><select name="groupe" id="groupe" required>
+        <label><span>Nom et prénom <span class="required">*</span></span><input name="nom" required maxlength="200" value="{{ v.nom }}" {{ etat("nom") }}>{{ message("nom") }}</label>
+        <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" id="naissance" required value="{{ v.naissance }}" {{ etat("naissance") }}>{{ message("naissance") }}</label>
+        <label><span>Statut <span class="required">*</span></span><select name="statut" id="statut" required {{ etat("statut") }}><option value="FONCTIONNAIRE"{% if v.statut == "FONCTIONNAIRE" %} selected{% endif %}>Fonctionnaire communal</option><option value="EMPLOYE"{% if v.statut == "EMPLOYE" %} selected{% endif %}>Employé communal</option></select>{{ message("statut") }}</label>
+        <label><span><span id="label_groupe">{{ t.groupe }}</span> <span class="required">*</span></span><select name="groupe" id="groupe" required {{ etat("groupe") }}>
           <option value="">Sélectionner</option>
           {% for g in groupes %}<option value="{{ g }}"{% if v.groupe == g %} selected{% endif %}>{{ g }}</option>{% endfor %}
-        </select></label>
-        <label><span><span id="label_sous_groupe">{{ t.sous_groupe }}</span> <span class="required">*</span></span><select name="sous_groupe_id" id="sous_groupe_id" required>
+        </select>{{ message("groupe") }}</label>
+        <label><span><span id="label_sous_groupe">{{ t.sous_groupe }}</span> <span class="required">*</span></span><select name="sous_groupe_id" id="sous_groupe_id" required {{ etat("sous_groupe_id") }}>
           <option value="">Sélectionner</option>
           {% for statut, gs in groupes_statut.items() %}{% for g, options in gs.items() %}<optgroup label="{{ g }}" data-groupe="{{ g }}" data-statut="{{ statut }}">
             {% for option in options %}<option value="{{ option.id }}"{% if v.sous_groupe_id == option.id %} selected{% endif %}>{{ option.libelle }}</option>{% endfor %}
           </optgroup>{% endfor %}{% endfor %}
-        </select></label>
+        </select>{{ message("sous_groupe_id") }}</label>
       </div>
     </section>
     <section class="panel">
       <h2><span class="num">02</span> <span id="label_periode">{{ t.periode }}</span></h2>
       <div class="fields">
-        <label><span><span id="label_entree">{{ t.entree }}</span> <span class="required">*</span></span><input type="date" name="nomination_provisoire" id="nomination_provisoire" required aria-describedby="aide_entree erreur_entree" value="{{ v.nomination_provisoire }}"><small id="aide_entree">Le premier jour d'un mois.</small><small class="field-error" id="erreur_entree" aria-live="polite" hidden></small></label>
-        <label>Durée normale<select name="duree_service" id="duree_service" required><option value="24"{% if v.duree_service == '24' %} selected{% endif %}>24 mois</option><option value="36"{% if v.duree_service == '36' %} selected{% endif %}>36 mois</option></select></label>
-        <label>Réduction (mois)<input type="number" name="reduction" id="reduction" min="0" max="12" step="1" aria-describedby="aide_reduction erreur_reduction" value="{{ v.reduction }}"><small id="aide_reduction">0 à 12 mois entiers.</small><small class="field-error" id="erreur_reduction" aria-live="polite" hidden></small></label>
+        <label><span><span id="label_entree">{{ t.entree }}</span> <span class="required">*</span></span><input type="date" name="nomination_provisoire" id="nomination_provisoire" required value="{{ v.nomination_provisoire }}" {{ etat("nomination_provisoire") }}><small id="aide_entree">Le premier jour d'un mois.</small>{{ message("nomination_provisoire") }}</label>
+        <label>Durée normale<select name="duree_service" id="duree_service" required {{ etat("duree_service") }}><option value="24"{% if v.duree_service == '24' %} selected{% endif %}>24 mois</option><option value="36"{% if v.duree_service == '36' %} selected{% endif %}>36 mois</option></select>{{ message("duree_service") }}</label>
+        <label>Réduction (mois)<input type="number" name="reduction" id="reduction" min="0" max="12" step="1" value="{{ v.reduction }}" {{ etat("reduction") }}><small id="aide_reduction">0 à 12 mois entiers.</small>{{ message("reduction") }}</label>
         <div class="computed"><span id="label_debut">{{ t.debut }}</span><output id="nomination_definitive" aria-live="polite">{{ r.nomination_definitive|date_fr if r else '—' }}</output><small>Date calculée automatiquement</small></div>
       </div>
     </section>
@@ -48,9 +60,9 @@
         <table class="input-table"><thead><tr><th>Employeur</th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody id="periodes">
           {% for p in v.periodes %}<tr class="periode">
-            <td><input name="employeur" aria-label="Employeur" required maxlength="200" value="{{ p.employeur }}"></td>
-            <td><input type="date" name="debut" aria-label="Date de début" required value="{{ p.debut }}"></td>
-            <td><input type="date" name="fin" aria-label="Date de fin" required value="{{ p.fin }}"></td>
+            <td><input name="employeur" aria-label="Employeur" required maxlength="200" value="{{ p.employeur }}" {{ etat("employeur_" ~ loop.index) }}>{{ message("employeur_" ~ loop.index) }}</td>
+            <td><input type="date" name="debut" aria-label="Date de début" required value="{{ p.debut }}" {{ etat("debut_" ~ loop.index) }}>{{ message("debut_" ~ loop.index) }}</td>
+            <td><input type="date" name="fin" aria-label="Date de fin" required value="{{ p.fin }}" {{ etat("fin_" ~ loop.index) }}>{{ message("fin_" ~ loop.index) }}</td>
             <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
           </tr>{% endfor %}
           </tbody>
@@ -70,15 +82,14 @@
       <p class="muted">Une date vide signifie que la condition est supposée remplie à la première date utile<span id="exception_transport">, sauf pour le deuxième examen des agents de transport</span>. Toute date renseignée doit être strictement postérieure à la date calculée de début de carrière. Les dates successives d’examen et de formation doivent respecter leur ordre chronologique.</p>
       <div class="fields">
         <div class="exam-field" id="premier_examen">
-          <label><span id="label_examen">Réussite de l’{{ t.examen|lower }}</span><input type="date" name="examen" id="examen" value="{{ v.examen }}"></label>
+          <label><span id="label_examen">Réussite de l’{{ t.examen|lower }}</span><input type="date" name="examen" id="examen" value="{{ v.examen }}" {{ etat("examen") }}>{{ message("examen") }}</label>
           <label class="check"><input type="checkbox" name="examen_non_reussi" id="examen_non_reussi" value="1"{% if v.examen_non_reussi %} checked{% endif %}> Examen non réussi / non présenté</label>
         </div>
-        <label id="deuxieme_examen">Réussite du deuxième examen de promotion<input type="date" name="examen_2" id="examen_2" value="{{ v.examen_2 }}"><small>Agents de transport : sans date, accès au niveau supérieur bloqué.</small></label>
-        <label id="champ_formation_12"><span id="label_formation_12">Accomplissement des 12 jours de formation continue</span><input type="date" name="formation_12" id="formation_12" value="{{ v.formation_12 }}"></label>
-        <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" id="formation_30" value="{{ v.formation_30 }}"></label>
+        <label id="deuxieme_examen">Réussite du deuxième examen de promotion<input type="date" name="examen_2" id="examen_2" value="{{ v.examen_2 }}" {{ etat("examen_2") }}>{{ message("examen_2") }}<small>Agents de transport : sans date, accès au niveau supérieur bloqué.</small></label>
+        <label id="champ_formation_12"><span id="label_formation_12">Accomplissement des 12 jours de formation continue</span><input type="date" name="formation_12" id="formation_12" value="{{ v.formation_12 }}" {{ etat("formation_12") }}>{{ message("formation_12") }}</label>
+        <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" id="formation_30" value="{{ v.formation_30 }}" {{ etat("formation_30") }}>{{ message("formation_30") }}</label>
       </div>
     </section>
-    <div class="error" role="alert" id="erreurs_formulaire" hidden><strong>Calcul impossible.</strong> Corrigez les champs signalés en rouge avant de calculer la carrière.</div>
     <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n'est enregistré par l'application.</small><button type="submit" class="primary">Calculer la carrière</button></div>
   </form>
   {% if r %}
