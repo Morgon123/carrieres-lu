@@ -5,6 +5,8 @@ import re
 import os
 import base64
 import binascii
+import logging
+from uuid import uuid4
 from secrets import compare_digest
 from hashlib import sha256
 
@@ -25,7 +27,8 @@ from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInva
 from app.ressources import garde
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Carrières LU", debug=False, docs_url=None, redoc_url=None, openapi_url=None)
+LOG = logging.getLogger("uvicorn.error")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
 ref = Referentiel()
@@ -153,12 +156,12 @@ def construire_dossier(v):
     periodes = []
     for i, p in enumerate(v["periodes"], 1):
         periodes.append(Periode(
-            p["employeur"].strip(),
+            p["employeur"].strip() or f"Période {i}",
             lire_date(p["debut"], f"Période {i} — début", True),
             lire_date(p["fin"], f"Période {i} — fin", True),
         ))
     return Dossier(
-        nom=v["nom"].strip(), naissance=lire_date(v["naissance"], "Date de naissance", True),
+        nom=v["nom"].strip() or "Simulation sans nom", naissance=lire_date(v["naissance"], "Date de naissance", True),
         nomination_provisoire=lire_date(v["nomination_provisoire"], t["entree"], True),
         sous_groupe_id=sous_groupe,
         duree_service=lire_entier(v["duree_service"], "Durée — " + t["periode"]),
@@ -227,7 +230,15 @@ async def calcul(request: Request):
             form = await lire_formulaire_borne(request)
         except RequeteInvalide as exc:
             return PlainTextResponse(str(exc), status_code=exc.statut)
-    response = await garde.executer(traiter_formulaire, request, form)
+    try:
+        response = await garde.executer(traiter_formulaire, request, form)
+    except Exception:
+        # Certaines exceptions des bibliothèques d'export incluent des valeurs
+        # saisies. Ne jamais journaliser leur message, traceback ou repr.
+        incident = uuid4().hex[:12]
+        LOG.error("Échec du traitement — incident %s", incident)
+        return PlainTextResponse(
+            f"Une erreur interne est survenue. Référence : {incident}.", status_code=500)
     return response if response is not None else service_occupe()
 
 
