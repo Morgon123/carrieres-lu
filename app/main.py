@@ -12,6 +12,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
 from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
 
@@ -22,6 +23,7 @@ from app.terminologie import termes, libelles_fin, AVERTISSEMENT, cycle_manageme
 from app.bases_legales import bases_legales, NOTE_BASES
 from app.validation_formulaire import erreurs_formulaire
 from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide
+from app.ressources import garde
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", docs_url=None, redoc_url=None, openapi_url=None)
@@ -84,8 +86,13 @@ async def confidentialite(request, call_next):
         if valide:
             response = await call_next(request)
         else:
-            response = PlainTextResponse("Authentification requise.", status_code=401,
-                headers={"WWW-Authenticate": 'Basic realm="Carrieres LU", charset="UTF-8"'})
+            attente = garde.echecs_auth.accepter()
+            if attente:
+                response = PlainTextResponse("Trop de tentatives. Réessayez ultérieurement.",
+                    status_code=429, headers={"Retry-After": str(attente)})
+            else:
+                response = PlainTextResponse("Authentification requise.", status_code=401,
+                    headers={"WWW-Authenticate": 'Basic realm="Carrieres LU", charset="UTF-8"'})
     else:
         response = await call_next(request)
     for cle, valeur in ENTETES.items():
@@ -205,10 +212,34 @@ def accueil(request: Request):
 @app.post("/exporter")
 @app.post("/calculer", response_class=HTMLResponse)
 async def calcul(request: Request):
-    try:
-        form = await lire_formulaire_borne(request)
-    except RequeteInvalide as exc:
-        return PlainTextResponse(str(exc), status_code=exc.statut)
+    # Le mode local sert également aux tests de régression. Les limites de
+    # taille, de durée et de concurrence restent actives dans tous les modes.
+    if mode_acces() != "local":
+        attente = garde.requetes.accepter()
+        if attente:
+            return PlainTextResponse("Trop de demandes. Réessayez dans quelques instants.",
+                status_code=429, headers={"Retry-After": str(attente)})
+    with garde.place(garde.lectures) as disponible:
+        if not disponible:
+            return service_occupe()
+        try:
+            form = await lire_formulaire_borne(request)
+        except RequeteInvalide as exc:
+            return PlainTextResponse(str(exc), status_code=exc.statut)
+    with garde.place(garde.travaux) as disponible:
+        if not disponible:
+            return service_occupe()
+        # Le travail synchrone ne bloque pas la boucle ASGI. Le créneau reste
+        # occupé jusqu'à la fin effective du travail, même en cas d'annulation.
+        return await run_in_threadpool(traiter_formulaire, request, form)
+
+
+def service_occupe():
+    return PlainTextResponse("Service momentanément occupé. Réessayez dans quelques instants.",
+        status_code=503, headers={"Retry-After": "2"})
+
+
+def traiter_formulaire(request, form):
     v = valeur_initiale()
     for cle in v:
         if cle not in ("periodes", "examen_non_reussi"):
