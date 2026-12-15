@@ -30,7 +30,7 @@ Si le déploiement actuel fonctionne, aucune opération n'est requise. En cas de
 
 - Modes explicites `CARRIERES_MODE=private` ou `local`. Les déploiements Railway avec les identifiants existants restent privés même sans variable de mode. Un mode inconnu, public à ce stade, ou local sur Railway renvoie HTTP 503. Le mode local est réservé à une machine de développement, écoutant sur 127.0.0.1 ; sur tout autre hébergeur configurer explicitement private et les identifiants.
 - Politique CSP sans scripts ou styles inline, protection contre l'intégration dans des frames, permissions du navigateur restreintes, absence de mise en cache et de référent, directive noindex pour la version privée.
-- Formulaires URL-encodés uniquement (pas de téléversement), limite du corps 64 Kio contrôlée pendant la lecture même sans Content-Length, 400 champs au plus, 200 caractères par valeur, 50 périodes au plus. Contrôles sur calcul et exports. Aucun changement de règles statutaires.
+- Formulaires URL-encodés uniquement (pas de téléversement), limite du corps 64 Kio contrôlée pendant la lecture même sans Content-Length, 600 champs au plus, 200 caractères par valeur, 100 périodes au plus. Contrôles sur calcul et exports. Aucun changement de règles statutaires.
 - Tests des modes et des limites, y compris les réponses de rejet.
 
 Ces limites initiales sont volontairement conservatrices et pourront être ajustées après essais. Elles ne suffisent pas à protéger le service contre tous les abus.
