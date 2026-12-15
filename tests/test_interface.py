@@ -178,7 +178,7 @@ class InterfaceTests(unittest.TestCase):
     def test_simultane_et_echappement(self):
         r = self.soumettre(nom="<script>alert(1)</script>", groupe="A1",
                           sous_groupe_id="A1_ADMIN", nomination_provisoire="2023-01-01",
-                          employeur=["Fictif"], debut=["2022-01-01"], fin=["2023-01-01"])
+                          employeur=["Fictif"], debut=["2022-01-01"], fin=["2022-12-31"])
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("<script>alert(1)</script>", r.text)
         self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", r.text)
