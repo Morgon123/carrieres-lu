@@ -280,14 +280,16 @@ def date_transition(t, d, definitive, precedent, dispense_utilisee):
         elif examen is not None:
             base = max(base, examen)
         else:
-            notes.append("Examen supposé réussi")
+            notes.append("Examen de carrière supposé réussi" if d.est_employe
+                         else "Examen de promotion supposé réussi")
     elif t.examen or dispense_utilisee:
         if d.examen_non_reussi:
             return None, "EXAMEN_PROMOTION_NON_REUSSI"
         if examen is not None:
             base = max(base, examen)
         else:
-            notes.append("Examen supposé réussi")
+            notes.append("Examen de carrière supposé réussi" if d.est_employe
+                         else "Examen de promotion supposé réussi")
     if t.formation:
         if t.formation not in (12, 30):
             raise ErreurCalcul("Condition de formation inconnue.")
@@ -295,7 +297,9 @@ def date_transition(t, d, definitive, precedent, dispense_utilisee):
         if formation:
             base = max(base, reporter(formation))
         else:
-            notes.append(f"Formation {t.formation} jours supposée accomplie")
+            notes.append("12 jours cycle de formation en management public supposés accomplis"
+                         if t.formation == 12 and d.sous_groupe_id.startswith("A1_")
+                         else f"{t.formation} jours de formation continue supposés accomplis")
     if t.examen_2 or t.rang_utile:
         if not d.examen_2:
             return None, "DEUXIEME_EXAMEN_NON_REUSSI"
