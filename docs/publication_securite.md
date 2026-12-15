@@ -81,6 +81,25 @@ Saisir les identifiants de test au terminal ; le mot de passe n'est pas affiché
 
 La [documentation Railway Specs & Limits](https://docs.railway.com/networking/public-networking/specs-and-limits) indique que X-Real-IP identifie le client et que le trafic public est chiffré, mais ne suffit pas à démontrer que l'en-tête fourni par un client est systématiquement écrasé dans notre configuration. Ne pas activer la confiance proxy ou les quotas par IP à ce stade. Vérifier la chaîne proxy, les chemins d'accès directs et les en-têtes falsifiés en préproduction. Les [Edge rules](https://docs.railway.com/networking/edge-rules) permettent notamment le blocage, le challenge et le contournement du cache selon le forfait ; elles ne documentent pas de quota par client. Ne pas assimiler un challenge à un limiteur de débit. Choisir ensuite une protection par client au proxy de confiance (Railway ou fournisseur externe), vérifier que le chemin direct ne permet pas de la contourner, et désactiver la mise en cache des résultats et exports. Aucun changement de configuration Railway ni ouverture publique à cette étape.
 
+### Étape 6 : comparaison de l'image de base et revue préliminaire des CVE
+
+Le [CI 49557868602](https://github.com/Morgon123/carrieres-lu/actions/runs/49557868602) confirme 89 tests réussis, Chromium et le test HTTP du conteneur. Sur quatre demandes PDF concurrentes, une aboutit (0,204 s), trois sont rejetées avec HTTP 503 ; les calculs et exports suivants réussissent. Instantané de mémoire après l'essai : 55,31 Mio (ni pic ni mesure Railway). Le budget de ressources et les limites au proxy restent à valider en préproduction.
+
+Les onze CVE restantes relevées par Trivy dans le second audit se répartissent par paquet source. Revue préliminaire de l'exposition, fondée sur les intitulés du scanner et l'architecture applicative (pas une conclusion de non-exploitabilité) :
+
+| Composant | CVE | Exposition à vérifier |
+|---|---|---|
+| util-linux | CVE-2026-76642, CVE-2026-78408, CVE-2026-78409, CVE-2026-78410 | Opérations de montage, namespaces et cgroups : aucune utilisation prévue par le service ; vérifier les capacités et privilèges du conteneur réellement hébergé. |
+| acl | CVE-2026-54369 | Traversée de liens et élévation locale de privilèges : vérifier les chemins accessibles en écriture et les permissions effectives. |
+| ncurses | CVE-2025-69720 | Bibliothèque de terminal : aucune interface terminal exposée ; vérifier les appels indirects. |
+| sqlite | CVE-2026-119373, CVE-2026-119374, CVE-2026-119379 | Pas de stockage SQLite des dossiers ni de téléversement de base ; vérifier les usages indirects des bibliothèques. |
+| systemd | CVE-2026-16742 | systemd-homed : pas de service de gestion des comptes prévu dans l'image ; vérifier le processus et les dépendances réelles. |
+| perl | CVE-2026-9538 | Archive-Tar : pas de traitement d'archives téléversées ; vérifier les composants installés et leurs appels. |
+
+Les identifiants ci-dessus sont ceux du journal Trivy ; une revue des avis éditeur et des préconditions d'exploitation reste nécessaire. Le service utilise un utilisateur non-root, mais cela ne démontre ni l'absence de privilèges supplémentaires ni l'impossibilité d'une exploitation en chaîne. Aucune exclusion du scanner et aucune acceptation de risque à ce stade.
+
+Le workflow expérimental `.github/workflows/image-experimentale.yml` compare une base Python 3.12 slim Debian Bookworm. Il résout l'empreinte de l'image candidate lors de l'essai, construit à partir d'une copie temporaire du Dockerfile, vérifie les calculs et les exports HTTP puis exécute le même scanner avec le même seuil. Il ne modifie pas le Dockerfile, ne publie aucune image et ne déploie rien. Bookworm n'est qu'une candidate : même un meilleur résultat ne suffit pas à justifier un retour vers une distribution plus ancienne ; vérifier sa durée de support, l'ensemble des dépendances, les tests de régression et la sécurité réelle. Le choix de l'image reste ouvert.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
