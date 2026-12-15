@@ -120,6 +120,9 @@ class BasesLegalesTests(unittest.TestCase):
             ("EMPLOYE", "B1", "E_B1_ADMIN",
              ("Examen de carrière supposé réussi", formation12, commun),
              ("Examen de promotion supposé réussi", "cycle de formation en management public")),
+            ("FONCTIONNAIRE", "A1", "A1_ENSEIGNEMENT",
+             (formation12, commun),
+             ("Examen de promotion supposé réussi", "Examen de carrière supposé réussi", "cycle de formation en management public")),
             ("FONCTIONNAIRE", "A1", "A1_ADMIN",
              ("12 jours cycle de formation en management public supposés accomplis", commun),
              ("Examen de promotion supposé réussi", "Examen de carrière supposé réussi", formation12)),
@@ -148,3 +151,42 @@ class BasesLegalesTests(unittest.TestCase):
                     for libelle in exclus + ("Examen supposé réussi", "Formation 12 jours supposée accomplie",
                                               "Formation 30 jours supposée accomplie"):
                         self.assertNotIn(libelle, texte)
+
+    def test_enseignement_meme_calcul_a1(self):
+        from dataclasses import replace
+        for formation12, formation30 in [(None,None),
+                                         (date(2041,3,15),date(2049,8,2))]:
+            d = self.dossier("A1_ADMIN", formation_12=formation12, formation_30=formation30)
+            a = calculer(d,self.ref)
+            b = calculer(replace(d,sous_groupe_id="A1_ENSEIGNEMENT"),self.ref)
+            self.assertEqual(a.carriere_id,b.carriere_id)
+            self.assertEqual(a.computation,b.computation)
+            self.assertEqual([(e.date,e.ordre,e.nature,e.situation) for e in a.carriere],
+                             [(e.date,e.ordre,e.nature,e.situation) for e in b.carriere])
+            self.assertEqual(a.bonification_mois,b.bonification_mois)
+            from app.engine.accessoires import supplement_55
+            self.assertEqual([x.prime for x in supplement_55(d,a,self.ref)[0]],
+                             [x.prime for x in supplement_55(replace(d,sous_groupe_id="A1_ENSEIGNEMENT"),b,self.ref)[0]])
+        client = TestClient(app)
+        data = dict(statut="FONCTIONNAIRE",nom="Cas fictif",naissance="1990-06-15",
+                    nomination_provisoire="2023-01-01",groupe="A1",sous_groupe_id="A1_ENSEIGNEMENT",
+                    duree_service="24",reduction="0",formation_12="2041-03-15",formation_30="2049-08-02")
+        html=client.post("/calculer",data=data)
+        self.assertEqual(html.status_code,200)
+        self.assertIn("A1 — Enseignement",html.text)
+        self.assertIn("Base spécifique à confirmer",html.text)
+        self.assertIn("Formation 12 jours",html.text)
+        pdf=client.post("/imprimer",data=data)
+        self.assertEqual(pdf.status_code,200)
+        texte=" ".join(" ".join(p.extract_text().split()) for p in PdfReader(BytesIO(pdf.content)).pages)
+        self.assertIn("Enseignement",texte)
+        self.assertIn("Formation 12 jours",texte)
+        excel=client.post("/exporter",data=data)
+        self.assertEqual(excel.status_code,200)
+        wb=load_workbook(BytesIO(excel.content))
+        self.assertTrue(any(c.value=="Formation 12 jours" for row in wb["Conditions"] for c in row))
+        self.assertFalse(any(c.value=="Cycle de management public" for row in wb["Conditions"] for c in row))
+        invalide=client.post("/calculer",data={**data,"formation_30":"2041-03-15"})
+        self.assertEqual(invalide.status_code,422)
+        self.assertIn("date d’accomplissement (Formation 12 jours)",invalide.text)
+        self.assertEqual(client.post("/calculer",data={**data,"statut":"EMPLOYE"}).status_code,422)
