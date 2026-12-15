@@ -2,7 +2,7 @@ from io import BytesIO
 import unittest
 
 from fastapi.testclient import TestClient
-from pypdf import PdfReader
+from pypdf import PdfReader, PdfWriter
 from app.main import app
 
 
@@ -32,9 +32,10 @@ class ExportPdfTests(unittest.TestCase):
                     self.assertAlmostEqual(float(page.mediabox.width),595.28,places=1)
                     self.assertAlmostEqual(float(page.mediabox.height),841.89,places=1)
                 fiche,conditions = [p.extract_text() for p in pdf.pages]
-                for label in ("Fiche de traitement","Exercice B1","Périodes computables",
+                for label in ("Fiche de traitement","Nom et prénom","Périodes computables",
                               "Développement de la carrière","13/10","470","55 ans","Max."):
                     self.assertIn(label,fiche)
+                self.assertEqual(pdf.get_fields()["nom"]["/V"], "Exercice B1")
                 self.assertIn("B1 — Administratif",fiche)
                 self.assertIn("Nomination provisoire",fiche)
                 self.assertIn("01/01/2022",fiche)
@@ -85,4 +86,36 @@ class ExportPdfTests(unittest.TestCase):
 
     def test_texte_echappe(self):
         pdf = self.exporter(nom="A <b> & B")
-        self.assertIn("A <b> & B",pdf.pages[0].extract_text())
+        self.assertEqual(pdf.get_fields()["nom"]["/V"], "A <b> & B")
+
+    def test_champ_nom_modifiable(self):
+        for statut, sg in (("FONCTIONNAIRE", "B1_ADMIN"), ("EMPLOYE", "E_B1_ADMIN")):
+            for nom in ("", "Élodie Müller"):
+                with self.subTest(statut=statut, nom=nom):
+                    pdf = self.exporter(statut=statut, sous_groupe_id=sg, nom=nom)
+                    champs = pdf.get_fields()
+                    self.assertEqual(set(champs), {"nom"})
+                    self.assertEqual(champs["nom"]["/FT"], "/Tx")
+                    self.assertEqual(champs["nom"]["/V"], nom)
+                    self.assertFalse(int(champs["nom"].get("/Ff",0)) & 1)
+                    widgets = [a.get_object() for a in pdf.pages[0]["/Annots"]
+                               if a.get_object().get("/Subtype") == "/Widget"]
+                    self.assertEqual(len(widgets), 1)
+                    widget = widgets[0]
+                    self.assertTrue(int(widget["/F"]) & 4)
+                    self.assertIn("/N",widget["/AP"])
+                    self.assertTrue(all(not any(a.get_object().get("/Subtype") == "/Widget"
+                                                for a in page.get("/Annots", []))
+                                        for page in pdf.pages[1:]))
+                    if nom:
+                        self.assertNotIn(nom, " ".join(p.extract_text() for p in pdf.pages))
+                    writer = PdfWriter(clone_from=pdf)
+                    writer.update_page_form_field_values(writer.pages[0],
+                                                         {"nom":"Jean Exemple"},
+                                                         auto_regenerate=False)
+                    buffer = BytesIO()
+                    writer.write(buffer)
+                    relu = PdfReader(BytesIO(buffer.getvalue()))
+                    self.assertEqual(relu.get_fields()["nom"]["/V"], "Jean Exemple")
+                    self.assertEqual(len(relu.pages),len(pdf.pages))
+                    self.assertEqual(relu.pages[0].extract_text(),pdf.pages[0].extract_text())
