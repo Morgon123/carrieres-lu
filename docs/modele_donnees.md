@@ -1,7 +1,7 @@
 # Modèle de données
 
 ## Périmètre et principes (14 décembre 2026)
-Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes sont équivalents sauf C2bis, qui distingue agent de transport et agent municipal. Sept structures principales sont donc définies. Tous les sous-groupes recensés dans les extraits fournis sont néanmoins sélectionnables dans le formulaire, via un référentiel séparé reliant chaque sous-groupe à sa carrière de calcul. Les paramètres initiaux des deux carrières C2bis ont été confirmés par l'utilisateur : grade 3, échelon 4 pour le service provisoire et échelon 3 comme base du traitement initial. La substitution du grade 4 pour certains agents de transport est exclue car elle n'existe plus en pratique selon l'utilisateur.
+Fonctionnaires communaux sous le régime actuel. Six groupes de traitement : A1, A2, B1, C1, C2 et C2bis. L'utilisateur a précisé que les sous-groupes partagent leur grille et leur progression sauf C2bis, qui distingue agent de transport et agent municipal. Le sous-groupe A1 Enseignement utilise les mêmes conditions chiffrées qu’A1, avec formation continue à la place du cycle de management public. Sept structures principales sont donc définies. Tous les sous-groupes recensés dans les extraits fournis sont néanmoins sélectionnables dans le formulaire, via un référentiel séparé reliant chaque sous-groupe à sa carrière de calcul. Les paramètres initiaux des deux carrières C2bis ont été confirmés par l'utilisateur : grade 3, échelon 4 pour le service provisoire et échelon 3 comme base du traitement initial. La substitution du grade 4 pour certains agents de transport est exclue car elle n'existe plus en pratique selon l'utilisateur.
 
 Les employés communaux disposent de cinq carrières distinctes (E_A1, E_A2, E_B1, E_C1, E_C2), avec sous-groupes préfixés E_. Voir [employés communaux](employes_communaux.md). Chaque carrière est identifiée par carriere_id, distinct du groupe. Les grades et échelons sont définis intégralement par carrière, sans héritage ni exceptions appliquées à la grille pendant le calcul. Les grades sont des chaînes de caractères (7bis, 8bis notamment); l'ordre explicite détermine la progression.
 
@@ -11,7 +11,7 @@ CSV UTF-8, séparateur point-virgule; dates ISO AAAA-MM-JJ si nécessaires.
 | Fichier | Clé et objet |
 |---|---|
 | carrieres.csv | carriere_id; groupe, libellé, grade de computation, échelons de référence, statut des paramètres initiaux |
-| sous_groupes.csv | sous_groupe_id; groupe, libellé et carriere_id correspondant (30 options) |
+| sous_groupes.csv | sous_groupe_id; groupe, libellé et carriere_id correspondant (31 options) |
 | grades.csv | carriere_id + grade; niveau et ordre |
 | echelons.csv | carriere_id + grade + echelon; ordre et points indiciaires |
 | avancements.csv | carriere_id + grade_origine + grade_destination; conditions |
