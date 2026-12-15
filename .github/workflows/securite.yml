@@ -1,0 +1,38 @@
+name: Audit de sécurité
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  dependances:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit des dépendances Python verrouillées
+        run: |
+          python -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/python" -m pip install pip-audit==2.10.1
+          "$RUNNER_TEMP/audit/bin/pip-audit" --no-deps --disable-pip -r requirements-dev.txt
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construire l'image de production
+        run: |
+          docker build -t carrieres-lu:audit .
+          docker save carrieres-lu:audit -o "$RUNNER_TEMP/carrieres-image.tar"
+      - name: Audit de l'image (Trivy 0.77.0)
+        run: |
+          docker run --rm \
+            -v "$RUNNER_TEMP/carrieres-image.tar:/scan/image.tar:ro" \
+            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
