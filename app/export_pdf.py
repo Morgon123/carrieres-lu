@@ -13,7 +13,7 @@ from reportlab.lib.enums import TA_LEFT, TA_RIGHT, TA_CENTER
 from app.engine.calcul import reporter
 from app.engine.accessoires import supplement_55
 from app.export_excel import ECHELONS, remarques
-from app.terminologie import termes, AVERTISSEMENT
+from app.terminologie import termes, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import bases_legales, NOTE_BASES
 
 # Palette identique à app/static/style.css.
@@ -176,7 +176,7 @@ def conditions(d,r,hypotheses,ref):
     rows = [["Condition","Date saisie","Date d’effet"]]
     for label, jour in [
         (t["examen"],d.examen),
-        ("Cycle de management public" if r.carriere_id=="A1" else "Formation 12 jours",d.formation_12),
+        ("Cycle de management public" if cycle_management_public(d.sous_groupe_id) else "Formation 12 jours",d.formation_12),
         ("Formation 30 jours",d.formation_30),("Deuxième examen",d.examen_2),
     ]:
         if jour:
