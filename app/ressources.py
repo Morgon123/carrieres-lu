@@ -22,13 +22,22 @@ class Budget:
         self.dernier = horloge()
         self.verrou = Lock()
 
+    def _recharger(self):
+        maintenant = self.horloge()
+        self.jetons = min(self.rafale,
+                          self.jetons + max(0, maintenant - self.dernier) * self.debit)
+        self.dernier = maintenant
+
+    def attente(self):
+        """Temps avant disponibilité, sans consommer de jeton."""
+        with self.verrou:
+            self._recharger()
+            return 0 if self.jetons >= 1 else max(1, ceil((1 - self.jetons) / self.debit))
+
     def accepter(self):
         """0 si accepté, sinon nombre entier de secondes avant réessai."""
         with self.verrou:
-            maintenant = self.horloge()
-            self.jetons = min(self.rafale,
-                              self.jetons + max(0, maintenant - self.dernier) * self.debit)
-            self.dernier = maintenant
+            self._recharger()
             if self.jetons >= 1:
                 self.jetons -= 1
                 return 0
