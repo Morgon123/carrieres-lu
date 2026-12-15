@@ -100,6 +100,35 @@ Les identifiants ci-dessus sont ceux du journal Trivy ; une revue des avis édit
 
 Le workflow expérimental `.github/workflows/image-experimentale.yml` compare une base Python 3.12 slim Debian Bookworm. Il résout l'empreinte de l'image candidate lors de l'essai, construit à partir d'une copie temporaire du Dockerfile, vérifie les calculs et les exports HTTP puis exécute le même scanner avec le même seuil. Il ne modifie pas le Dockerfile, ne publie aucune image et ne déploie rien. Bookworm n'est qu'une candidate : même un meilleur résultat ne suffit pas à justifier un retour vers une distribution plus ancienne ; vérifier sa durée de support, l'ensemble des dépendances, les tests de régression et la sécurité réelle. Le choix de l'image reste ouvert.
 
+### Étape 7 : résultats Bookworm et quota client expérimental
+
+Le [CI 49559689059](https://github.com/Morgon123/carrieres-lu/actions/runs/49559689059) confirme le fonctionnement de la candidate Bookworm (empreinte `sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64`), mais Trivy relève 69 occurrences HIGH et 2 CRITICAL, contre 47 HIGH et 0 CRITICAL pour Trixie. La mémoire instantanée après essai est comparable (55,47 Mio contre 55,31 Mio). La candidate Bookworm est écartée. Le Dockerfile reste inchangé et les CVE Trixie restent à examiner.
+
+Les [spécifications Railway](https://docs.railway.com/networking/public-networking/specs-and-limits) identifient X-Real-IP comme l'adresse distante. Les réponses du [bot d'assistance Railway](https://station.railway.com/questions/railway-http-ingress-and-trusted-client-a25955eb) indiquent que les en-têtes sont remplacés à l'edge HTTP public, mais pas sur le réseau privé ou un proxy TCP. Ce n'est pas une garantie contractuelle ni une confirmation humaine. Pas de plage IP stable de proxy ni d'attestation d'origine. Le modèle envisagé est donc un service unique, dans un environnement isolé, sans proxy TCP, sans autre service ni intermédiaire non maîtrisé, avec un accès HTTPS public protégé par Basic en préproduction. Aucun recours à X-Forwarded-For, aucune confiance générique dans les en-têtes Uvicorn.
+
+Le quota client est désactivé par défaut. Pour tester uniquement dans l'environnement Railway privé séparé, vérifier cette architecture et définir `CARRIERES_PROXY=railway-edge` avec `CARRIERES_MODE=private` et les identifiants de test. L'activation exige également les variables Railway de projet et d'environnement. Une configuration inconnue est fermée (503). Ne jamais activer sur le service existant sans vérifier la topologie. Les requêtes GET et le healthcheck ne consomment pas le quota ; seuls les POST de calcul/export après authentification sont concernés. Les échecs d'authentification restent soumis au budget global existant.
+
+| Protection supplémentaire | Valeur initiale |
+|---|---|
+| POST par client (calculs et exports cumulés) | 12/minute, rafale de 6 |
+| Clé | IPv4 ou préfixe IPv6 /64, HMAC avec secret aléatoire du processus |
+| Table | 2 048 clés maximum, sans éviction d'un quota actif |
+| Expiration | Après 5 minutes sans demande, suppression paresseuse à la demande suivante ; effacement au redémarrage |
+| En-tête absent, dupliqué ou invalide | HTTP 400, sans repli sur un autre en-tête |
+| Quota épuisé / table pleine | HTTP 429 avec Retry-After |
+
+Le quota par client précède le quota global de 60/minute ; les demandes déjà refusées par le quota client ne l'épuisent pas. Les adresses brutes ne sont pas conservées par le compteur. Les clés pseudonymisées constituent néanmoins des données à prendre en compte dans la notice RGPD. Les adresses partagées (NAT, réseau communal) et les préfixes IPv6 communs partagent un quota. Un attaquant distribué peut toujours saturer la table ou le budget global. Cette protection applicative ne remplace pas un filtrage en amont ni des limites de connexion. Les seuils restent provisoires ; un seul processus et une seule réplique.
+
+Après déploiement privé de cette branche, en période calme et après recharge du quota, exécuter depuis son poste avec les dépendances de développement :
+
+```bash
+python tests/verification_proxy.py --url https://VOTRE-DOMAINE-DE-DEVELOPPEMENT --preproduction
+```
+
+Le script envoie sept petits POST volontairement invalides avec des IP fictives différentes dans les en-têtes et un doublon sur le dernier POST. Le résultat attendu, en moins de cinq secondes, est six HTTP 415 puis un HTTP 429. Ce test n'enregistre pas l'IP réelle et ne prouve pas à lui seul l'isolation ni tous les comportements de l'edge. Répéter après recharge depuis deux accès internet indépendants et, si disponibles, IPv4 et IPv6 ; vérifier également que la configuration Railway ne comporte aucun chemin de contournement. L'essai de charge standard à dix POST est à réaliser avec le quota expérimental désactivé, ou à adapter pour respecter le quota. Une fois les tests terminés, supprimer la variable CARRIERES_PROXY ou la remettre à off si les résultats sont incertains. Ne pas utiliser de données réelles.
+
+Aucune modification de Railway, activation publique ni acceptation définitive du modèle de confiance n'a été effectuée. Le passage au mode public reste bloqué.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
