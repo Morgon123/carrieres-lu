@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from app.terminologie import cycle_management_public
+
 
 class ErreurCalcul(ValueError):
     """Données invalides ou règle non applicable."""
@@ -298,7 +300,7 @@ def date_transition(t, d, definitive, precedent, dispense_utilisee):
             base = max(base, reporter(formation))
         else:
             notes.append("12 jours cycle de formation en management public supposés accomplis"
-                         if t.formation == 12 and d.sous_groupe_id.startswith("A1_")
+                         if t.formation == 12 and cycle_management_public(d.sous_groupe_id)
                          else f"{t.formation} jours de formation continue supposés accomplis")
     if t.examen_2 or t.rang_utile:
         if not d.examen_2:
