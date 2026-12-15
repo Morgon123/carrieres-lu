@@ -107,13 +107,30 @@ function validerDates(fin, p) {
           "La date doit être strictement postérieure à l’accomplissement des 12 jours de formation ou du cycle de management public.") : "");
   }
 }
+function erreurChamp(input, id, message) {
+  input.setCustomValidity(message);
+  if (message) input.setAttribute("aria-invalid","true");
+  else input.removeAttribute("aria-invalid");
+  const erreur = $(id);
+  erreur.textContent = message;
+  erreur.hidden = !message;
+}
 function datesService() {
   const input = $("nomination_provisoire"), p = input.value;
   const red = $("reduction"), n = red.value === "" ? 0 : Number(red.value);
   const duree = Number($("duree_service").value);
   const first = /^\d{4}-\d{2}-01$/.test(p);
-  input.setCustomValidity(p && !first ? (estEmploye() ? "L’engagement doit être le premier du mois." : "La nomination provisoire doit être le premier du mois.") : "");
-  const ok = first && Number.isInteger(n) && n >= 0 && n <= 12 && (estEmploye() ? duree === 24 : [24,36].includes(duree));
+  const naissance = $("naissance").value;
+  const entree = estEmploye() ? "L’engagement" : "La nomination provisoire";
+  borne(input,"min",jourAdjacent(naissance,1));
+  const erreurEntree = p && naissance && p <= naissance ?
+    entree + " doit être strictement postérieur" + (estEmploye() ? "" : "e") + " à la date de naissance." :
+    p && !first ? entree + " doit être le premier du mois." : "";
+  erreurChamp(input,"erreur_entree",erreurEntree);
+  const erreurReduction = red.validity.badInput || !Number.isInteger(n) || n < 0 || n > 12 ?
+    "La réduction doit être un nombre entier compris entre 0 et 12 mois." : "";
+  erreurChamp(red,"erreur_reduction",erreurReduction);
+  const ok = first && !erreurEntree && !erreurReduction && (estEmploye() ? duree === 24 : [24,36].includes(duree));
   let fin = "";
   if (ok) {
     const [y,m] = p.split("-").map(Number), index = y*12+m-1+duree-n;
