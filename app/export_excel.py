@@ -188,7 +188,7 @@ def exporter_fiche(d, r, ref, natures, fins):
         ecrire(detail,row,2,5,"Examen déclaré non réussi / non présenté.",align="left")
         row += 1
     for note in tuple(dict.fromkeys(r.hypotheses + hypotheses)) + (
-        "Les dates présumées et promotions projetées ne constituent pas des décisions administratives.",
+        "Les dates présumées et avancements projetés ne constituent pas des décisions administratives.",
         t["reference_55"],
         f"Périmètre V1 : {t['statut'].lower()}, régime actuel, sans interruption; autres accessoires exclus.",
         "Validation juridique indépendante et validation métier complète encore à établir.",
