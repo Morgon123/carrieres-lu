@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
 
@@ -347,6 +347,10 @@ def calculer(d: Dossier, ref: Referentiel | None = None) -> Resultat:
     hypotheses = []
     while True:
         t = ref.transitions.get((c, s.grade))
+        if t and d.sous_groupe_id == "A1_ENSEIGNEMENT" and t.nature == "PROMOTION_SUPERIEUR":
+            # Art. 37 de la loi du 26.07.2023 : avancements en traitement,
+            # avec le seul délai général de 12 mois du statut (art. 7 (4)).
+            t = replace(t, nature="AVANCEMENT_GENERAL", mois_precedent=12)
         date_grade, detail = date_transition(t, d, definitive, precedent, dispense_utilisee) if t else (None, "")
         if prochain is None and date_grade is None:
             motif = detail if t else "PLAFOND_CARRIERE"
