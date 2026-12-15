@@ -159,7 +159,7 @@ class BasesLegalesTests(unittest.TestCase):
                                               "Formation 30 jours supposée accomplie"):
                         self.assertNotIn(libelle, texte)
 
-    def test_enseignement_meme_calcul_a1(self):
+    def test_enseignement_avancements(self):
         from dataclasses import replace
         for formation12, formation30 in [(None,None),
                                          (date(2041,3,15),date(2049,8,2))]:
@@ -168,12 +168,23 @@ class BasesLegalesTests(unittest.TestCase):
             b = calculer(replace(d,sous_groupe_id="A1_ENSEIGNEMENT"),self.ref)
             self.assertEqual(a.carriere_id,b.carriere_id)
             self.assertEqual(a.computation,b.computation)
-            self.assertEqual([(e.date,e.ordre,e.nature,e.situation) for e in a.carriere],
-                             [(e.date,e.ordre,e.nature,e.situation) for e in b.carriere])
+            self.assertEqual([(e.date,e.ordre,e.situation) for e in a.carriere],
+                             [(e.date,e.ordre,e.situation) for e in b.carriere])
+            self.assertEqual([e.situation.grade for e in b.carriere if e.nature=="AVANCEMENT_GRADE"],["13","14","15","16"])
+            self.assertFalse(any(e.nature=="PROMOTION" for e in b.carriere))
+            self.assertEqual([e.situation.grade for e in a.carriere if e.nature=="PROMOTION"],["15","16"])
             self.assertEqual(a.bonification_mois,b.bonification_mois)
             from app.engine.accessoires import supplement_55
             self.assertEqual([x.prime for x in supplement_55(d,a,self.ref)[0]],
                              [x.prime for x in supplement_55(replace(d,sous_groupe_id="A1_ENSEIGNEMENT"),b,self.ref)[0]])
+        # Formation de 12 jours tardive : le dernier avancement n’attend qu’un an.
+        d = self.dossier("A1_ENSEIGNEMENT",formation_12=date(2047,3,15),formation_30=date(2047,4,15))
+        b = calculer(d,self.ref)
+        a = calculer(replace(d,sous_groupe_id="A1_ADMIN"),self.ref)
+        self.assertEqual([(e.situation.grade,e.date) for e in b.carriere if e.nature=="AVANCEMENT_GRADE"],
+                         [("13",date(2028,1,1)),("14",date(2031,1,1)),("15",date(2047,4,1)),("16",date(2048,4,1))])
+        self.assertEqual(next(e.date for e in a.carriere if e.nature=="PROMOTION" and e.situation.grade=="16"),date(2050,4,1))
+        self.assertFalse(any(e.nature=="PROMOTION" for e in b.carriere))
         client = TestClient(app)
         data = dict(statut="FONCTIONNAIRE",nom="Cas fictif",naissance="1990-06-15",
                     nomination_provisoire="2023-01-01",groupe="A1",sous_groupe_id="A1_ENSEIGNEMENT",
@@ -181,6 +192,8 @@ class BasesLegalesTests(unittest.TestCase):
         html=client.post("/calculer",data=data)
         self.assertEqual(html.status_code,200)
         self.assertIn("A1 — Enseignement",html.text)
+        self.assertEqual(html.text.count(">Avancement en traitement<"),4)
+        self.assertNotIn(">Promotion<",html.text)
         self.assertIn("Loi du 26.07.2023 — Enseignement musical",html.text)
         self.assertNotIn("Base spécifique à confirmer",html.text)
         self.assertNotIn("RGD du 28.07.2017 — Fonctionnaires",html.text)
@@ -190,6 +203,8 @@ class BasesLegalesTests(unittest.TestCase):
         self.assertEqual(pdf.status_code,200)
         texte=" ".join(" ".join(p.extract_text().split()) for p in PdfReader(BytesIO(pdf.content)).pages)
         self.assertIn("Enseignement",texte)
+        self.assertEqual(texte.count("Avancement en traitement"),4)
+        self.assertNotIn(" Promotion ",texte)
         self.assertIn("Loi du 26.07.2023 — Enseignement musical",texte)
         self.assertIn("Art. 47 (6)",texte)
         self.assertNotIn("RGD du 28.07.2017 — Fonctionnaires",texte)
@@ -199,6 +214,9 @@ class BasesLegalesTests(unittest.TestCase):
         wb=load_workbook(BytesIO(excel.content))
         self.assertTrue(any(c.value=="Formation 12 jours" for row in wb["Conditions"] for c in row))
         self.assertFalse(any(c.value=="Cycle de management public" for row in wb["Conditions"] for c in row))
+        remarques = [str(c.value) for row in wb.worksheets[0] for c in row if c.value]
+        self.assertEqual(sum("Avancement en traitement" in x for x in remarques),4)
+        self.assertFalse(any(x.startswith("Promotion") for x in remarques))
         cellules = [c for row in wb["Conditions"] for c in row if c.value]
         self.assertTrue(any("Loi du 26.07.2023 — Enseignement musical" in str(c.value) and c.hyperlink for c in cellules))
         self.assertFalse(any("RGD du 28.07.2017 — Fonctionnaires" in str(c.value) for c in cellules))
