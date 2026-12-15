@@ -12,7 +12,6 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.concurrency import run_in_threadpool
 
 from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer, reporter
 
@@ -226,12 +225,8 @@ async def calcul(request: Request):
             form = await lire_formulaire_borne(request)
         except RequeteInvalide as exc:
             return PlainTextResponse(str(exc), status_code=exc.statut)
-    with garde.place(garde.travaux) as disponible:
-        if not disponible:
-            return service_occupe()
-        # Le travail synchrone ne bloque pas la boucle ASGI. Le créneau reste
-        # occupé jusqu'à la fin effective du travail, même en cas d'annulation.
-        return await run_in_threadpool(traiter_formulaire, request, form)
+    response = await garde.executer(traiter_formulaire, request, form)
+    return response if response is not None else service_occupe()
 
 
 def service_occupe():
