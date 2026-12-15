@@ -1,12 +1,12 @@
 # Règles de calcul
 
 ## Principes
-Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes sont sélectionnables pour l'identification et l'affichage, sans effet sur le calcul. Le moteur utilise carriere_id, obtenu par la correspondance dans sous_groupes.csv. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune confirmée par l'utilisateur (voir avancement_echelon.md). Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
+Six groupes et sept carrières : C2bis distingue transport et municipal; les autres sous-groupes partagent leur grille et les seuils de progression, avec une exception de nature de formation pour A1 Enseignement. Le moteur utilise carriere_id, obtenu par la correspondance dans sous_groupes.csv. Deux échelons de référence distincts : service provisoire et base du traitement initial. La progression en échelon repose sur une règle commune confirmée par l'utilisateur (voir avancement_echelon.md). Les avancements et promotions utilisent les paramètres de chaque carrière et transition.
 
 ## Conditions transcrites
 - Au niveau général : seuils de 3, 6, et le cas échéant 9 ans après la nomination définitive; délai minimal d'un an entre deux avancements en grade.
 - Examen de promotion au deuxième avancement général : B1 (grade 9), C1 et C2bis (grade 6), C2 (grade 4). Dispense à 50 ans pour un dernier avancement sans examen, pas une dispense générale ni un blocage définitif si l'examen est réussi ultérieurement. Voir examen_promotion.md.
-- Accès au niveau supérieur : 3 ans après le dernier avancement général et au plus tôt 12 ans après nomination; au moins 12 jours de formation. A1 : cycle de management public; autres : formation continue. Transport : deuxième examen réussi et classement en rang utile en plus.
+- Accès au niveau supérieur : 3 ans après le dernier avancement général et au plus tôt 12 ans après nomination; au moins 12 jours de formation. A1 hors Enseignement : cycle de management public ; A1 Enseignement et autres : formation continue (règle métier confirmée le 15.12.2026). Transport : deuxième examen réussi et classement en rang utile en plus.
 - Promotion intermédiaire au niveau supérieur (B1 et transport) : 3 ans après la promotion précédente.
 - Dernière promotion : 3 ans après la promotion précédente, au plus tôt 20 ans après nomination, au moins 30 journées de formation continue.
 - Ces paramètres expriment les conditions figurant dans les sources, pas encore les dates d'effet ni une décision automatique.
