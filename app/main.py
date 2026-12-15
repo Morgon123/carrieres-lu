@@ -27,6 +27,7 @@ from app.validation_formulaire import erreurs_formulaire
 from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide
 from app.ressources import garde
 from app.proxy import configuration_proxy, adresse_client, quotas_clients
+from app.publication import requete_publique_valide
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", debug=False, docs_url=None, redoc_url=None, openapi_url=None)
@@ -80,6 +81,8 @@ async def confidentialite(request, call_next):
     if (mode == "ferme" or configuration_proxy(mode) == "invalide"
             or (mode == "private" and (not utilisateur or not mot_de_passe))):
         response = PlainTextResponse("Configuration d'accès manquante.", status_code=503)
+    elif mode == "public-beta" and not requete_publique_valide(request):
+        response = PlainTextResponse("Origine de la demande non autorisée.", status_code=403)
     elif mode == "private" and request.url.path != "/health":
         attente = garde.echecs_auth.attente()
         if attente:
