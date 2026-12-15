@@ -4,6 +4,7 @@ Le mode public reste volontairement fermé jusqu'à la validation des autres
 mesures (limitation de débit, concurrence, confidentialité et déploiement).
 """
 import os
+import asyncio
 from urllib.parse import parse_qsl
 from starlette.datastructures import FormData
 from starlette.requests import ClientDisconnect
@@ -13,6 +14,7 @@ MAX_CORPS = 64 * 1024
 MAX_CHAMPS = 600
 MAX_PERIODES = 100
 MAX_TEXTE = 200
+DELAI_LECTURE = 5
 
 ENTETES = {
     "Cache-Control": "no-store",
@@ -49,6 +51,14 @@ class RequeteInvalide(ValueError):
 
 
 async def lire_formulaire_borne(request):
+    """Limiter la durée totale de lecture, pas seulement les intervalles entre blocs."""
+    try:
+        return await asyncio.wait_for(_lire_formulaire(request), timeout=DELAI_LECTURE)
+    except asyncio.TimeoutError:
+        raise RequeteInvalide(408, "Délai de réception du formulaire dépassé.") from None
+
+
+async def _lire_formulaire(request):
     """Accepter uniquement les formulaires URL-encodés, sans fichiers ni corps illimité."""
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/x-www-form-urlencoded":
         raise RequeteInvalide(415, "Format de formulaire non accepté.")
