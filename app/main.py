@@ -1,5 +1,6 @@
 """Interface web de Carrières LU. Aucune persistance des dossiers."""
 from datetime import date
+from dataclasses import replace
 from pathlib import Path
 import re
 import os
@@ -281,7 +282,7 @@ def traiter_formulaire(request, form):
         t = termes(dossier.est_employe, dossier.sous_groupe_id)
         fins = libelles_fin(FINS, dossier.est_employe)
         if request.url.path == "/imprimer":
-            fichier = exporter_pdf(dossier, resultat, ref, NATURES, fins)
+            fichier = exporter_pdf(replace(dossier, nom=v["nom"].strip()), resultat, ref, NATURES, fins)
             return Response(fichier, media_type="application/pdf",
                             headers={"Content-Disposition": f'attachment; filename="{t["fichier"]}.pdf"'})
         if request.url.path == "/exporter":
