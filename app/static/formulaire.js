@@ -193,6 +193,11 @@ formulaire.addEventListener("change", e => {
 // Avec JS, contrôler explicitement toutes les contraintes au moment de submit.
 // Sans JS, les contraintes HTML et la validation serveur restent actives.
 formulaire.noValidate = true;
+// Ne pas déplacer le bouton sous le pointeur en affichant une erreur lors
+// du blur provoqué par mousedown. Le clic déclenche ensuite la validation.
+formulaire.addEventListener("mousedown", e => {
+  if (e.target.closest('button[type="submit"]')) e.preventDefault();
+});
 formulaire.addEventListener("submit", e => {
   datesService();
   const invalides = [];
