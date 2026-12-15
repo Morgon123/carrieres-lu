@@ -23,7 +23,7 @@ class BasesLegalesTests(unittest.TestCase):
         refs,liens=catalogue()
         self.assertTrue(all(l["reference_id"] in refs for l in liens if l["reference_id"]))
         self.assertTrue(all(r["url"].startswith("https://") for r in refs.values()))
-        self.assertEqual(len(refs),100)
+        self.assertEqual(len(refs),115)
         self.assertTrue(all(None not in l for l in liens))
 
     def test_filtrage_toutes_carrieres(self):
@@ -43,8 +43,9 @@ class BasesLegalesTests(unittest.TestCase):
                 references=[x for rubrique in rubriques for x in rubrique.references]
                 articles={a for x in references for a in x.articles}
                 c=params["carriere_id"]
-                enseignement = sg == "A1_ENSEIGNEMENT"
-                self.assertIn("Art. 36 et 37" if enseignement else attendus[c],articles)
+                enseignement = sg.endswith("_ENSEIGNEMENT")
+                enseignement_ec = enseignement and d.est_employe
+                self.assertIn({"E_A1":"Art. 95 (4)","E_A2":"Art. 95 (5)","E_B1":"Art. 95 (6)"}[c] if enseignement_ec else "Art. 36 et 37" if enseignement else attendus[c],articles)
                 if enseignement:
                     self.assertNotIn(attendus[c],articles)
                     self.assertFalse(any(x.source.startswith("RGD du 28.07.2017") for x in references))
@@ -53,14 +54,18 @@ class BasesLegalesTests(unittest.TestCase):
                 for autre,article in attendus.items():
                     if autre!=c:
                         self.assertNotIn(article,articles)
-                self.assertIn("Art. 35" if d.est_employe else "Art. 47 (6)" if enseignement else "Art. 26 (8)",articles)
+                self.assertIn("Art. 90" if enseignement_ec else "Art. 35" if d.est_employe else "Art. 47 (6)" if enseignement else "Art. 26 (8)",articles)
                 self.assertNotIn("Art. 26 (8)" if d.est_employe else "Art. 35",articles)
                 self.assertNotIn("Art. 7 (4)" if d.est_employe else "Art. 22 (2)",articles)
-                self.assertIn("Art. 22 (2)" if d.est_employe else "Art. 7 (4)",articles)
+                self.assertIn("Art. 77" if enseignement_ec else "Art. 22 (2)" if d.est_employe else "Art. 7 (4)",articles)
                 self.assertFalse(any("RGD du 14.08.2017" in x.source for x in references))
                 self.assertFalse(any("Art. 8 (ancienne" in a for a in articles))
                 self.assertEqual(len({x.titre for x in rubriques}),len(rubriques))
-                if d.est_employe:
+                if enseignement_ec:
+                    self.assertIn("Art. 76 (4)",articles)
+                    self.assertNotIn("Art. 35",articles)
+                    self.assertNotIn("Art. 38",articles)
+                if d.est_employe and not enseignement:
                     echelon=next(x for x in rubriques if x.titre=="Avancements en échelon")
                     self.assertIn("renvoi précis à confirmer",echelon.note)
 
@@ -224,3 +229,61 @@ class BasesLegalesTests(unittest.TestCase):
         self.assertEqual(invalide.status_code,422)
         self.assertIn("date d’accomplissement (Formation 12 jours)",invalide.text)
         self.assertEqual(client.post("/calculer",data={**data,"statut":"EMPLOYE"}).status_code,422)
+
+    def test_employes_enseignement(self):
+        from dataclasses import replace
+        from app.engine.accessoires import supplement_55
+        from app.engine.calcul import ajouter_mois
+        client=TestClient(app)
+        for groupe, seuils, plafond in [
+            ("A1", [("13",48),("14",84),("15",240)],530),
+            ("A2", [("11",48),("12",84),("13",240)],470),
+            ("B1", [("8",48),("9",84),("10",132),("11",228),("12",300)],435),
+        ]:
+            with self.subTest(groupe=groupe):
+                sg="E_"+groupe+"_ENSEIGNEMENT"
+                d=self.dossier(sg,naissance=date(1970,6,15),examen_non_reussi=True)
+                r=calculer(d,self.ref)
+                ordinaire=replace(d,sous_groupe_id="E_"+groupe+"_ADMIN",examen_non_reussi=False)
+                a=calculer(ordinaire,self.ref)
+                self.assertEqual(r.computation,a.computation)
+                self.assertEqual([(e.date,e.ordre,e.situation) for e in r.carriere],
+                                 [(e.date,e.ordre,e.situation) for e in a.carriere])
+                self.assertEqual([(e.situation.grade,e.date) for e in r.carriere if e.nature=="AVANCEMENT_GRADE"],
+                                 [(g,ajouter_mois(r.nomination_definitive,m)) for g,m in seuils])
+                self.assertEqual(r.carriere[-1].situation.points,plafond)
+                self.assertFalse(any("examen" in h.lower() for h in r.hypotheses))
+                self.assertEqual([x.prime for x in supplement_55(d,r,self.ref)[0]],
+                                 [x.prime for x in supplement_55(ordinaire,a,self.ref)[0]])
+                self.assertFalse(supplement_55(d,r,self.ref)[1])
+                self.assertFalse(self.ref.examen_requis(d))
+                data=dict(statut="EMPLOYE",nom="Cas fictif",naissance="1970-06-15",
+                          nomination_provisoire="2023-01-01",groupe=groupe,sous_groupe_id=sg,
+                          duree_service="24",reduction="0",examen_non_reussi="1")
+                html=client.post("/calculer",data=data)
+                self.assertEqual(html.status_code,200)
+                self.assertIn(groupe+" — Enseignement",html.text)
+                self.assertIn("art. 90",html.text)
+                self.assertIn("Loi du 26.07.2023 — Enseignement musical",html.text)
+                self.assertNotIn("RGD du 28.07.2017 — Employés",html.text)
+                self.assertNotIn("Examen de carrière supposé réussi",html.text)
+                pdf=client.post("/imprimer",data=data)
+                self.assertEqual(pdf.status_code,200)
+                texte=" ".join(" ".join(p.extract_text().split()) for p in PdfReader(BytesIO(pdf.content)).pages)
+                xlsx=client.post("/exporter",data=data)
+                self.assertEqual(xlsx.status_code,200)
+                wb=load_workbook(BytesIO(xlsx.content))
+                excel=" ".join(str(c.value) for row in wb["Conditions"] for c in row if c.value)
+                for sortie in (texte,excel):
+                    self.assertIn("Loi du 26.07.2023 — Enseignement musical",sortie)
+                    self.assertIn("Art. 90",sortie)
+                    self.assertNotIn("Examen de carrière supposé réussi",sortie)
+                    self.assertNotIn("RGD du 28.07.2017 — Employés",sortie)
+        # B1 ordinaire reste soumis à l’examen, y compris au supplément.
+        d=self.dossier("E_B1_ENSEIGNEMENT",naissance=date(1970,6,15),
+                       formation_12=date(2051,3,15),formation_30=date(2051,4,15))
+        r=calculer(d,self.ref)
+        self.assertEqual([(e.situation.grade,e.date) for e in r.carriere if e.nature=="AVANCEMENT_GRADE"][-2:],
+                         [("11",date(2051,4,1)),("12",date(2052,4,1))])
+        self.assertFalse(self.ref.examen_requis(d))
+        self.assertTrue(self.ref.examen_requis(replace(d,sous_groupe_id="E_B1_ADMIN")))
