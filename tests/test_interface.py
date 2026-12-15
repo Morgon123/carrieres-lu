@@ -165,6 +165,58 @@ class InterfaceTests(unittest.TestCase):
                 self.assertNotIn('id="resultats"', r.text)
                 self.assertIn("Exercice B1", r.text)
 
+    def test_dates_formulaire_bornes_strictes(self):
+        for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
+            base = dict(statut=statut, sous_groupe_id=sg)
+            for champ in ("examen","formation_12","formation_30"):
+                for date_invalide in ("2023-12-31","2024-01-01"):
+                    for route in ("/calculer","/imprimer","/exporter"):
+                        with self.subTest(statut=statut,champ=champ,date=date_invalide,route=route):
+                            r = self.client.post(route,data=self.formulaire(
+                                **base,**{champ:date_invalide}))
+                            self.assertEqual(r.status_code,422)
+                            self.assertIn("strictement postérieure",r.text)
+            for invalide, message in [
+                ({"debut":["1990-07-25","2020-06-01"]},"date de naissance"),
+                ({"debut":["1990-07-26","2020-06-01"]},"date de naissance"),
+                ({"fin":["2020-05-31","2022-01-01"]},"strictement antérieure"),
+                ({"fin":["2020-05-31","2022-01-02"]},"Période"),
+                ({"formation_12":"2025-02-10","formation_30":"2025-02-09"},"Formation 30 jours"),
+                ({"formation_12":"2025-02-10","formation_30":"2025-02-10"},"Formation 30 jours"),
+            ]:
+                for route in ("/calculer","/imprimer","/exporter"):
+                    with self.subTest(statut=statut,donnees=invalide,route=route):
+                        r=self.client.post(route,data=self.formulaire(**base,**invalide))
+                        self.assertEqual(r.status_code,422)
+                        self.assertIn(message,r.text)
+            # Dates originales strictement ordonnées mais reportées au même mois.
+            for valide in [
+                {"examen":"2024-01-02","formation_12":"2024-01-02","formation_30":"2024-01-03"},
+                {"formation_12":"","formation_30":"2024-01-02"},
+                {"examen":"2023-07-02","reduction":"6"},
+                {"debut":["1990-07-27","2020-06-01"]},
+            ]:
+                with self.subTest(statut=statut,donnees=valide):
+                    r=self.soumettre(**base,**valide)
+                    self.assertEqual(r.status_code,200)
+
+    def test_dates_deuxieme_examen(self):
+        base=dict(groupe="C2bis",sous_groupe_id="C2bis_TRANSPORT")
+        for premier,second in [
+            ("2026-03-15","2026-03-14"),("2026-03-15","2026-03-15"),
+            ("","2024-01-01"),("","2023-12-31"),
+        ]:
+            for route in ("/calculer","/imprimer","/exporter"):
+                with self.subTest(premier=premier,second=second,route=route):
+                    r=self.client.post(route,data=self.formulaire(**base,
+                                        examen=premier,examen_2=second))
+                    self.assertEqual(r.status_code,422)
+                    self.assertIn("Deuxième examen de promotion",r.text)
+        for premier,second in [("2026-03-15","2026-03-16"),("","2024-01-02"),("2026-03-15","")]:
+            with self.subTest(premier=premier,second=second):
+                self.assertEqual(self.soumettre(**base,examen=premier,
+                                                examen_2=second).status_code,200)
+
     def test_transport(self):
         r = self.soumettre(groupe="C2bis", sous_groupe_id="C2bis_TRANSPORT")
         self.assertEqual(r.status_code, 200)
