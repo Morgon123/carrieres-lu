@@ -103,7 +103,7 @@ def entete(d, r, ref, size):
         ("RIGHTPADDING",(0,0),(-1,-1),9),
     ]))
     return [
-        para(termes(d.est_employe)["fiche"], 19, True),
+        para(termes(d.est_employe, d.sous_groupe_id)["fiche"], 19, True),
         Spacer(1,3),
         identite,
         Spacer(1,7),
@@ -111,7 +111,7 @@ def entete(d, r, ref, size):
 
 
 def synthese(d, r, size):
-    t = termes(d.est_employe)
+    t = termes(d.est_employe, d.sous_groupe_id)
     labels = [t["entree"], t["debut"],
               "Bonification d’ancienneté", "Début fictif de la carrière"]
     values = [date_fr(d.nomination_provisoire), date_fr(r.nomination_definitive),
@@ -131,7 +131,7 @@ def synthese(d, r, size):
 
 
 def fiche(d, r, ref, natures, fins, lignes, size, pad):
-    t = termes(d.est_employe)
+    t = termes(d.est_employe, d.sous_groupe_id)
     story = entete(d,r,ref,size) + [synthese(d,r,size), Spacer(1,8),
         para("Périodes computables", 12, True), Spacer(1,4)]
     periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
@@ -167,7 +167,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
 
 
 def conditions(d,r,hypotheses,ref):
-    t = termes(d.est_employe)
+    t = termes(d.est_employe, d.sous_groupe_id)
     story = [para("Conditions et hypothèses",19,True),Spacer(1,5),
              para(d.nom,10,color=MUTED),Spacer(1,12),
              para(f"Date de naissance : {date_fr(d.naissance)} · {t['periode']} : "
@@ -258,6 +258,6 @@ def exporter_pdf(d,r,ref,natures,fins):
     stream = BytesIO()
     doc = SimpleDocTemplate(stream,pagesize=A4,leftMargin=MARGIN,rightMargin=MARGIN,
                             topMargin=MARGIN,bottomMargin=MARGE_BASSE,
-                            title=termes(d.est_employe)["fiche"],author="Carrières LU")
+                            title=termes(d.est_employe, d.sous_groupe_id)["fiche"],author="Carrières LU")
     doc.build(story,onFirstPage=pied,onLaterPages=pied)
     return stream.getvalue()
