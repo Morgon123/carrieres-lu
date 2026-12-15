@@ -98,7 +98,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
   </form>
   {% if r %}
   <section id="resultats" aria-labelledby="titre-resultats">
-    <div class="result-header"><div><p class="eyebrow">RÉSULTAT DE LA SIMULATION</p><h2 id="titre-resultats">{{ t.fiche }}</h2></div><div class="result-actions no-print"><button type="submit" form="export-fiche" formaction="/imprimer" class="secondary" id="imprimer" title="Télécharger la fiche PDF avec champ nom modifiable">Imprimer</button><button type="submit" form="export-fiche" class="primary">Exporter vers Excel</button></div></div>
+    <div class="result-header"><div><p class="eyebrow">RÉSULTAT DE LA SIMULATION</p><h2 id="titre-resultats">{{ t.fiche }}</h2></div><div class="result-actions no-print"><button type="submit" form="export-fiche" formaction="/imprimer" class="secondary" id="imprimer" title="Télécharger la fiche PDF avec champ nom modifiable">Exporter vers PDF</button><button type="submit" form="export-fiche" class="primary">Exporter vers Excel</button></div></div>
     <div class="identity-banner"><strong class="identity-name">{{ dossier.nom }}</strong><strong class="identity-group">{{ sous_groupes[r.sous_groupe_id].groupe }} — {{ sous_groupes[r.sous_groupe_id].libelle }}</strong></div>
     <form id="export-fiche" method="post" action="/exporter" hidden>
       {% for cle, valeur in v.items() %}
