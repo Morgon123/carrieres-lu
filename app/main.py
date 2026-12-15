@@ -75,21 +75,23 @@ async def confidentialite(request, call_next):
     if mode == "ferme" or (mode == "private" and (not utilisateur or not mot_de_passe)):
         response = PlainTextResponse("Configuration d'accès manquante.", status_code=503)
     elif mode == "private" and request.url.path != "/health":
-        attendu = (utilisateur + ":" + mot_de_passe).encode("utf-8")
-        try:
-            scheme, token = request.headers.get("authorization", "").split(" ", 1)
-            valide = scheme.lower() == "basic" and compare_digest(
-                base64.b64decode(token, validate=True), attendu)
-        except (ValueError, binascii.Error):
-            valide = False
-        if valide:
-            response = await call_next(request)
+        attente = garde.echecs_auth.attente()
+        if attente:
+            # Aucun essai de mot de passe pendant le refroidissement global.
+            response = PlainTextResponse("Trop de tentatives. Réessayez ultérieurement.",
+                status_code=429, headers={"Retry-After": str(attente)})
         else:
-            attente = garde.echecs_auth.accepter()
-            if attente:
-                response = PlainTextResponse("Trop de tentatives. Réessayez ultérieurement.",
-                    status_code=429, headers={"Retry-After": str(attente)})
+            attendu = (utilisateur + ":" + mot_de_passe).encode("utf-8")
+            try:
+                scheme, token = request.headers.get("authorization", "").split(" ", 1)
+                valide = scheme.lower() == "basic" and compare_digest(
+                    base64.b64decode(token, validate=True), attendu)
+            except (ValueError, binascii.Error):
+                valide = False
+            if valide:
+                response = await call_next(request)
             else:
+                garde.echecs_auth.accepter()
                 response = PlainTextResponse("Authentification requise.", status_code=401,
                     headers={"WWW-Authenticate": 'Basic realm="Carrieres LU", charset="UTF-8"'})
     else:
