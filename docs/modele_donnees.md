@@ -41,3 +41,5 @@ Le jeu de données doit être associé à une version et date de référence jur
 Pour les employés : 5 carrières, 22 grades, 239 échelons, 17 transitions d'après CARREC.pdf. Totaux : 12 carrières, 61 grades, 681 échelons, 49 transitions.
 
 Pour les fonctionnaires : 7 carrières, 39 associations carrière-grade, 442 lignes d'échelons, 32 transitions transcrites des documents A1.pdf (p. 95 et suivante) et CARR.pdf (p. 101–112, pagination imprimée déduite des pages impaires). Les paramètres initiaux sont renseignés pour les sept carrières. Moteur de calcul initial implémenté et testé; aucune validation indépendante de la législation. Les PDF fournis ne sont pas publiés dans le dépôt.
+
+Les correspondances de `regles_references.csv` peuvent aussi utiliser un identifiant de sous-groupe (actuellement `A1_ENSEIGNEMENT`) pour sélectionner une base juridique spécifique sans dupliquer la carrière de calcul. Pour ce sous-groupe, les références du RGD traitements et de la circulaire 3757 sont remplacées par celles de la loi du 26.07.2023 ; les références communes du statut général pertinentes restent applicables.
