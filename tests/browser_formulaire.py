@@ -1,5 +1,6 @@
 """Test réel du formulaire dans Chromium (Playwright, dépendance de test uniquement)."""
 from pathlib import Path
+from shutil import which
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright, expect
 from app.main import app
@@ -11,7 +12,7 @@ def main():
     html = TestClient(app).get("/").text.replace(
         '<script defer src="/static/formulaire.js"></script>', "")
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=which('google-chrome') or which('chromium'))
         page = browser.new_page(locale="fr-FR")
         erreurs_js = []
         page.on("pageerror", lambda e: erreurs_js.append(str(e)))
@@ -62,11 +63,11 @@ def main():
         bouton.click()
         expect(page.locator("#formation_30 + .field-error")).to_contain_text(
             "strictement postérieure à l’accomplissement")
-        assert page.evaluate("window.soumissions") == [True, True]
+        assert page.evaluate("window.soumissions") == [True, True], page.evaluate("window.soumissions")
         page.locator("#formation_30").fill("2028-02-11")
         bouton.click()
         expect(page.locator("#erreurs_formulaire")).to_be_hidden()
-        assert page.evaluate("window.soumissions") == [True, True, False]
+        assert page.evaluate("window.soumissions") == [True, True, False], page.evaluate("window.soumissions")
 
         page.locator("#reduction").fill("13")
         expect(page.locator("#erreur_reduction")).to_be_visible()
