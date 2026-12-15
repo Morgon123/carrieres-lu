@@ -306,3 +306,138 @@ ALLOCATION_FAMILLE;A1_ENSEIGNEMENT;;;ENS_ART40;HORS_PERIMETRE;29 points sous con
 ALLOCATION_FIN_ANNEE;A1_ENSEIGNEMENT;;;ENS_ART42;HORS_PERIMETRE;Traitement de base de décembre, proratisation éventuelle
 DELAI_GENERAL_12_MOIS;A1_ENSEIGNEMENT;14;15;L1985_ART7_4;DIRECT;Délai minimal général entre avancements en grade
 DELAI_GENERAL_12_MOIS;A1_ENSEIGNEMENT;15;16;L1985_ART7_4;DIRECT;Délai minimal général entre avancements en grade
+CHAMP_APPLICATION;E_A1_ENSEIGNEMENT;;;ENS_ART68;DIRECT;Personnel enseignant engagé comme employé communal
+NOMINATION_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART59;DIRECT;Engagement par conseil communal
+TRAITEMENT_BASE;E_A1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en points selon grade et échelon
+STRUCTURE_CARRIERE;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
+ECHELON_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
+DUREE_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
+REDUCTION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
+NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+CALCUL_NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
+BONIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION_REPORT;E_A1_ENSEIGNEMENT;;;ENS_ART31_2;DIRECT;Report des dates des périodes selon art. 31 (2)
+BONIFICATION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;APPLICATION;Période d'initiation incluse avant début de carrière
+ECHELON_DEBUT;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Computation au troisième échelon
+DEBUT_FICTIF;E_A1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Soustraction du total de mois au début de carrière
+BONIFICATION_CONTROLES;E_A1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+NOMINATION_PREMIER_DU_MOIS;E_A1_ENSEIGNEMENT;;;ENS_ART69;CONVENTION;Restriction de saisie - indemnité due dès entrée en service avec exception premier jour ouvrable
+REPORT_DATE_CONDITION;E_A1_ENSEIGNEMENT;;;ENS_ART81;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
+ECHELON_PREMIER;E_A1_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+ECHELON_PERIODIQUE;E_A1_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+CLASSEMENT_GRADE;E_A1_ENSEIGNEMENT;;;ENS_ART78;INTERPRETATION;Algorithme de classement en deux étapes comme fonctionnaires
+ANCIENNETE_ECHELON;E_A1_ENSEIGNEMENT;;;ENS_ART78;DIRECT;Report ancienneté sauf dernier échelon allongé
+ECHELON_PLAFOND;E_A1_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Pas d'échelon au-delà du dernier
+REPRISE_ECHELON_APRES_MAX;E_A1_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Reprise échéance au changement de grade hors maximum
+SIMULTANEITE_GRADE_ECHELON;E_A1_ENSEIGNEMENT;;;ENS_ART78;CONVENTION;Comparer les deux ordres - retenir plus favorable
+SIMULTANEITE_NOMINATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;CONVENTION;Début de carrière puis échelon sur lignes distinctes
+PLAFONNEMENT_CLASSEMENT;E_A1_ENSEIGNEMENT;;;ENS_ANN_I;CONVENTION;Ne pas inventer d'échelon supplémentaire
+ANNEES_GRADE;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années de bons et loyaux services depuis début de carrière
+ANNEES_GRADE;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années depuis début de carrière sous réserve congés prévus par statut
+GRILLES;E_A1_ENSEIGNEMENT;;;ENS_ANN_I;DIRECT;Tableau I de l’annexe - valeurs identiques au groupe ordinaire
+SUPPLEMENT_55_ANS;E_A1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
+SUPPLEMENT_REPORT_55;E_A1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivant le 55e anniversaire
+SUPPLEMENT_RECALCUL;E_A1_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
+AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;12;13;ENS_ART95_4;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;13;14;ENS_ART95_4;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;13;14;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;14;15;ENS_ART95_4;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;14;15;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_A1_ENSEIGNEMENT;14;15;ENS_ART95_4;DIRECT;30 jours ou dispense/équivalence selon texte
+STRUCTURE_CARRIERE;E_A1_ENSEIGNEMENT;;;ENS_ART95_4;DIRECT;Niveaux et grades du groupe
+GRADE_COMPUTATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
+CLASSIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
+SUPPLEMENT_55_ANS;E_A1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade et 20 ans depuis début de carrière et âge 55 ans - aucun examen exigé
+CHAMP_APPLICATION;E_A2_ENSEIGNEMENT;;;ENS_ART68;DIRECT;Personnel enseignant engagé comme employé communal
+NOMINATION_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART59;DIRECT;Engagement par conseil communal
+TRAITEMENT_BASE;E_A2_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en points selon grade et échelon
+STRUCTURE_CARRIERE;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
+ECHELON_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
+DUREE_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
+REDUCTION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
+NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+CALCUL_NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
+BONIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION_REPORT;E_A2_ENSEIGNEMENT;;;ENS_ART31_2;DIRECT;Report des dates des périodes selon art. 31 (2)
+BONIFICATION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;APPLICATION;Période d'initiation incluse avant début de carrière
+ECHELON_DEBUT;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Computation au troisième échelon
+DEBUT_FICTIF;E_A2_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Soustraction du total de mois au début de carrière
+BONIFICATION_CONTROLES;E_A2_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+NOMINATION_PREMIER_DU_MOIS;E_A2_ENSEIGNEMENT;;;ENS_ART69;CONVENTION;Restriction de saisie - indemnité due dès entrée en service avec exception premier jour ouvrable
+REPORT_DATE_CONDITION;E_A2_ENSEIGNEMENT;;;ENS_ART81;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
+ECHELON_PREMIER;E_A2_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+ECHELON_PERIODIQUE;E_A2_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+CLASSEMENT_GRADE;E_A2_ENSEIGNEMENT;;;ENS_ART78;INTERPRETATION;Algorithme de classement en deux étapes comme fonctionnaires
+ANCIENNETE_ECHELON;E_A2_ENSEIGNEMENT;;;ENS_ART78;DIRECT;Report ancienneté sauf dernier échelon allongé
+ECHELON_PLAFOND;E_A2_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Pas d'échelon au-delà du dernier
+REPRISE_ECHELON_APRES_MAX;E_A2_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Reprise échéance au changement de grade hors maximum
+SIMULTANEITE_GRADE_ECHELON;E_A2_ENSEIGNEMENT;;;ENS_ART78;CONVENTION;Comparer les deux ordres - retenir plus favorable
+SIMULTANEITE_NOMINATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;CONVENTION;Début de carrière puis échelon sur lignes distinctes
+PLAFONNEMENT_CLASSEMENT;E_A2_ENSEIGNEMENT;;;ENS_ANN_I;CONVENTION;Ne pas inventer d'échelon supplémentaire
+ANNEES_GRADE;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années de bons et loyaux services depuis début de carrière
+ANNEES_GRADE;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années depuis début de carrière sous réserve congés prévus par statut
+GRILLES;E_A2_ENSEIGNEMENT;;;ENS_ANN_I;DIRECT;Tableau I de l’annexe - valeurs identiques au groupe ordinaire
+SUPPLEMENT_55_ANS;E_A2_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
+SUPPLEMENT_REPORT_55;E_A2_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivant le 55e anniversaire
+SUPPLEMENT_RECALCUL;E_A2_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
+AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;10;11;ENS_ART95_5;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;11;12;ENS_ART95_5;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;12;13;ENS_ART95_5;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;12;13;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_A2_ENSEIGNEMENT;12;13;ENS_ART95_5;DIRECT;30 jours ou dispense/équivalence selon texte
+STRUCTURE_CARRIERE;E_A2_ENSEIGNEMENT;;;ENS_ART95_5;DIRECT;Niveaux et grades du groupe
+GRADE_COMPUTATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
+CLASSIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
+SUPPLEMENT_55_ANS;E_A2_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade et 20 ans depuis début de carrière et âge 55 ans - aucun examen exigé
+CHAMP_APPLICATION;E_B1_ENSEIGNEMENT;;;ENS_ART68;DIRECT;Personnel enseignant engagé comme employé communal
+NOMINATION_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART59;DIRECT;Engagement par conseil communal
+TRAITEMENT_BASE;E_B1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en points selon grade et échelon
+STRUCTURE_CARRIERE;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
+ECHELON_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
+DUREE_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
+REDUCTION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
+NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+CALCUL_NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
+BONIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
+BONIFICATION_REPORT;E_B1_ENSEIGNEMENT;;;ENS_ART31_2;DIRECT;Report des dates des périodes selon art. 31 (2)
+BONIFICATION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;APPLICATION;Période d'initiation incluse avant début de carrière
+ECHELON_DEBUT;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Computation au troisième échelon
+DEBUT_FICTIF;E_B1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Soustraction du total de mois au début de carrière
+BONIFICATION_CONTROLES;E_B1_ENSEIGNEMENT;;;ENS_ART31_1;CONVENTION;Absence de chevauchement et intervalles semi-ouverts
+NOMINATION_PREMIER_DU_MOIS;E_B1_ENSEIGNEMENT;;;ENS_ART69;CONVENTION;Restriction de saisie - indemnité due dès entrée en service avec exception premier jour ouvrable
+REPORT_DATE_CONDITION;E_B1_ENSEIGNEMENT;;;ENS_ART81;INTERPRETATION;Application administrative confirmée le 14.12.2026 : conserver le premier jour calendaire du mois, sinon reporter au premier du mois suivant. Pas de calendrier ouvrable.
+ECHELON_PREMIER;E_B1_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+ECHELON_PERIODIQUE;E_B1_ENSEIGNEMENT;;;ENS_ART76_4;DIRECT;Cadence explicitement prévue à art. 76 (4)
+CLASSEMENT_GRADE;E_B1_ENSEIGNEMENT;;;ENS_ART78;INTERPRETATION;Algorithme de classement en deux étapes comme fonctionnaires
+ANCIENNETE_ECHELON;E_B1_ENSEIGNEMENT;;;ENS_ART78;DIRECT;Report ancienneté sauf dernier échelon allongé
+ECHELON_PLAFOND;E_B1_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Pas d'échelon au-delà du dernier
+REPRISE_ECHELON_APRES_MAX;E_B1_ENSEIGNEMENT;;;ENS_ART78;APPLICATION;Reprise échéance au changement de grade hors maximum
+SIMULTANEITE_GRADE_ECHELON;E_B1_ENSEIGNEMENT;;;ENS_ART78;CONVENTION;Comparer les deux ordres - retenir plus favorable
+SIMULTANEITE_NOMINATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;CONVENTION;Début de carrière puis échelon sur lignes distinctes
+PLAFONNEMENT_CLASSEMENT;E_B1_ENSEIGNEMENT;;;ENS_ANN_I;CONVENTION;Ne pas inventer d'échelon supplémentaire
+ANNEES_GRADE;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années de bons et loyaux services depuis début de carrière
+ANNEES_GRADE;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Années depuis début de carrière sous réserve congés prévus par statut
+GRILLES;E_B1_ENSEIGNEMENT;;;ENS_ANN_I;DIRECT;Tableau I de l’annexe - valeurs identiques au groupe ordinaire
+ALLONGEMENT;E_B1_ENSEIGNEMENT;12;;ENS_ART95_6;DIRECT;Grade 12 échelon 10 = 435
+SUPPLEMENT_55_ANS;E_B1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
+SUPPLEMENT_REPORT_55;E_B1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivant le 55e anniversaire
+SUPPLEMENT_RECALCUL;E_B1_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
+AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;7;8;ENS_ART95_6;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
+AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;8;9;ENS_ART95_6;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;8;9;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;9;10;ENS_ART95_6;DIRECT;Seuil réglementaire de 132 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;9;10;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;10;11;ENS_ART95_6;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;10;11;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_B1_ENSEIGNEMENT;10;11;ENS_ART95_6;DIRECT;12 jours ou dispense/équivalence selon texte
+AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;11;12;ENS_ART95_6;DIRECT;Seuil réglementaire de 300 mois depuis début de carrière
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_B1_ENSEIGNEMENT;11;12;ENS_ART95_6;DIRECT;30 jours ou dispense/équivalence selon texte
+STRUCTURE_CARRIERE;E_B1_ENSEIGNEMENT;;;ENS_ART95_6;DIRECT;Niveaux et grades du groupe
+GRADE_COMPUTATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
+CLASSIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
+SUPPLEMENT_55_ANS;E_B1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Dernier grade et 20 ans depuis début de carrière et âge 55 ans - aucun examen exigé
