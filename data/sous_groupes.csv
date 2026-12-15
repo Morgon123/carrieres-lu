@@ -2,6 +2,7 @@ sous_groupe_id;groupe;libelle;carriere_id
 A1_ADMIN;A1;Administratif;A1
 A1_SCI_TECH;A1;Scientifique et technique;A1
 A1_EDU_PSYCHO;A1;Éducatif et psycho-social;A1
+A1_ENSEIGNEMENT;A1;Enseignement;A1
 A2_ADMIN;A2;Administratif;A2
 A2_SCI_TECH;A2;Scientifique et technique;A2
 A2_EDU_PSYCHO;A2;Éducatif et psycho-social;A2
