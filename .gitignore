@@ -6,3 +6,6 @@ __pycache__/
 exports/
 dossiers/
 *.xlsx
+
+# Bundles npm vérifiés et générés à la construction
+app/static/vendor/
