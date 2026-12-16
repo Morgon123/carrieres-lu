@@ -1,4 +1,4 @@
-# Carrières LU Desktop — prototype portable 0.1.1
+# Carrières LU Desktop — prototype portable 0.2
 
 Version expérimentale fondée sur le moteur de Carrières LU Web 0.2.
 Simulation, formation et test uniquement. Règles au 1er août 2026.
@@ -13,14 +13,14 @@ Python n'est pas nécessaire. Linux nécessite une distribution glibc et les
 bibliothèques graphiques système compatibles. Ne pas exécuter depuis l'archive.
 
 Le programme ne nécessite pas de connexion internet pour les calculs et exports.
-Il n'enregistre aucun dossier automatiquement. Dates de saisie : JJ-MM-AAAA (01012020 est converti en 01-01-2020). La période automatique de service provisoire/d'initiation apparaît avant calcul. Le PDF ne contient pas de champs de nom ou d'employeur modifiables. Le bouton Nouveau dossier
+Enregistrement explicite des dossiers dans une base SQLite locale non chiffrée, dans le répertoire de données de l'utilisateur (hors dossier portable). Matricule obligatoire de 13 chiffres, nom et prénom obligatoires ; la recherche accepte les trois champs. Les révisions et leurs exports sont conservés sans recalcul automatique. N'utiliser que des identifiants fictifs. Aucun dossier n'est enregistré automatiquement. Dates de saisie : JJ-MM-AAAA (01012020 est converti en 01-01-2020). La période automatique de service provisoire/d'initiation apparaît avant calcul. Le PDF ne contient pas de champs de nom ou d'employeur modifiables. Le bouton Nouveau dossier
 efface les champs en mémoire, pas les documents déjà exportés. N'utiliser
 que des dossiers fictifs pendant les essais. Les PDF et Excel sont enregistrés
 uniquement à la demande, à l'emplacement choisi.
 
 ## Statut et limites
 
-Prototype de test, non signé. Pas de base SQLite de dossiers, d'édition des
+Prototype de test, non signé. Pas d'édition manuelle des lignes, d'édition des
 règles, de calendrier historique, de mise à jour automatique ou de télémétrie.
 Ne pas confondre les tests automatisés Qt hors écran avec une validation graphique
 sur toutes les distributions et configurations. Aucun usage administratif réel
