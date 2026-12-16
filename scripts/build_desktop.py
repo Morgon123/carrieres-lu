@@ -77,7 +77,7 @@ def construire():
             break
     shutil.copyfile(ROOT / "docs" / "desktop_portable.md", dossier / "LISEZ-MOI.md")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    manifeste = {"version": "0.1-prototype", "commit": commit,
+    manifeste = {"version": "0.1.1-prototype", "commit": commit,
                  "plateforme": sys.platform, "python": sys.version.split()[0],
                  "dependances": inventaire,
                  "catalogue": {nom: sha256(data / nom) for nom in DONNEES}}
