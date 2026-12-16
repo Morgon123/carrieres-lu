@@ -2,6 +2,7 @@
 from shutil import which
 from urllib.parse import parse_qs
 from pathlib import Path
+from io import BytesIO
 from pypdf import PdfReader
 from openpyxl import load_workbook
 import os
@@ -248,7 +249,7 @@ def navigateur():
                 assert champs["employeur_2"]["/V"]=="LOCAL-ANCIEN <test>"
                 assert not int(champs["nom"].get("/Ff",0)) & 1
             else:
-                wb=load_workbook(chemin)
+                wb=load_workbook(BytesIO(chemin.read_bytes()))
                 assert wb.active["I3"].value=="LOCAL-NOM Élodie <script>"
                 assert wb.active["B15"].value=="LOCAL-ANCIEN <test>"
                 assert wb.active["B16"].value=="LOCAL-RECENT & État"
@@ -265,7 +266,7 @@ def navigateur():
         soumettre(200)
         with page.expect_download(timeout=20000) as ev:
             page.get_by_role("button",name="Exporter vers Excel").click()
-        wb=load_workbook(ev.value.path())
+        wb=load_workbook(BytesIO(Path(ev.value.path()).read_bytes()))
         assert wb.active["I3"].value=="=1+1" and wb.active["I3"].data_type=="s"
         assert wb.active["B16"].value=="@SUM(1,2)" and wb.active["B16"].data_type=="s"
         assert not any(c.data_type=="f" for ws in wb for row in ws for c in row)
