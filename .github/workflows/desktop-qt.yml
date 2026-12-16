@@ -1,0 +1,31 @@
+name: Prototype desktop Qt
+on:
+  push:
+    branches: ['experiment/desktop-qt']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: -r requirements-desktop.txt pypdf==6.21.4
+      - run: python -m pip check
+      - run: python -m unittest desktop.tests -v
+      - name: Audit des dépendances Python déclarées
+        run: |
+          python -m pip install pip-audit==2.10.1
+          python -m pip_audit --no-deps --disable-pip -r requirements-desktop.txt
