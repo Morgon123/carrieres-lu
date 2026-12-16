@@ -107,7 +107,8 @@ class Simulation:
         t = termes(d.est_employe, d.sous_groupe_id)
         texte = ["Conditions et hypothèses", *self.hypotheses(), t["reference_55"],
                  "Autres accessoires exclus.", "", "Bases légales", NOTE_BASES]
-        for rubrique in self.bases():
+        rubriques = self.bases()
+        for rubrique in rubriques:
             texte.append(rubrique.titre)
             for reference in rubrique.references:
                 texte.append(f"{reference.libelle} — {reference.url}")
@@ -119,7 +120,11 @@ class Simulation:
                     f"Départ fictif : {date_fr(r.debut_fictif)}\n{self.fin()}",
                     retenues=[[p.periode.employeur, date_fr(p.periode.debut), date_fr(p.debut_retenu),
                                date_fr(p.periode.fin), date_fr(p.fin_retenue), p.mois//12, p.mois%12] for p in r.periodes],
-                    lignes=list(self.lignes()), conditions="\n".join(texte), fichier=t["fichier"])
+                    lignes=list(self.lignes()), conditions="\n".join(texte), fichier=t["fichier"],
+                    conditions_structure=dict(hypotheses=list(self.hypotheses()),
+                        notes=[t["reference_55"], "Autres accessoires exclus."], introduction=NOTE_BASES,
+                        rubriques=[dict(titre=r.titre,note=r.note,
+                            references=[dict(libelle=x.libelle,url=x.url) for x in r.references]) for r in rubriques]))
 
 
     def exporter(self, format):
