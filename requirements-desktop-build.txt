@@ -1,0 +1,3 @@
+# Dépendances de construction uniquement, non distribuées avec le programme.
+-r requirements-desktop.txt
+PyInstaller==6.21.0
