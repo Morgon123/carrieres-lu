@@ -65,7 +65,7 @@ def recette(destination):
                 for format, btn in (("pdf", w.pdf_btn), ("xlsx", w.xlsx_btn)):
                     chemin = destination / (suffixe + "." + format)
                     with patch.object(QFileDialog, "getSaveFileName", return_value=(str(chemin),"")):
-                        btn.click()
+                        btn.trigger()
                     assert chemin.stat().st_size > 1000
                 wb = load_workbook(destination / (suffixe + ".xlsx"))
                 assert wb.active["I3"].value == "Élodie Exemple"
@@ -95,6 +95,11 @@ def recette(destination):
                 with patch.object(w,"choisir_enregistrement",return_value="remplacer"):
                     w.enregistrer()
                 assert w.revision_ouverte == rev2
+                w.onglets.setCurrentIndex(0)
+                w.revisions.setCurrentIndex(w.revisions.findData(rev))
+                assert w.revision_ouverte == rev and w.onglets.currentIndex() == 0
+                w.charger_personne(v["matricule"])
+                assert w.revision_ouverte == rev2 and w.revisions.currentData() == rev2
                 assert base.ouvrir(v["matricule"],rev2)["entrees"]["reduction"] == "6"
                 base.supprimer_revision(v["matricule"],rev)
                 assert len(base.revisions(v["matricule"])) == 1
