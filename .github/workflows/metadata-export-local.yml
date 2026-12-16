@@ -1,0 +1,17 @@
+name: Métadonnées des dépendances navigateur
+on:
+  push:
+    branches: [feature/local-identifiers]
+    paths: ['.github/workflows/metadata-export-local.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Lire les empreintes des archives npm sans installer ni exécuter de paquet
+        run: |
+          npm view pdf-lib@1.17.1 dist.integrity
+          npm view fflate@0.8.4 dist.integrity
