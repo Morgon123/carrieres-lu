@@ -118,7 +118,7 @@ class Simulation:
                     f"Bonification : {r.bonification_mois//12} a. {r.bonification_mois%12} m.  |  "
                     f"Départ fictif : {date_fr(r.debut_fictif)}\n{self.fin()}",
                     retenues=[[p.periode.employeur, date_fr(p.periode.debut), date_fr(p.debut_retenu),
-                               date_fr(p.periode.fin), date_fr(p.fin_retenu), p.mois//12, p.mois%12] for p in r.periodes],
+                               date_fr(p.periode.fin), date_fr(p.fin_retenue), p.mois//12, p.mois%12] for p in r.periodes],
                     lignes=list(self.lignes()), conditions="\n".join(texte), fichier=t["fichier"])
 
 
