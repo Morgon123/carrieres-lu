@@ -1,4 +1,4 @@
-# Carrières LU Desktop — prototype portable 0.2.2
+# Carrières LU Desktop — prototype portable 0.3
 
 Version expérimentale fondée sur le moteur de Carrières LU Web 0.2.
 Simulation, formation et test uniquement. Règles au 1er août 2026.
@@ -46,3 +46,5 @@ Aucune licence du code propre au projet n'est ajoutée par ce paquet.
 
 Ne pas publier ce prototype comme version finale. Les artefacts CI sont destinés
 à l'exploitant pour validation technique, et ne contiennent pas de dossier réel.
+
+Depuis 0.3 : enregistrer d'abord la personne (matricule, nom, prénom et date de naissance), puis calculer et enregistrer une carrière. Les révisions R1, R2… sont propres à chaque personne. La migration du schéma 1 vers 2 crée une sauvegarde locale *.avant-v2-*.bak ; elle contient les mêmes données personnelles non chiffrées. Fermer les anciennes instances avant mise à jour. Pour revenir à une ancienne version, restaurer une copie de la sauvegarde, sans écraser la base v2 ; les données créées après migration ne seront pas dans cette sauvegarde.
