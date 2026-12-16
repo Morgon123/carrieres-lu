@@ -169,6 +169,10 @@ La bêta conserve noindex, nofollow et no-store ; noindex n'est pas une restrict
 
 La première bêta doit être un service distinct, dans un environnement isolé, sans héritage d'identifiants ni de réseau non maîtrisé, avec domaine dédié, budget accepté et procédure d'arrêt testée. Pour fermer une bêta future, désactiver son domaine public et arrêter son service ou rétablir un build verrouillé ; ne pas intervenir sur main ou release/0.1. La publication ne fait pas partie de cette étape.
 
+### Étape 11 : revue applicative
+
+La [revue du 16.12.2026](revue_securite_applicative.md) examine les frontières de saisie, l'accès, les exports, les parcours de calcul et les risques résiduels. Le conteneur ferme désormais l'accès par défaut même hors Railway. Les POST intersites sont refusés aussi en privé/local si les en-têtes navigateur indiquent une origine étrangère ; les formulaires ambigus, les échappements invalides et les caractères de contrôle sont refusés. Les tests de régression couvrent également les chaînes assimilables à des formules Excel, le balisage HTML/PDF, l'authentification ambiguë et les dates extrêmes. Le mode bêta reste verrouillé. Vérifier le CI du commit effectivement déployé avant les prochains essais Railway.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
