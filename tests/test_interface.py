@@ -45,10 +45,10 @@ class InterfaceTests(unittest.TestCase):
         self.client = TestClient(app)
 
     def formulaire(self, **kw):
-        base = dict(nom="Exercice B1", naissance="1990-07-26",
+        base = dict(nom="", naissance="1990-07-26",
                     nomination_provisoire="2022-01-01", groupe="B1",
                     sous_groupe_id="B1_ADMIN", duree_service="24", reduction="0",
-                    employeur=["Privé", "État"], debut=["2015-08-15", "2020-06-01"],
+                    debut=["2015-08-15", "2020-06-01"],
                     fin=["2020-05-31", "2021-12-31"])
         base.update(kw)
         return base
@@ -64,7 +64,9 @@ class InterfaceTests(unittest.TestCase):
     def test_accueil(self):
         r = self.client.get("/")
         self.assertEqual(r.status_code, 200)
-        self.assertIn('name="nom"', r.text)
+        self.assertIn('id="nom-local"', r.text)
+        self.assertNotIn('name="nom"', r.text)
+        self.assertNotIn('name="employeur"', r.text)
         self.assertIn("C2bis_TRANSPORT", r.text)
         self.assertIn("Service provisoire", r.text)
         self.assertNotIn('id="resultats"', r.text)
@@ -83,7 +85,7 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual(r.status_code, 200)
                 self.assertEqual(r.headers["cache-control"], "no-store")
                 self.assertIn("8 a. 4 m.", r.text)
-                self.assertIn('<strong class="identity-name">Exercice B1</strong>', r.text)
+                self.assertIn('<strong class="identity-name">Simulation sans nom</strong>', r.text)
                 self.assertIn('<strong class="identity-group">B1 — Administratif</strong>', r.text)
                 synthese = r.text.split('<div class="summary">', 1)[1].split('<section class="panel result-panel">', 1)[0]
                 self.assertIn("<small>Nomination provisoire</small><strong>01/01/2022</strong>", synthese)
@@ -163,7 +165,7 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual(r.status_code, 422)
                 self.assertIn("Calcul impossible", r.text)
                 self.assertNotIn('id="resultats"', r.text)
-                self.assertIn("Exercice B1", r.text)
+                self.assertNotIn("Exercice B1", r.text)
 
     def test_controles_entree_reduction(self):
         for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
@@ -269,12 +271,12 @@ class InterfaceTests(unittest.TestCase):
         self.assertEqual([self.lignes(r, "table-carriere")[-1][i] for i in (1, 3)], ["8bis/13", "339"])
 
     def test_simultane_et_echappement(self):
-        r = self.soumettre(nom="<script>alert(1)</script>", groupe="A1",
+        r = self.soumettre(groupe="A1",
                           sous_groupe_id="A1_ADMIN", nomination_provisoire="2023-01-01",
-                          employeur=["Fictif"], debut=["2022-01-01"], fin=["2022-12-31"])
+                          debut=["2022-01-01"], fin=["2022-12-31"])
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("<script>alert(1)</script>", r.text)
-        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", r.text)
+        self.assertNotIn("&lt;script&gt;alert(1)&lt;/script&gt;", r.text)
         rows = [x for x in self.lignes(r, "table-carriere") if "01/01/2025" in (x[0], x[2])]
         self.assertEqual(rows, [
             ["01/01/2025", "12/4", "", "340", "", "Nomination définitive"],
