@@ -1,23 +1,26 @@
 """Interface Qt Widgets. Aucun serveur ni navigateur embarqué."""
 from pathlib import Path
+from datetime import date
 import sys
-from PySide6.QtCore import Qt, QSaveFile, QIODevice
+from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QGroupBox, QLabel, QLineEdit, QComboBox, QSpinBox, QCheckBox, QPushButton,
     QTabWidget, QScrollArea, QTableWidget, QTableWidgetItem, QHeaderView,
     QAbstractItemView, QPlainTextEdit, QMessageBox, QFileDialog,
 )
-from app.engine.calcul import Referentiel, ErreurCalcul
+from app.engine.calcul import Referentiel, ErreurCalcul, ajouter_mois
+from app.validation_formulaire import erreurs_formulaire
 from app.terminologie import termes, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import NOTE_BASES
 from desktop.service import groupes_statut, valeurs_initiales, simuler
+from desktop.widgets import ChampDate, style_application
 
 PLAIN = Qt.TextFormat.PlainText
 
 
 def date_fr(d):
-    return d.strftime("%d/%m/%Y")
+    return f"{d.day:02d}-{d.month:02d}-{d.year:04d}"
 
 
 class Fenetre(QMainWindow):
@@ -26,13 +29,13 @@ class Fenetre(QMainWindow):
         self.ref = Referentiel()
         self.groupes = groupes_statut(self.ref)
         self.simulation = None
-        self.setWindowTitle("Carrières LU Desktop — prototype 0.1")
+        self.setWindowTitle("Carrières LU Desktop — prototype 0.1.1")
         self.resize(1120, 800)
         central = QWidget()
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
         titre = QLabel("Carrières LU   |   Édition locale")
-        titre.setStyleSheet("font-size: 23px; font-weight: bold; color: #205c76;")
+        titre.setObjectName("marque")
         layout.addWidget(titre)
         avertissement = QLabel(AVERTISSEMENT + "\nCalcul et export sur cet appareil. Aucun envoi de dossier par l'application.")
         avertissement.setTextFormat(PLAIN)
@@ -53,6 +56,7 @@ class Fenetre(QMainWindow):
         boutons.addWidget(nouveau)
         boutons.addStretch()
         self.calculer_btn = QPushButton("Calculer la carrière")
+        self.calculer_btn.setObjectName("primaire")
         self.calculer_btn.clicked.connect(self.calculer)
         boutons.addWidget(self.calculer_btn)
         self.pdf_btn = QPushButton("Exporter vers PDF")
@@ -62,15 +66,20 @@ class Fenetre(QMainWindow):
         boutons.addWidget(self.pdf_btn)
         boutons.addWidget(self.xlsx_btn)
         layout.addLayout(boutons)
+        self.erreurs_live = QLabel("")
+        self.erreurs_live.setObjectName("erreurs")
+        self.erreurs_live.setTextFormat(PLAIN)
+        self.erreurs_live.setWordWrap(True)
+        self.erreurs_live.hide()
+        layout.addWidget(self.erreurs_live)
         self.statusBar().showMessage("Données en mémoire uniquement, sauf export demandé.")
         self.changer_statut()
         self.invalider()
 
     def champ_texte(self, cle, date=False):
-        w = QLineEdit()
-        w.setMaxLength(10 if date else 200)
-        if date:
-            w.setPlaceholderText("AAAA-MM-JJ")
+        w = ChampDate() if date else QLineEdit()
+        if not date:
+            w.setMaxLength(200)
         w.textChanged.connect(self.invalider)
         self.champs[cle] = w
         return w
@@ -79,7 +88,9 @@ class Fenetre(QMainWindow):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         contenu = QWidget()
+        contenu.setObjectName("contenu")
         v = QVBoxLayout(contenu)
+        v.setSpacing(14)
         scroll.setWidget(contenu)
         self.onglets.addTab(scroll, "Situation individuelle")
         identite = QGroupBox("Situation individuelle")
@@ -112,12 +123,15 @@ class Fenetre(QMainWindow):
         v.addWidget(stage)
         box = QGroupBox("Bonification d'ancienneté — périodes antérieures")
         lay = QVBoxLayout(box)
-        lay.addWidget(QLabel("Dates : AAAA-MM-JJ. La période de service provisoire ou d'initiation est ajoutée automatiquement."))
+        aide_dates = QLabel("Dates : JJ-MM-AAAA (ex. 01012020 devient 01-01-2020). La période automatique ci-dessous est incluse dans la bonification.")
+        aide_dates.setWordWrap(True)
+        lay.addWidget(aide_dates)
         self.periodes = QTableWidget(0, 3)
-        self.periodes.setHorizontalHeaderLabels(["Employeur (facultatif)", "Début *", "Fin *"])
+        self.periodes.setHorizontalHeaderLabels(["Employeur (facultatif)", "Début * (JJ-MM-AAAA)", "Fin * (JJ-MM-AAAA)"])
         self.periodes.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.periodes.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.periodes.setMinimumHeight(155)
+        self.periodes.verticalHeader().setDefaultSectionSize(38)
         self.periodes.itemChanged.connect(self.invalider)
         lay.addWidget(self.periodes)
         row = QHBoxLayout()
@@ -129,6 +143,11 @@ class Fenetre(QMainWindow):
         row.addWidget(supprimer)
         row.addStretch()
         lay.addLayout(row)
+        self.periode_auto = QLabel("")
+        self.periode_auto.setObjectName("apercu")
+        self.periode_auto.setTextFormat(PLAIN)
+        self.periode_auto.setWordWrap(True)
+        lay.addWidget(self.periode_auto)
         v.addWidget(box)
         exam = QGroupBox("Examens et formations")
         f = QFormLayout(exam)
@@ -165,8 +184,15 @@ class Fenetre(QMainWindow):
         for table in (self.retenues, self.carriere):
             table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             table.setAlternatingRowColors(True)
+            table.setWordWrap(True)
+            table.verticalHeader().setVisible(False)
             table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-            table.horizontalHeader().setStretchLastSection(True)
+            table.horizontalHeader().setMinimumSectionSize(56)
+            # Les dates et valeurs numériques s’ajustent au contenu ; les textes
+            # longs occupent l’espace restant et passent à la ligne.
+            col_texte = 0 if table is self.retenues else 5
+            table.horizontalHeader().setSectionResizeMode(col_texte, QHeaderView.ResizeMode.Stretch)
+            table.horizontalHeader().sectionResized.connect(lambda *_args, t=table: QTimer.singleShot(0, t.resizeRowsToContents))
             l.addWidget(table)
         self.onglets.addTab(w, "Résultat")
 
@@ -216,8 +242,11 @@ class Fenetre(QMainWindow):
             return
         i = self.periodes.rowCount()
         self.periodes.insertRow(i)
-        for j in range(3):
-            self.periodes.setItem(i, j, QTableWidgetItem(""))
+        self.periodes.setItem(i, 0, QTableWidgetItem(""))
+        for j in (1, 2):
+            w = ChampDate()
+            self.periodes.setCellWidget(i, j, w)
+            w.textChanged.connect(self.invalider)
         self.invalider()
 
     def supprimer_periodes(self):
@@ -227,15 +256,15 @@ class Fenetre(QMainWindow):
 
     def valeurs(self):
         v = valeurs_initiales()
-        v.update({k:w.text().strip() for k,w in self.champs.items()})
+        v.update({k:(w.iso() if isinstance(w, ChampDate) else w.text().strip()) for k,w in self.champs.items()})
         v.update(statut=self.statut.currentData(), groupe=self.groupe.currentData() or "",
                  sous_groupe_id=self.sous_groupe.currentData() or "",
                  duree_service=self.duree.currentText(), reduction=str(self.reduction.value()),
                  examen_non_reussi=self.non_reussi.isChecked())
         for i in range(self.periodes.rowCount()):
-            v["periodes"].append(dict(zip(("employeur","debut","fin"), (
-                self.periodes.item(i,j).text().strip() if self.periodes.item(i,j) else ""
-                for j in range(3)))))
+            v["periodes"].append(dict(employeur=self.periodes.item(i,0).text().strip() if self.periodes.item(i,0) else "",
+                                      debut=self.periodes.cellWidget(i,1).iso() if self.periodes.cellWidget(i,1) else "",
+                                      fin=self.periodes.cellWidget(i,2).iso() if self.periodes.cellWidget(i,2) else ""))
         return v
 
     def invalider(self):
@@ -247,6 +276,38 @@ class Fenetre(QMainWindow):
             self.retenues.setRowCount(0)
             self.carriere.setRowCount(0)
             self.conditions.clear()
+            self.actualiser_saisie()
+
+    def actualiser_saisie(self):
+        """Contrôles civils et de cohérence pendant la saisie, sans lancer le calcul."""
+        if not hasattr(self, "erreurs_live"):
+            return
+        v = self.valeurs()
+        erreurs = erreurs_formulaire(v, self.groupes)
+        visibles = []
+        dates = [(k,w) for k,w in self.champs.items() if isinstance(w, ChampDate)]
+        for i in range(self.periodes.rowCount()):
+            for j, cle in ((1,"debut"),(2,"fin")):
+                w = self.periodes.cellWidget(i,j)
+                if w is not None:
+                    dates.append((f"{cle}_{i+1}", w))
+        for cle, w in dates:
+            messages = erreurs.get(cle, []) if w.isEnabled() and w.text().strip() else []
+            w.erreur("\n".join(messages))
+            visibles.extend(messages)
+        self.erreurs_live.setText("\n".join(visibles[:3]) + (f"\n… {len(visibles)-3} autre(s) erreur(s) ; voir les champs." if len(visibles)>3 else ""))
+        self.erreurs_live.setVisible(bool(visibles))
+        t = termes(v["statut"] == "EMPLOYE")
+        prefixe = t["periode"] + " (automatique)"
+        try:
+            debut = date.fromisoformat(v["nomination_provisoire"])
+            if "nomination_provisoire" in erreurs or debut.day != 1:
+                raise ValueError()
+            mois = int(v["duree_service"]) - int(v["reduction"])
+            fin = ajouter_mois(debut, mois)
+            self.periode_auto.setText(f"{prefixe}  |  Début : {date_fr(debut)}  |  Fin : {date_fr(fin)}  |  {mois//12} a. {mois%12} m.")
+        except (ValueError, OverflowError):
+            self.periode_auto.setText(prefixe + "  |  Début : —  |  Fin : —  |  Renseignez une date d’entrée valide.")
 
     def effacer(self):
         for w in self.champs.values():
@@ -265,7 +326,16 @@ class Fenetre(QMainWindow):
         table.setRowCount(len(lignes))
         for i, ligne in enumerate(lignes):
             for j, valeur in enumerate(ligne):
-                table.setItem(i, j, QTableWidgetItem(str(valeur)))
+                item = QTableWidgetItem(str(valeur))
+                if (table.columnCount() == 6 and j in (1,3,4)) or (table.columnCount() == 7 and j in (5,6)):
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                table.setItem(i, j, item)
+        col_texte = 0 if table.columnCount() == 7 else 5
+        for col in range(table.columnCount()):
+            if col != col_texte:
+                table.resizeColumnToContents(col)
+        table.horizontalHeader().setSectionResizeMode(col_texte, QHeaderView.ResizeMode.Stretch)
+        table.resizeRowsToContents()
 
     def message(self, titre, texte):
         box = QMessageBox(self)
@@ -337,6 +407,7 @@ class Fenetre(QMainWindow):
 def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Carrières LU Desktop")
+    style_application(app)
     fenetre = Fenetre()
     fenetre.show()
     return app.exec()
