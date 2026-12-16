@@ -1,0 +1,143 @@
+name: Comparaison runtimes minimaux (isolée)
+on:
+  push:
+    branches: [experiment/minimal-runtime]
+    paths: ['.github/workflows/runtime-minimal.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: [alpine, distroless]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Résoudre les digests et construire la candidate
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          set -eu
+          digest() {
+            docker pull "$1" >&2
+            docker image inspect --format '{{index .RepoDigests 0}}' "$1"
+          }
+          if [ "$RUNTIME" = alpine ]; then
+            BASE=$(digest python:3.12.16-alpine3.25)
+            printf 'Base Alpine : %s\n' "$BASE"
+            cat > "$RUNNER_TEMP/Dockerfile.candidate" <<'EOF'
+          ARG BASE
+          FROM ${BASE} AS base
+          RUN apk upgrade --no-cache
+          FROM base AS build
+          WORKDIR /app
+          COPY requirements.txt .
+          RUN pip install --no-cache-dir --no-deps --only-binary=:all: --target /opt/site -r requirements.txt \
+              && PYTHONPATH=/opt/site pip check
+          COPY app ./app
+          COPY scripts/preparer_exports_locaux.py ./scripts/preparer_exports_locaux.py
+          RUN python scripts/preparer_exports_locaux.py && rm -rf scripts
+          COPY data ./data
+          RUN chmod -R a-w /app /opt/site
+          FROM base
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CARRIERES_MODE=private PYTHONPATH=/opt/site:/app
+          WORKDIR /app
+          COPY --from=build /opt/site /opt/site
+          COPY --from=build /app /app
+          RUN addgroup -S carrieres && adduser -S -D -H -G carrieres carrieres \
+              && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
+          USER carrieres
+          EXPOSE 8000
+          CMD ["python","-m","app.lancement_conteneur"]
+          EOF
+            docker build --build-arg "BASE=$BASE" -f "$RUNNER_TEMP/Dockerfile.candidate" -t carrieres-lu:candidate .
+          else
+            BUILD=$(digest python:3.13-slim-trixie)
+            BASE=$(digest gcr.io/distroless/python3-debian13:nonroot)
+            printf 'Constructeur : %s\nRuntime : %s\n' "$BUILD" "$BASE"
+            cat > "$RUNNER_TEMP/Dockerfile.candidate" <<'EOF'
+          ARG BUILD
+          ARG BASE
+          FROM ${BUILD} AS build
+          WORKDIR /app
+          COPY requirements.txt .
+          RUN pip install --no-cache-dir --no-deps --only-binary=:all: --target /opt/site -r requirements.txt \
+              && PYTHONPATH=/opt/site pip check
+          COPY app ./app
+          COPY scripts/preparer_exports_locaux.py ./scripts/preparer_exports_locaux.py
+          RUN python scripts/preparer_exports_locaux.py && rm -rf scripts
+          COPY data ./data
+          RUN chmod -R a-w /app /opt/site
+          FROM ${BASE}
+          ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 CARRIERES_MODE=private PYTHONPATH=/opt/site:/app
+          WORKDIR /app
+          COPY --from=build /opt/site /opt/site
+          COPY --from=build /app /app
+          USER 65532:65532
+          EXPOSE 8000
+          ENTRYPOINT ["/usr/bin/python3","-m","app.lancement_conteneur"]
+          CMD []
+          EOF
+            docker build --build-arg "BUILD=$BUILD" --build-arg "BASE=$BASE" -f "$RUNNER_TEMP/Dockerfile.candidate" -t carrieres-lu:candidate .
+          fi
+          docker image inspect --format 'Taille image candidate : {{.Size}} octets' carrieres-lu:candidate
+          docker save carrieres-lu:candidate -o "$RUNNER_TEMP/carrieres-candidate.tar"
+      - name: Dépendances de test sur le runner (hors image)
+        run: |
+          python -m pip install --no-deps -r requirements-dev.txt
+          python -m pip check
+          if ! command -v google-chrome && ! command -v chromium; then python -m playwright install --with-deps chromium; fi
+      - name: Vérifier les protections et les exports en mode privé restreint
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: |
+          set -eu
+          PY=python
+          if [ "$RUNTIME" = distroless ]; then PY=/usr/bin/python3; fi
+          docker run --rm --entrypoint "$PY" carrieres-lu:candidate -c 'import sys, importlib.metadata as m; print(sys.version); print(sorted((d.metadata["Name"],d.version) for d in m.distributions()))'
+          docker run -d --name carrieres-candidate --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=256m --memory-swap=256m --cpus=1 -p 127.0.0.1:8081:8081 -e PORT=8081 -e RAILWAY_PROJECT_ID=fictif -e CARRIERES_USER=test -e CARRIERES_PASSWORD=mot-de-passe-fictif carrieres-lu:candidate
+          trap 'docker logs carrieres-candidate; docker rm -f carrieres-candidate' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
+          docker exec carrieres-candidate "$PY" -c 'import os; s=dict(l.split(":",1) for l in open("/proc/1/status") if ":" in l); assert os.geteuid()!=0 and s["NoNewPrivs"].strip()=="1" and int(s["CapEff"].strip(),16)==0; assert not os.access("/app",os.W_OK) and not os.access("/app/data",os.W_OK) and not os.access("/opt/site",os.W_OK)'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 401
+          CARRIERES_TEST_USER=test CARRIERES_TEST_PASSWORD=mot-de-passe-fictif python tests/charge_http.py
+          docker stats --no-stream carrieres-candidate
+      - name: Vérifier le refus par défaut et le démarrage root
+        run: |
+          set -eu
+          docker run -d --name carrieres-ferme -p 127.0.0.1:8081:8000 carrieres-lu:candidate
+          trap 'docker logs carrieres-ferme; docker rm -f carrieres-ferme; docker rm -f carrieres-root-test 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/health || true)
+            if [ "$code" = 503 ]; then break; fi
+            sleep 1
+          done
+          test "$code" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 503
+          statut=0
+          timeout 10s docker run --name carrieres-root-test --user 0 carrieres-lu:candidate || statut=$?
+          test "$statut" = 1
+      - name: Tester les téléchargements personnalisés avec Chromium dans la candidate
+        run: |
+          set -eu
+          docker run -d --name carrieres-browser --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=64 --memory=256m --memory-swap=256m --cpus=1 -p 127.0.0.1:8097:8000 -e CARRIERES_MODE=local carrieres-lu:candidate
+          trap 'docker logs carrieres-browser; docker rm -f carrieres-browser' EXIT
+          curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8097/health
+          PYTHONPATH=. python -c 'import runpy; runpy.run_path("tests/browser_formulaire.py")["navigateur"]()'
+      - name: Audit strict HIGH/CRITICAL sans exclusions
+        if: ${{ !cancelled() }}
+        run: |
+          test -f "$RUNNER_TEMP/carrieres-candidate.tar"
+          docker run --rm \
+            -v "$RUNNER_TEMP/carrieres-candidate.tar:/scan/image.tar:ro" \
+            ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --input /scan/image.tar --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
