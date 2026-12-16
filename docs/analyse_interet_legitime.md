@@ -23,7 +23,7 @@ Aucun intérêt public au sens de l'art. 6(1)(e) n'est revendiqué. Aucun consen
 ## 2. Nécessité
 
 - Les dates de naissance, de recrutement, de périodes antérieures et les conditions statutaires déterminent les résultats ; une donnée nécessaire à une règle doit être distinguée d'une donnée seulement utile à la présentation.
-- Les noms et les employeurs ne sont pas nécessaires au calcul. Le champ PDF modifiable permet de compléter le nom localement. Option recommandée pour la bêta : ne pas transmettre de noms réels ni de noms d'employeurs identifiants ; utiliser des libellés génériques. La suppression des champs publics ou leur maintien comme champs facultatifs reste à arbitrer.
+- Les noms et les employeurs ne sont pas nécessaires au calcul. Le champ PDF modifiable permet de compléter le nom localement. Décision du propriétaire du 16.12.2026 : conserver les champs facultatifs côté navigateur uniquement. Le formulaire ne transmet ni nom ni employeur ; le serveur produit des libellés génériques et refuse les champs identifiants non vides. Les exports sont personnalisés sur l'appareil. Cette architecture réduit la nécessité de traiter des identifiants directs sans rendre les dates anonymes. La validation technique reste requise.
 - La génération côté serveur correspond à l'architecture actuelle ; examiner à terme l'alternative du calcul entièrement local dans le navigateur, qui réduirait les données transmises.
 - La clé HMAC de quota est bornée, pseudonymisée et volatile. L'IP brute est néanmoins traitée par l'infrastructure ; confirmer les délais, accès, nécessité et alternatives aux journaux.
 - Aucun historique, compte utilisateur, suivi d'audience ou publicité n'est nécessaire aux finalités retenues.
