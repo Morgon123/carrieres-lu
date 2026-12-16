@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notice de confidentialité — Carrières LU</title>
+  <link rel="stylesheet" href="/static/style.css?v={{ version_static['style.css'] }}">
+</head>
+<body>
+  <main class="wrap privacy-page">
+    <div class="intro"><h1>Notice de confidentialité</h1></div>
+    {% if apercu %}<p class="avertissement">Aperçu privé : informations à vérifier et à approuver avant publication.</p>{% endif %}
+    <p class="muted">Version du {{ notice.date }}</p>
+    <p><a href="/">Retour au simulateur</a> · <a href="/conditions-utilisation">Conditions d’utilisation</a></p>
+    <section class="panel">
+      <h2>Responsable du traitement</h2>
+      <p>Carrières LU est un projet privé indépendant, sans affiliation à une administration publique. Responsable : {{ notice.responsable }}. Pour toute question ou demande relative aux données personnelles : <a href="mailto:{{ notice.contact }}">{{ notice.contact }}</a>.</p>
+      {% if notice.dpo %}<p>Délégué à la protection des données : {{ notice.dpo }}</p>{% endif %}
+      <h2>Finalités et données traitées</h2>
+      <p>Le service permet de simuler une carrière communale et de produire les documents demandés. Il traite les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, le statut, le groupe et les conditions nécessaires au calcul. Les paramètres obligatoires sont indiqués dans le formulaire ; leur absence peut empêcher le calcul.</p>
+      <p>Les champs facultatifs de nom et d'employeur restent dans la mémoire de la page du navigateur. Les documents génériques reçus du serveur sont personnalisés sur votre appareil. Sans JavaScript, les exports sont sans identifiants. Le serveur refuse les champs nom/employeur non vides transmis directement hors du formulaire, mais une telle requête peut parvenir à l'infrastructure. Les autres paramètres peuvent permettre une identification. Utilisez des données fictives ou effectivement anonymisées ; la saisie de dossiers identifiables de tiers est interdite.</p>
+      <p>Le service traite également des métadonnées de connexion nécessaires à son fonctionnement et à sa sécurité. Il n'utilise ni cookies de suivi ni service de mesure d'audience.</p>
+      <h2>Bases juridiques</h2>
+      <p>Les simulations et exports demandés reposent sur l'intérêt légitime (article 6, paragraphe 1, point f du RGPD) de fournir un outil indépendant de compréhension et de projection des carrières. La sécurité, la prévention des abus et les journaux techniques nécessaires reposent sur l'intérêt légitime de protéger le service et les données. Le respect des obligations applicables en matière de droits et de violations de données repose sur l'article 6, paragraphe 1, point c, du RGPD, dans la mesure de ces obligations.</p>
+      <h2>Destinataires et transferts internationaux</h2>
+      <p>{{ notice.destinataires }}</p>
+      <p>{{ notice.transferts }}</p>
+      <p>Pour obtenir des informations ou une copie des garanties applicables aux transferts, contactez le responsable aux coordonnées indiquées ci-dessus.</p>
+      <h2>Conservation</h2>
+      <p>Aucun dossier individuel ni historique de simulation n'est enregistré par l'application. Les calculs et les modèles d'export sont traités en mémoire pour répondre à la demande. Les fichiers téléchargés sont conservés sur votre appareil. Le bouton d'effacement retire les libellés de la page, mais ne supprime pas les fichiers téléchargés. Le navigateur ou ses extensions peuvent conserver des données de leur propre initiative.</p>
+      <p>Le quota client utilise une clé pseudonymisée dérivée de l'adresse IPv4 ou du préfixe IPv6 /64. Les entrées inactives depuis cinq minutes sont supprimées lors d'une demande ultérieure ; le redémarrage du processus efface la table. La clé n'est pas liée à un dossier ni inscrite dans les journaux.</p>
+      <p>{{ notice.journaux }}</p>
+      <p>Demandes relatives aux droits et incidents : {{ notice.conservation_droits }}</p>
+      <h2>Vos droits</h2>
+      <p>Dans les conditions prévues par le RGPD, vous pouvez demander l'accès, la rectification, l'effacement ou la limitation des données en contactant le responsable. L'absence d'historique peut limiter la recherche d'une simulation passée. <strong>Vous pouvez vous opposer, pour des raisons tenant à votre situation particulière, aux traitements fondés sur l'intérêt légitime (article 21 du RGPD).</strong> Le droit à la portabilité ne s'applique pas aux traitements fondés uniquement sur l'intérêt légitime ou une obligation légale.</p>
+      <p>Vous pouvez introduire une réclamation auprès de la <a href="https://cnpd.public.lu/">Commission nationale pour la protection des données (CNPD)</a>.</p>
+      <p>Le service ne prend pas de décision produisant des effets juridiques ou vous affectant de manière significative : il fournit une simulation indicative qui ne remplace pas l'autorité compétente.</p>
+    </section>
+  </main>
+</body>
+</html>
