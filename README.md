@@ -43,6 +43,7 @@ Sous Windows PowerShell, sans activation obligatoire :
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/preparer_exports_locaux.py
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -50,10 +51,11 @@ Sous Linux/macOS :
 
 ```bash
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/preparer_exports_locaux.py
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. Les noms et employeurs sont facultatifs ; les exports PDF et XLSX sont générés en mémoire. La page /confidentialite présente une information provisoire pour les tests, pas une notice RGPD définitive. L'accès local est libre par défaut; l'hébergement Railway exige les variables CARRIERES_USER et CARRIERES_PASSWORD. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
+Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. Les noms et employeurs facultatifs restent dans le navigateur ; les modèles PDF/XLSX génériques sont générés en mémoire sur le serveur et personnalisés localement. Les deux bundles JavaScript sont servis localement et préparés à partir d'archives npm épinglées SHA-512. Voir [identifiants locaux](docs/identifiants_locaux.md). La page /confidentialite présente une information provisoire pour les tests, pas une notice RGPD définitive. Le lancement Python local est libre par défaut (uniquement sur la boucle locale) ; le conteneur exige des identifiants en mode privé, même hors Railway. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
 
 ## Déploiement Railway
 
