@@ -25,6 +25,7 @@ def recette(destination):
     def message(titre, texte):
         raise AssertionError(titre + " : " + texte)
     w.message = message
+    w.demander_description = lambda choix: "Recette fictive"
     try:
         with patch.object(socket, "socket", side_effect=AssertionError("Réseau Python interdit")):
             for statut, sg, suffixe in (("FONCTIONNAIRE", "B1_ADMIN", "fonctionnaire"),
@@ -35,6 +36,16 @@ def recette(destination):
                          nomination_provisoire="2022-01-01", examen="2039-11-19",
                          periodes=[dict(employeur="Employeur fictif 1", debut="2015-08-15", fin="2020-05-31"),
                                    dict(employeur="Employeur fictif 2", debut="2020-06-01", fin="2021-12-31")])
+                assert not w.calculer_btn.isEnabled()
+                for k in ("matricule","nom","prenom","naissance"):
+                    champ = w.champs[k]
+                    champ.setText(afficher_iso(v[k]) if isinstance(champ,ChampDate) else v[k])
+                w.enregistrer_personne()
+                assert w.calculer_btn.isEnabled()
+                assert not base.revisions(v["matricule"])
+                w.effacer()
+                w.charger_personne(v["matricule"])
+                assert w.dossier_ouvert == v["matricule"] and w.revision_ouverte is None
                 w.statut.setCurrentIndex(w.statut.findData(statut))
                 w.groupe.setCurrentIndex(w.groupe.findData("B1"))
                 w.sous_groupe.setCurrentIndex(w.sous_groupe.findData(sg))
@@ -74,6 +85,7 @@ def recette(destination):
                 assert (destination / (suffixe + ".pdf")).read_bytes().startswith(b"%PDF-")
                 w.enregistrer()
                 rev = w.revision_ouverte
+                assert base.ouvrir(v["matricule"],rev)["numero"] == 1
                 assert w.champs["matricule"].isReadOnly()
                 assert len(base.chercher(matricule=v["matricule"],nom="EXEM",prenom="elodie"))==1
                 w.effacer()
@@ -90,6 +102,7 @@ def recette(destination):
                     w.enregistrer()
                 rev2 = w.revision_ouverte
                 assert rev2 != rev
+                assert base.ouvrir(v["matricule"],rev2)["numero"] == 2
                 w.reduction.setValue(6)
                 w.calculer()
                 with patch.object(w,"choisir_enregistrement",return_value="remplacer"):
@@ -103,6 +116,11 @@ def recette(destination):
                 assert base.ouvrir(v["matricule"],rev2)["entrees"]["reduction"] == "6"
                 base.supprimer_revision(v["matricule"],rev)
                 assert len(base.revisions(v["matricule"])) == 1
+                base.supprimer_revision(v["matricule"],rev2)
+                w.effacer()
+                w.charger_personne(v["matricule"])
+                assert w.revision_ouverte is None
+                assert base.personne(v["matricule"])["naissance"] == v["naissance"]
                 w.champs["nom"].setText("Autre simulation")
                 assert not w.pdf_btn.isEnabled() and w.simulation is None
             w.effacer()
