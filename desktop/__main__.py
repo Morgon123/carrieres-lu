@@ -2,7 +2,7 @@
 from pathlib import Path
 from datetime import date
 import sys
-from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer
+from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer, QStandardPaths
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QGroupBox, QLabel, QLineEdit, QComboBox, QSpinBox, QCheckBox, QPushButton,
@@ -13,7 +13,10 @@ from app.engine.calcul import Referentiel, ErreurCalcul, ajouter_mois
 from app.validation_formulaire import erreurs_formulaire
 from app.terminologie import termes, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import NOTE_BASES
-from desktop.service import groupes_statut, valeurs_initiales, simuler
+from desktop.service import groupes_statut, valeurs_initiales, simuler, identite_valide, resultat_serialise
+from desktop.base_dossiers import BaseDossiers, ErreurBase
+from desktop.liste_dossiers import ListeDossiers
+from desktop.widgets import afficher_iso
 from desktop.widgets import ChampDate, style_application
 
 PLAIN = Qt.TextFormat.PlainText
@@ -24,12 +27,17 @@ def date_fr(d):
 
 
 class Fenetre(QMainWindow):
-    def __init__(self):
+    def __init__(self, base=None):
         super().__init__()
+        self.base = base if base is not None else BaseDossiers(":memory:")
+        self.dossier_ouvert = None
+        self.revision_ouverte = None
+        self.archive = None
+        self.etat_initial = None
         self.ref = Referentiel()
         self.groupes = groupes_statut(self.ref)
         self.simulation = None
-        self.setWindowTitle("Carrières LU Desktop — prototype 0.1.1")
+        self.setWindowTitle("Carrières LU Desktop — prototype 0.2")
         self.resize(1120, 800)
         central = QWidget()
         self.setCentralWidget(central)
@@ -50,15 +58,20 @@ class Fenetre(QMainWindow):
         self.conditions = QPlainTextEdit()
         self.conditions.setReadOnly(True)
         self.onglets.addTab(self.conditions, "Conditions et bases légales")
+        self.liste = ListeDossiers(self.base, self.ouvrir_dossier, self.supprimer_dossier, self.message)
+        self.onglets.addTab(self.liste, "Dossiers enregistrés")
         boutons = QHBoxLayout()
         nouveau = QPushButton("Nouveau dossier")
-        nouveau.clicked.connect(self.effacer)
+        nouveau.clicked.connect(self.nouveau_dossier)
         boutons.addWidget(nouveau)
         boutons.addStretch()
         self.calculer_btn = QPushButton("Calculer la carrière")
         self.calculer_btn.setObjectName("primaire")
         self.calculer_btn.clicked.connect(self.calculer)
         boutons.addWidget(self.calculer_btn)
+        self.sauver_btn = QPushButton("Enregistrer")
+        self.sauver_btn.clicked.connect(self.enregistrer)
+        boutons.addWidget(self.sauver_btn)
         self.pdf_btn = QPushButton("Exporter vers PDF")
         self.xlsx_btn = QPushButton("Exporter vers Excel")
         self.pdf_btn.clicked.connect(lambda: self.exporter("pdf"))
@@ -72,14 +85,15 @@ class Fenetre(QMainWindow):
         self.erreurs_live.setWordWrap(True)
         self.erreurs_live.hide()
         layout.addWidget(self.erreurs_live)
-        self.statusBar().showMessage("Données en mémoire uniquement, sauf export demandé.")
+        self.statusBar().showMessage("Enregistrement local explicite — base non chiffrée. Données fictives uniquement pour ce prototype.")
         self.changer_statut()
         self.invalider()
+        self.etat_initial = self.valeurs()
 
     def champ_texte(self, cle, date=False):
         w = ChampDate() if date else QLineEdit()
         if not date:
-            w.setMaxLength(200)
+            w.setMaxLength(32 if cle == "matricule" else 200)
         w.textChanged.connect(self.invalider)
         self.champs[cle] = w
         return w
@@ -95,7 +109,12 @@ class Fenetre(QMainWindow):
         self.onglets.addTab(scroll, "Situation individuelle")
         identite = QGroupBox("Situation individuelle")
         f = QFormLayout(identite)
-        f.addRow("Nom et prénom (facultatif)", self.champ_texte("nom"))
+        matricule = self.champ_texte("matricule")
+        matricule.setPlaceholderText("13 chiffres")
+        matricule.setAccessibleDescription("Matricule obligatoire : 13 chiffres.")
+        f.addRow("Matricule *", matricule)
+        f.addRow("Nom *", self.champ_texte("nom"))
+        f.addRow("Prénom *", self.champ_texte("prenom"))
         f.addRow("Date de naissance *", self.champ_texte("naissance", True))
         self.statut = QComboBox()
         self.statut.addItem("Fonctionnaire communal", "FONCTIONNAIRE")
@@ -269,9 +288,11 @@ class Fenetre(QMainWindow):
 
     def invalider(self):
         self.simulation = None
+        self.archive = None
         if hasattr(self, "pdf_btn"):
             self.pdf_btn.setEnabled(False)
             self.xlsx_btn.setEnabled(False)
+            self.sauver_btn.setEnabled(False)
             self.resume.setText("Calcul à effectuer ou à renouveler.")
             self.retenues.setRowCount(0)
             self.carriere.setRowCount(0)
@@ -284,7 +305,19 @@ class Fenetre(QMainWindow):
             return
         v = self.valeurs()
         erreurs = erreurs_formulaire(v, self.groupes)
-        visibles = []
+        import re
+        identite_erreurs = {"matricule": "Matricule : exactement 13 chiffres obligatoires." if v["matricule"] and not re.fullmatch(r"[0-9]{13}",v["matricule"]) else "",
+                            "nom": "Nom : 100 caractères maximum." if len(v["nom"])>100 else "",
+                            "prenom": "Prénom : 100 caractères maximum." if len(v["prenom"])>100 else ""}
+        if len(v["nom"])+len(v["prenom"])>199:
+            identite_erreurs["prenom"] = "Nom et prénom : 199 caractères au total maximum."
+        for cle, msg in identite_erreurs.items():
+            w = self.champs[cle]
+            w.setProperty("invalide",bool(msg))
+            w.setToolTip(msg or ("13 chiffres obligatoires" if cle=="matricule" else "Champ obligatoire"))
+            w.style().unpolish(w)
+            w.style().polish(w)
+        visibles = [m for m in identite_erreurs.values() if m]
         dates = [(k,w) for k,w in self.champs.items() if isinstance(w, ChampDate)]
         for i in range(self.periodes.rowCount()):
             for j, cle in ((1,"debut"),(2,"fin")):
@@ -310,6 +343,9 @@ class Fenetre(QMainWindow):
             self.periode_auto.setText(prefixe + "  |  Début : —  |  Fin : —  |  Renseignez une date d’entrée valide.")
 
     def effacer(self):
+        self.dossier_ouvert = None
+        self.revision_ouverte = None
+        self.champs["matricule"].setReadOnly(False)
         for w in self.champs.values():
             w.clear()
         self.periodes.setRowCount(0)
@@ -319,6 +355,7 @@ class Fenetre(QMainWindow):
         self.non_reussi.setChecked(False)
         self.invalider()
         self.onglets.setCurrentIndex(0)
+        self.etat_initial = self.valeurs()
 
     @staticmethod
     def remplir(table, lignes):
@@ -348,38 +385,116 @@ class Fenetre(QMainWindow):
         self.invalider()
         try:
             s = simuler(self.valeurs(), self.ref)
-            d, r = s.dossier, s.resultat
-            t = termes(d.est_employe, d.sous_groupe_id)
-            self.remplir(self.retenues, ((p.periode.employeur, date_fr(p.periode.debut),
-                date_fr(p.debut_retenu), date_fr(p.periode.fin), date_fr(p.fin_retenue),
-                p.mois//12, p.mois%12) for p in r.periodes))
-            self.remplir(self.carriere, s.lignes())
-            self.resume.setText(f"{d.nom} — {t['fiche']}\n{t['debut']} : {date_fr(r.nomination_definitive)}  |  "
-                f"Bonification : {r.bonification_mois//12} a. {r.bonification_mois%12} m.  |  "
-                f"Départ fictif : {date_fr(r.debut_fictif)}\n{s.fin()}")
-            texte = ["Conditions et hypothèses", *s.hypotheses(), t["reference_55"],
-                     "Autres accessoires exclus.", "", "Bases légales", NOTE_BASES]
-            for rubrique in s.bases():
-                texte.append(rubrique.titre)
-                for reference in rubrique.references:
-                    texte.append(f"{reference.libelle} — {reference.url}")
-                if rubrique.note:
-                    texte.append(rubrique.note)
-            self.conditions.setPlainText("\n".join(texte))
+            self.afficher_fiche(s.fiche())
             self.simulation = s
-            self.pdf_btn.setEnabled(True)
-            self.xlsx_btn.setEnabled(True)
-            self.onglets.setCurrentIndex(1)
+            self.sauver_btn.setEnabled(True)
         except ErreurCalcul as exc:
             self.message("Calcul impossible", str(exc))
         except Exception:
             self.message("Calcul impossible", "Erreur interne. Aucune donnée n'a été journalisée.")
 
-    def exporter(self, format):
+    def afficher_fiche(self, fiche):
+        self.remplir(self.retenues, fiche["retenues"])
+        self.remplir(self.carriere, fiche["lignes"])
+        self.resume.setText(fiche["resume"])
+        self.conditions.setPlainText(fiche["conditions"])
+        self.pdf_btn.setEnabled(True)
+        self.xlsx_btn.setEnabled(True)
+        self.onglets.setCurrentIndex(1)
+
+    def confirme_perte(self):
+        if self.etat_initial is None or self.valeurs() == self.etat_initial:
+            return True
+        return QMessageBox.question(self, "Dossier non enregistré",
+            "Abandonner les modifications non enregistrées ?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
+
+    def nouveau_dossier(self):
+        if self.confirme_perte():
+            self.effacer()
+
+    def closeEvent(self, event):
+        if self.isVisible() and not self.confirme_perte():
+            event.ignore()
+        else:
+            event.accept()
+
+    def enregistrer(self):
         if self.simulation is None:
             return
-        t = termes(self.simulation.dossier.est_employe, self.simulation.dossier.sous_groupe_id)
-        chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la fiche", t["fichier"] + "." + format,
+        try:
+            v = self.valeurs()
+            identite_valide(v)
+            s = self.simulation
+            revision = self.base.enregistrer(v, s.fiche(), resultat_serialise(s.resultat),
+                    s.exporter("pdf"), s.exporter("xlsx"),
+                    dossier_ouvert=self.dossier_ouvert, parent_id=self.revision_ouverte)
+            self.dossier_ouvert = v["matricule"]
+            self.revision_ouverte = revision
+            self.champs["matricule"].setReadOnly(True)
+            self.etat_initial = self.valeurs()
+            self.sauver_btn.setEnabled(False)
+            self.liste.actualiser()
+            self.statusBar().showMessage(f"Dossier enregistré — révision {revision}.", 6000)
+        except (ErreurBase, ErreurCalcul) as exc:
+            self.message("Enregistrement impossible", str(exc))
+        except Exception:
+            self.message("Enregistrement impossible", "La base locale n’a pas pu être mise à jour.")
+
+    def restaurer_entrees(self, v):
+        self.effacer()
+        self.statut.setCurrentIndex(self.statut.findData(v["statut"]))
+        self.groupe.setCurrentIndex(self.groupe.findData(v["groupe"]))
+        self.sous_groupe.setCurrentIndex(self.sous_groupe.findData(v["sous_groupe_id"]))
+        self.duree.setCurrentIndex(self.duree.findText(v["duree_service"]))
+        self.reduction.setValue(int(v["reduction"]))
+        for k,w in self.champs.items():
+            w.setText(afficher_iso(v[k]) if isinstance(w,ChampDate) else v[k])
+        self.non_reussi.setChecked(v["examen_non_reussi"])
+        for p in v["periodes"]:
+            self.ajouter_periode()
+            i = self.periodes.rowCount()-1
+            self.periodes.setItem(i,0,QTableWidgetItem(p["employeur"]))
+            for j,k in ((1,"debut"),(2,"fin")):
+                self.periodes.cellWidget(i,j).setText(afficher_iso(p[k]))
+
+    def ouvrir_dossier(self, matricule, revision):
+        if not self.confirme_perte():
+            return
+        try:
+            archive = self.base.ouvrir(matricule, revision)
+            self.restaurer_entrees(archive["entrees"])
+            self.dossier_ouvert = matricule
+            self.revision_ouverte = revision
+            self.champs["matricule"].setReadOnly(True)
+            self.archive = archive
+            self.afficher_fiche(archive["fiche"])
+            self.sauver_btn.setEnabled(False)
+            self.etat_initial = self.valeurs()
+            self.statusBar().showMessage(f"Révision {revision} chargée sans recalcul.")
+        except Exception:
+            self.message("Ouverture impossible", "La révision locale ne peut pas être ouverte.")
+
+    def supprimer_dossier(self, matricule):
+        if QMessageBox.question(self, "Supprimer le dossier",
+                "Supprimer le dossier et toutes ses révisions ? Les fichiers exportés et sauvegardes ne sont pas supprimés.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.base.supprimer(matricule)
+            if self.dossier_ouvert == matricule:
+                self.effacer()
+            self.liste.actualiser()
+        except Exception:
+            self.message("Suppression impossible", "La base locale n’a pas pu être mise à jour.")
+
+    def exporter(self, format):
+        if self.simulation is None and self.archive is None:
+            return
+        fichier_nom = self.archive["fiche"]["fichier"] if self.archive else termes(self.simulation.dossier.est_employe, self.simulation.dossier.sous_groupe_id)["fichier"]
+        chemin, _ = QFileDialog.getSaveFileName(self, "Enregistrer la fiche", fichier_nom + "." + format,
                                                 f"Document {format.upper()} (*.{format})")
         if not chemin:
             return
@@ -388,7 +503,7 @@ class Fenetre(QMainWindow):
             self.message("Extension incorrecte", "Choisissez un fichier avec l'extension ." + format)
             return
         try:
-            donnees = self.simulation.exporter(format)
+            donnees = self.archive[format] if self.archive else self.simulation.exporter(format)
             fichier = QSaveFile(chemin)
             if not fichier.open(QIODevice.OpenModeFlag.WriteOnly):
                 raise OSError()
@@ -408,9 +523,18 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("Carrières LU Desktop")
     style_application(app)
-    fenetre = Fenetre()
-    fenetre.show()
-    return app.exec()
+    chemin = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppLocalDataLocation)) / "dossiers.sqlite3"
+    try:
+        base = BaseDossiers(chemin)
+    except Exception:
+        QMessageBox.critical(None, "Base locale", "Impossible d’ouvrir la base locale. Aucune réinitialisation automatique.")
+        return 1
+    try:
+        fenetre = Fenetre(base)
+        fenetre.show()
+        return app.exec()
+    finally:
+        base.fermer()
 
 
 if __name__ == "__main__":
