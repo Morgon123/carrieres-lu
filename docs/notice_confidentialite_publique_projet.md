@@ -4,21 +4,25 @@
 
 ## Responsable du traitement
 
-Carrières LU est exploité par [identité juridique et coordonnées du responsable]. Pour les questions relatives aux données personnelles : [adresse de contact dédiée]. [Coordonnées du DPO si applicable.]
+Carrières LU est un projet privé indépendant, sans affiliation à une administration de l'État ou à une commune. Il est exploité par [nom et coordonnées du responsable du traitement, personne physique à confirmer]. Pour les questions relatives aux données personnelles : [adresse de contact dédiée]. [Coordonnées du DPO si applicable.]
 
 ## Finalités et données traitées
 
 Le simulateur permet d'établir à titre indicatif une carrière de fonctionnaire ou d'employé communal luxembourgeois et de produire les fichiers PDF et Excel demandés. Il ne rend aucune décision administrative, ne détermine pas de droit individuel et ne se substitue pas à l'autorité compétente.
 
-Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs. Privilégiez une simulation sans nom, ou utilisez le champ nom modifiable dans le PDF après téléchargement. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données de tiers sans être autorisé à le faire ni de données sensibles dans les champs libres.
+Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs. Privilégiez une simulation sans nom, ou utilisez le champ nom modifiable dans le PDF après téléchargement. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données sensibles dans les champs libres. [Périmètre recommandé pour la bêta, à confirmer : simulations personnelles, fictives ou effectivement anonymes, sans dossier identifiable de tiers.]
 
 Les dates et paramètres nécessaires sont indiqués dans le formulaire ; leur absence peut empêcher le calcul. Le service traite également des métadonnées de connexion pour son fonctionnement, sa sécurité et la prévention des abus.
 
 ## Bases juridiques
 
-[Identifier et justifier séparément la base de l'article 6 RGPD pour la simulation, les exports, la sécurité, les journaux et la gestion des demandes de droits. Si intérêt légitime : décrire précisément l'intérêt poursuivi et établir la mise en balance. Si consentement : préciser son retrait. Si mission publique : identifier le texte qui fonde la mission.]
+[Bases proposées, à valider après l'analyse de nécessité et de mise en balance :]
 
-Le choix dépend notamment de l'identité de l'exploitant et de son éventuel statut public. Ne pas présumer que l'usage volontaire d'un formulaire constitue un consentement valable ni qu'un simulateur privé exerce une mission publique.
+- Simulation et exports demandés : intérêt légitime (article 6, paragraphe 1, point f) du RGPD), consistant à fournir un outil indépendant de compréhension et de projection des carrières.
+- Sécurité, disponibilité et journaux techniques nécessaires : intérêt légitime consistant à protéger le service et les données, prévenir les abus et résoudre les incidents.
+- Respect des obligations applicables en matière de protection des données : obligation légale (article 6, paragraphe 1, point c), notamment pour le traitement des demandes de droits et les notifications requises.
+
+Le projet ne revendique aucune mission d'autorité publique. Voir l'[analyse préparatoire de l'intérêt légitime](analyse_interet_legitime.md). Le traitement de dossiers identifiables de tiers reste à arbitrer séparément.
 
 ## Destinataires et transferts
 
@@ -36,7 +40,7 @@ Les fichiers téléchargés sont conservés sur l'appareil de l'utilisateur sous
 
 ## Droits des personnes
 
-Selon les conditions du RGPD et la base juridique applicable, vous pouvez demander l'accès, la rectification, l'effacement, la limitation, exercer votre droit d'opposition ou demander la portabilité des données. [Préciser le retrait du consentement si pertinent.] Contact : [adresse dédiée]. L'absence de dossier enregistré peut limiter la possibilité de retrouver une simulation passée ; ne pas demander de données supplémentaires uniquement pour identifier une personne lorsque cela n'est pas nécessaire (art. 11 RGPD).
+Selon les conditions du RGPD, vous pouvez demander l'accès, la rectification, l'effacement ou la limitation des données. **Vous pouvez vous opposer, pour des raisons tenant à votre situation particulière, aux traitements fondés sur l'intérêt légitime (article 21 du RGPD).** Contact : [adresse dédiée]. La portabilité n'est pas applicable aux traitements reposant uniquement sur l'intérêt légitime ou une obligation légale. L'absence de dossier enregistré peut limiter la possibilité de retrouver une simulation passée ; ne pas demander de données supplémentaires uniquement pour identifier une personne lorsque cela n'est pas nécessaire (art. 11 RGPD).
 
 Vous pouvez introduire une réclamation auprès de la Commission nationale pour la protection des données (CNPD), https://cnpd.public.lu/.
 
