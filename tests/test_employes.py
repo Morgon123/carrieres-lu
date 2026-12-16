@@ -182,6 +182,7 @@ class EmployesTests(unittest.TestCase):
                 avant,resultat=html.text.split('id="resultats"',1)
                 self.assertIn(AVERTISSEMENT,avant)
                 self.assertNotIn(AVERTISSEMENT,resultat)
+                self.assertIn("Simulation non officielle — Règles au 01/08/2026 — Résultats indicatifs.",resultat)
                 titre="Fiche de traitement" if statut=="FONCTIONNAIRE" else "Fiche d’indemnité"
                 self.assertIn(f'<h2 id="titre-resultats">{titre}</h2>',resultat)
                 pdf=client.post("/imprimer",data=data)
@@ -207,6 +208,9 @@ class EmployesTests(unittest.TestCase):
                 for sheet in load_workbook(BytesIO(xlsx.content),rich_text=True):
                     cell=next(c for row in sheet for c in row
                               if str(c.value)=="Avertissement : "+AVERTISSEMENT)
+                    self.assertIn("SIMULATION NON OFFICIELLE",sheet["B2"].value)
+                    self.assertIn("Simulation non officielle",sheet.oddFooter.center.text)
+                    self.assertIn("01/08/2026",sheet.oddFooter.center.text)
                     self.assertTrue(cell.value[0].font.b)
                     self.assertFalse(cell.value[1].font.b)
                     self.assertEqual(cell.value[0].font.color.rgb,"FF8B2525")
