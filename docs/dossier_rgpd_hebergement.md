@@ -61,3 +61,26 @@ Responsable et coordonnées : à renseigner dans le registre privé. Référence
 ## 5. Blocage avant publication
 
 Confirmer l'identité et le canal de contact public, le forfait et la région Railway, le DPA et les transferts, les délais de conservation, la mise en balance, les modalités des droits et le contrôle de l'hébergeur. La notice provisoire n'est pas remplacée à ce stade. Les contrôles de charge et du proxy restent à réaliser dans l'environnement privé. Le verrou de publication dans le code reste fermé. Les documents ne constituent pas une certification juridique ni une validation des dispositions contractuelles propres au compte.
+
+## 6. Choix de l'exploitant et préparation de la notice
+
+Le 16.12.2026, l'exploitant a confirmé le forfait Hobby, son intention de créer une adresse électronique dédiée et l'absence de choix définitif du domaine. Selon la documentation Railway déjà recensée, le forfait Hobby offre sept jours de visibilité des journaux ; le délai réel d'effacement demeure à confirmer auprès du fournisseur. Le domaine Railway ou un domaine personnalisé restent possibles ; le futur hôte exact sera défini lors de la configuration de la bêta.
+
+La notice préparée dans `app/templates/notice_publique.html` est configurable à l'exécution, sans inscrire les coordonnées dans le dépôt. Renseigner les variables **uniquement dans le service concerné**, pas dans les variables partagées héritées par la production. Les valeurs sont du texte brut, sur une ligne, destinées à être affichées publiquement après autorisation ; elles ne sont pas des secrets à insérer dans la notice. Ne jamais y mettre un mot de passe, un jeton, une adresse privée non destinée à publication ou des données de tiers.
+
+| Variable | Contenu à fournir après vérification |
+|---|---|
+| CARRIERES_PRIVACY_CONTROLLER | Identité réelle et coordonnées appropriées du responsable |
+| CARRIERES_PRIVACY_EMAIL | Adresse de contact dédiée, fonctionnelle |
+| CARRIERES_PRIVACY_RECIPIENTS | Prestataires, catégories de destinataires et accès autorisés |
+| CARRIERES_PRIVACY_TRANSFERS | Pays, transferts, mécanismes et garanties vérifiés |
+| CARRIERES_PRIVACY_RETENTION | Métadonnées et durées effectives ou critères de conservation confirmés par Railway |
+| CARRIERES_PRIVACY_RIGHTS_RETENTION | Durée ou critères de conservation proportionnés des demandes de droits et incidents |
+| CARRIERES_PRIVACY_DATE | Date de version validée, AAAA-MM-JJ |
+| CARRIERES_PRIVACY_DPO | Facultatif, coordonnées du DPO si désigné |
+| CARRIERES_PRIVACY_PREVIEW | yes pour un aperçu de la future notice uniquement en mode privé protégé par mot de passe |
+| CARRIERES_PRIVACY_APPROVED | Ne pas définir à yes avant validation réelle du contenu, de la licéité et des garanties |
+
+Le contrôle de configuration vérifie présence, longueur, date et syntaxe simple du courriel ; il ne valide pas les faits, le contrat ni la licéité. L'aperçu décrit le futur quota public même si le quota reste désactivé sur le service de test ; il est marqué comme aperçu. En cas de valeurs manquantes/invalides, la version privée conserve l'information provisoire. Le mode public exige la configuration complète, une approbation explicite et toutes les conditions de publication antérieures, notamment le verrou source fermé par défaut. Ne pas modifier ce verrou à cette étape. La base juridique inscrite dans le modèle correspond à la mise en balance préparatoire (art. 6(1)(f) et 6(1)(c) selon finalité), à confirmer avant approbation.
+
+Prochaines actions de l'exploitant : créer le courriel dédié ; envoyer la demande préparée à Railway et conserver les réponses en privé ; terminer la mise en balance et les contrôles de configuration. Les tests de performance et proxy restent à effectuer depuis le poste privé autorisé.
