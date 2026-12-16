@@ -70,26 +70,26 @@ jobs:
       - name: Vérifier les documents du programme gelé
         shell: bash
         run: |
-          python -c "from pathlib import Path; import os; from pypdf import PdfReader; from openpyxl import load_workbook; p=Path(os.environ['RUNNER_TEMP'])/'carrieres-lu-recette'; assert len(list(p.glob('*.pdf')))==2; assert len(list(p.glob('*.xlsx')))==2; assert all(PdfReader(f).get_fields()['nom']['/V']=='Élodie Exemple' for f in p.glob('*.pdf')); assert all(load_workbook(f).active['I3'].value=='Élodie Exemple' for f in p.glob('*.xlsx')); print('PDF et XLSX du programme gelé validés')"
+          python -c "from pathlib import Path; import os; from pypdf import PdfReader; from openpyxl import load_workbook; p=Path(os.environ['RUNNER_TEMP'])/'carrieres-lu-recette'; assert len(list(p.glob('*.pdf')))==2; assert len(list(p.glob('*.xlsx')))==2; assert all(not PdfReader(f).get_fields() and 'Élodie Exemple' in PdfReader(f).pages[0].extract_text() for f in p.glob('*.pdf')); assert all(load_workbook(f).active['I3'].value=='Élodie Exemple' for f in p.glob('*.xlsx')); print('PDF et XLSX du programme gelé validés')"
       - name: Archive Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path dist/CarrieresLU -DestinationPath packages/CarrieresLU-Desktop-0.1-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Desktop-0.1-windows-x64.zip
+          Compress-Archive -Path dist/CarrieresLU -DestinationPath packages/CarrieresLU-Desktop-0.1.1-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Desktop-0.1.1-windows-x64.zip
           $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - name: Archive Linux
         if: runner.os == 'Linux'
         run: |
           mkdir -p packages
-          tar -C dist -czf packages/CarrieresLU-Desktop-0.1-linux-x64.tar.gz CarrieresLU
+          tar -C dist -czf packages/CarrieresLU-Desktop-0.1.1-linux-x64.tar.gz CarrieresLU
           cd packages
-          sha256sum CarrieresLU-Desktop-0.1-linux-x64.tar.gz > CarrieresLU-Desktop-0.1-linux-x64.tar.gz.sha256
+          sha256sum CarrieresLU-Desktop-0.1.1-linux-x64.tar.gz > CarrieresLU-Desktop-0.1.1-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Desktop-0.1-${{ matrix.plateforme }}
+          name: CarrieresLU-Desktop-0.1.1-${{ matrix.plateforme }}
           path: packages/*
           if-no-files-found: error
           compression-level: 0
