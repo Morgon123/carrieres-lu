@@ -20,12 +20,14 @@ Un nombre inférieur de CVE ne suffit pas : comparer les vulnérabilités distin
 
 Références : [image Python officielle](https://hub.docker.com/_/python), [Distroless](https://github.com/GoogleContainerTools/distroless), [compatibilité ABI Python](https://github.com/GoogleContainerTools/distroless/blob/main/python3/README.md).
 
-## Résultats provisoires
+## Résultats de l'expérience initiale
 
 Référence Debian Trixie Slim : 106 tests réussis, audit Python et npm réussis ; 49 occurrences HIGH, zéro CRITICAL (audit 49749134178). RAM du conteneur restreint précédent : 54,25 Mio après essai.
 
 Distroless : build, protections, refus par défaut, HTTP, Chromium et exports personnalisés réussis. Image inspectée : 41 280 894 octets ; Python Debian 3.13.5 ; RAM après essai 56,53 Mio. Trivy : 35 occurrences HIGH, zéro CRITICAL, notamment Python et Expat ; échec strict. Ne pas retenir en l'état. Digest du constructeur : python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 ; runtime : gcr.io/distroless/python3-debian13@sha256:ea9e345788506e3b546f48ac256f461ab4c98bd08360878ae27fb1ec500304f0.
 
-Alpine : build, protections, refus par défaut, HTTP et Chromium réussis ; résultat du scanner à relever.
+Alpine : build, protections, refus par défaut, HTTP et Chromium réussis ; audit strict réussi (0 HIGH, 0 CRITICAL détectés). Image inspectée : 38 113 530 octets ; Python 3.12.16 ; RAM après essai 50,84 Mio. Digest : python@sha256:7e8fa302a22b218fe786f6ec9eb7c04398282d58c6b95cc43147aad869d295b5. Trivy détecte Alpine 3.25.0, 38 paquets OS et les métadonnées Python, mais affiche un avertissement « This OS version is not on the EOL list ». La [documentation de couverture Trivy](https://trivy.dev/docs/latest/guide/coverage/os/) consultée ne liste explicitement que jusqu'à 3.22. La [branche Alpine 3.25](https://alpinelinux.org/releases/) est officielle et maintenue ; sa [base secdb](https://secdb.alpinelinux.org/v3.25/) dispose de données main/community actualisées le 15.12.2026. La version 3.25.1 a été publiée le 15.12.2026. Il faut vérifier la couverture effective du scanner et les avis officiels sur l'inventaire exact, ainsi que l'état des correctifs de l'interpréteur Python et des composants natifs intégrés dans les wheels. Un résultat nul n'est pas une preuve d'absence de vulnérabilité.
+
+**Décision provisoire : Alpine est la candidate préférée**, conservant Python 3.12 et les fonctionnalités. Pas de promotion immédiate : vérifier les avis indépendamment, tous les tests Python dans l'environnement musl, les privilèges du runtime sans restrictions supplémentaires et les digests. Distroless est rejeté en l'état. Aucune modification du Dockerfile déployé.
 
 Toutes les mesures RAM sont des instantanés après test, pas des pics ni des mesures Railway. Le verrou public demeure fermé.
