@@ -11,7 +11,7 @@
   <script defer src="/static/formulaire.js?v={{ version_static['formulaire.js'] }}"></script>
 </head>
 <body>
-<header class="site-header"><div class="wrap header-inner"><a href="/" class="brand">Carrières <span>LU</span></a><span>Fonctionnaires et employés communaux · Prototype V1</span></div></header>
+<header class="site-header"><div class="wrap header-inner"><a href="/" class="brand">Carrières <span>LU</span></a><span>Fonctionnaires et employés communaux · Simulation indépendante</span></div></header>
 {% macro etat(champ) -%}
 aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-invalid="true"{% endif %}
 {%- endmacro %}
@@ -20,7 +20,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
 {%- endmacro %}
 <main class="wrap">
   <div class="intro"><h1>Établissement de la carrière</h1><p>Calculez la bonification d'ancienneté, le traitement initial et le développement de la carrière en points indiciaires.</p></div>
-  <aside class="avertissement no-print"><strong>Avertissement</strong><p>{{ avertissement }}</p></aside>
+  <aside class="avertissement no-print"><strong>Avertissement</strong><p>{{ avertissement }} <a href="/conditions-utilisation" target="_blank" rel="noopener noreferrer">Conditions d’utilisation</a>.</p></aside>
   <aside class="privacy-notice no-print" aria-label="Confidentialité">
     <strong>Confidentialité des données</strong>
     <p>Les noms et employeurs facultatifs restent dans cette page et sont ajoutés aux documents sur votre appareil. Ils ne sont pas transmis par le formulaire. Les dates et paramètres nécessaires au calcul sont transmis au serveur et peuvent permettre une identification. Utilisez des données fictives ou effectivement anonymisées ; aucun dossier réel identifiable de tiers n’est autorisé. <a href="/confidentialite" target="_blank" rel="noopener noreferrer">En savoir plus</a>.</p>
@@ -104,6 +104,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
   {% if r %}
   <section id="resultats" aria-labelledby="titre-resultats">
     <div class="result-header"><div><p class="eyebrow">RÉSULTAT DE LA SIMULATION</p><h2 id="titre-resultats">{{ t.fiche }}</h2></div><div class="result-actions no-print"><button type="submit" form="export-fiche" formaction="/imprimer" class="secondary" id="imprimer" title="Télécharger la fiche PDF avec champ nom modifiable">Exporter vers PDF</button><button type="submit" form="export-fiche" class="primary">Exporter vers Excel</button></div></div>
+    <aside class="avertissement" aria-label="Portée des résultats"><strong>Simulation non officielle</strong><p>{{ avertissement }}</p></aside>
     <div class="identity-banner"><strong class="identity-name">{{ dossier.nom }}</strong><strong class="identity-group">{{ sous_groupes[r.sous_groupe_id].groupe }} — {{ sous_groupes[r.sous_groupe_id].libelle }}</strong></div>
     <form id="export-fiche" method="post" action="/exporter" hidden>
       {% for cle, valeur in v.items() %}
@@ -171,6 +172,6 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
   </section>
   {% endif %}
 </main>
-<footer class="wrap footer">Carrières LU · Prototype de simulation · <a href="/confidentialite">Confidentialité</a></footer>
+<footer class="wrap footer">Carrières LU · Simulation indépendante · <a href="/conditions-utilisation">Conditions d’utilisation</a> · <a href="/confidentialite">Confidentialité</a></footer>
 </body>
 </html>
