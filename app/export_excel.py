@@ -76,6 +76,11 @@ def mise_en_page(ws, last_col, last_row):
     ws.page_margins = PageMargins(left=.35, right=.35, top=.45, bottom=.45,
                                  header=.15, footer=.2)
     ws.print_options.horizontalCentered = True
+    ws.oddFooter.center.text = "Carrières LU — Simulation non officielle — Règles au 01/08/2026"
+    ws.oddFooter.center.size = 9
+    ws.oddFooter.center.font = "Calibri,Regular"
+    ws.oddFooter.right.text = "Page &P / &N"
+    ws.oddFooter.right.size = 9
     ws.print_area = f"B1:{get_column_letter(last_col)}{last_row}"
 
 
@@ -94,6 +99,8 @@ def exporter_fiche(d, r, ref, natures, fins):
     ws.sheet_format.defaultRowHeight = 16
     ecrire(ws, 1, 2, 23, t["fiche"].upper(), bold=True, border=True, size=13)
     ws.row_dimensions[1].height = 23
+    ecrire(ws,2,2,23,"SIMULATION NON OFFICIELLE — Résultats indicatifs",bold=True,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
+    ws.row_dimensions[2].height = 20
     sous = ref.sous_groupes[r.sous_groupe_id]
     groupe = f'{sous["groupe"]} - {sous["libelle"]}'
     age = ajouter_mois(d.naissance.replace(day=1), 55*12+1)
@@ -170,6 +177,8 @@ def exporter_fiche(d, r, ref, natures, fins):
     for col,w in {"A":2,"B":45,"C":19,"D":19,"E":18}.items():
         detail.column_dimensions[col].width = w
     ecrire(detail,1,2,5,"CONDITIONS ET HYPOTHÈSES",bold=True,border=True,size=13)
+    ecrire(detail,2,2,5,"SIMULATION NON OFFICIELLE — Résultats indicatifs",bold=True,align="left",size=10,fill=FOND_AVERTISSEMENT,color=ROUGE)
+    detail.row_dimensions[2].height = 24
     ecrire(detail,3,2,5,f"{t['periode']} : {d.duree_service} mois — réduction : {d.reduction} mois.",align="left")
     for col,val in [(2,"Condition"),(3,"Date saisie"),(4,"Date d'effet")]:
         ecrire(detail,5,col,col,val,bold=True,fill=BLEU,border=True)
@@ -217,6 +226,6 @@ def exporter_fiche(d, r, ref, natures, fins):
             detail.row_dimensions[row].height = max(22,14*((len(rubrique.note)+79)//80))
     row += 1
     ecrire_avertissement(detail,row,5)
-    detail.row_dimensions[row].height = 56
+    detail.row_dimensions[row].height = 68
     mise_en_page(detail,5,row)
     return enregistrer_memoire(wb)
