@@ -41,3 +41,7 @@ Le workflow desktop-qt.yml installe uniquement les dépendances desktop et pypdf
 Pas encore d'exécutable autonome, d'installateur, de signature de code ni de sauvegarde/reprise de dossier. Les exports utilisent les limites de caractères et de mise en page de 0.2 ; tester les cas longs et les caractères non pris en charge. La validation métier des carrières reste identique à 0.2. Les documents enregistrés peuvent être copiés ou synchronisés par le système ou l'utilisateur : l'application n'impose pas de chiffrement des fichiers ou de contrôle d'accès.
 
 Avant distribution : emballage par plateforme (p. ex. PyInstaller en dossier, données CSV incluses), vérification de la compatibilité des distributions, licences et notices de redistribution Qt/PySide (LGPLv3/GPLv3 ou commerciale selon composants), audit des bibliothèques natives, tests hors réseau et test réel de l'exécutable, procédure de mise à jour manuelle des règles et dépendances. Les activités de support, distribution et éventuelles futures mises à jour devront être analysées séparément au regard de la confidentialité. Ne pas présenter ce prototype comme une certification de conformité.
+
+## Évolution prévue
+
+Voir l'[architecture cible desktop](architecture_desktop.md) et le [modèle logique SQLite](modele_donnees_desktop.md) pour les dossiers sauvegardés, la modification des lignes, le référentiel éditable et le calendrier des réformes. Ces documents définissent le plan de réalisation ; le prototype actuel reste sans persistance et calcule toujours selon les règles fixes de 0.2.
