@@ -63,6 +63,17 @@ class ExportPdfTests(unittest.TestCase):
         ordre = [str(w.get("/T")) for w in widgets]
         self.assertLess(ordre.index("employeur_2"),ordre.index("employeur_1"))
 
+    def test_avertissement_dans_la_marge(self):
+        from reportlab.platypus import Paragraph
+        from reportlab.lib.pagesizes import A4
+        from xml.sax.saxutils import escape
+        from app.export_pdf import MARGIN, MARGE_BASSE, para, WARNING
+        from app.terminologie import AVERTISSEMENT
+        p = Paragraph("<b>Avertissement :</b> " + escape(AVERTISSEMENT),
+                      para("",8,color=WARNING).style)
+        _, hauteur = p.wrap(A4[0]-2*MARGIN-10,MARGE_BASSE)
+        self.assertLessEqual(23+hauteur+10,MARGE_BASSE)
+
     def test_longue_fiche(self):
         # 84 périodes distinctes d'un mois, pour forcer la pagination.
         dates = [f"{2010+i//12:04d}-{i%12+1:02d}-01" for i in range(85)]
@@ -70,6 +81,8 @@ class ExportPdfTests(unittest.TestCase):
         pdf = self.exporter(employeur=noms,debut=dates[:-1],fin=dates[1:])
         self.assertGreater(len(pdf.pages),2)
         texts = [p.extract_text() for p in pdf.pages]
+        from app.terminologie import AVERTISSEMENT
+        self.assertTrue(all(AVERTISSEMENT in " ".join(t.split()) for t in texts))
         self.assertIn("Conditions et hypothèses",texts[-1])
         self.assertTrue(all("Conditions et hypothèses" not in t for t in texts[:-1]))
         fiche = "\n".join(texts[:-1])
