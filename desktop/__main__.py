@@ -3,7 +3,6 @@ from pathlib import Path
 from datetime import date
 import sys
 from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer, QStandardPaths, QSignalBlocker
-from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QGroupBox, QLabel, QLineEdit, QComboBox, QSpinBox, QCheckBox, QPushButton,
@@ -128,7 +127,8 @@ class Fenetre(QMainWindow):
                     self.revisions.addItem(f"Révision {r['id']} — {r['cree_utc'][:16].replace('T',' ')} UTC",r["id"])
                 self.revisions.setCurrentIndex(self.revisions.findData(self.revision_ouverte))
                 v = self.valeurs()
-                self.identite_active.setText(f"{v['nom']} {v['prenom']} — {self.dossier_ouvert}")
+                self.identite_active.setText(f"{v['nom']} {v['prenom']} — {self.dossier_ouvert}" +
+                    ("  •  Modifications en cours" if self.etat_initial is not None and v != self.etat_initial else ""))
             self.revisions.setEnabled(self.dossier_ouvert is not None and self.revisions.count()>0)
         ouvert = self.revision_ouverte is not None
         self.recharger_action.setEnabled(ouvert)
@@ -136,9 +136,12 @@ class Fenetre(QMainWindow):
         self.supprimer_dossier_action.setEnabled(self.dossier_ouvert is not None)
 
     def charger_personne(self, matricule):
-        revisions = self.base.revisions(matricule)
-        if revisions:
-            self.ouvrir_dossier(matricule,revisions[0]["id"],onglet=0)
+        try:
+            revisions = self.base.revisions(matricule)
+            if revisions:
+                self.ouvrir_dossier(matricule,revisions[0]["id"],onglet=0)
+        except Exception:
+            self.message("Ouverture impossible", "Impossible de lire les révisions du dossier.")
 
     def changer_revision(self, index):
         revision = self.revisions.itemData(index) if index>=0 else None
@@ -164,6 +167,7 @@ class Fenetre(QMainWindow):
         w = ChampDate() if date else QLineEdit()
         if not date:
             w.setMaxLength(32 if cle == "matricule" else 200)
+        w.setMaximumWidth(145 if date else 185 if cle == "matricule" else 400)
         w.textChanged.connect(self.invalider)
         self.champs[cle] = w
         return w
@@ -187,11 +191,14 @@ class Fenetre(QMainWindow):
         f.addRow("Prénom *", self.champ_texte("prenom"))
         f.addRow("Date de naissance *", self.champ_texte("naissance", True))
         self.statut = QComboBox()
+        self.statut.setMaximumWidth(400)
         self.statut.addItem("Fonctionnaire communal", "FONCTIONNAIRE")
         self.statut.addItem("Employé communal", "EMPLOYE")
         f.addRow("Statut", self.statut)
         self.groupe = QComboBox()
+        self.groupe.setMaximumWidth(145)
         self.sous_groupe = QComboBox()
+        self.sous_groupe.setMaximumWidth(400)
         self.label_groupe = QLabel("Groupe de traitement *")
         self.label_sous = QLabel("Sous-groupe de traitement *")
         f.addRow(self.label_groupe, self.groupe)
@@ -202,10 +209,12 @@ class Fenetre(QMainWindow):
         self.label_entree = QLabel("Nomination provisoire *")
         f.addRow(self.label_entree, self.champ_texte("nomination_provisoire", True))
         self.duree = QComboBox()
+        self.duree.setMaximumWidth(100)
         self.duree.addItems(["24", "36"])
         self.duree.currentIndexChanged.connect(self.invalider)
         f.addRow("Durée normale (mois)", self.duree)
         self.reduction = QSpinBox()
+        self.reduction.setMaximumWidth(100)
         self.reduction.setRange(0, 12)
         self.reduction.valueChanged.connect(self.invalider)
         f.addRow("Réduction (mois)", self.reduction)
