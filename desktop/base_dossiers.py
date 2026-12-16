@@ -1,4 +1,4 @@
-"""Persistance locale explicite : dossiers uniques et révisions append-only.
+"""Persistance locale explicite : dossiers uniques et révisions enregistrées explicitement.
 
 Aucun accès réseau. Une révision conserve ses entrées, sa présentation, le
 résultat structuré et les deux documents effectivement produits. Le catalogue
@@ -120,7 +120,7 @@ class BaseDossiers:
             self.conn.rollback()
             raise
 
-    def enregistrer(self, entrees, fiche, resultat, pdf, xlsx, *, dossier_ouvert=None, parent_id=None):
+    def enregistrer(self, entrees, fiche, resultat, pdf, xlsx, *, dossier_ouvert=None, parent_id=None, remplacer_id=None):
         matricule, nom, prenom = identite_valide(entrees)
         if dossier_ouvert is not None and dossier_ouvert != matricule:
             raise ErreurBase("Le matricule du dossier ouvert ne peut pas être modifié. Créez un nouveau dossier.")
@@ -136,19 +136,60 @@ class BaseDossiers:
                 raise ErreurBase("Ce matricule existe déjà. Ouvrez le dossier enregistré pour créer une nouvelle révision.")
             if dossier_ouvert is not None and not existe:
                 raise ErreurBase("Le dossier n'existe plus.")
-            if existe:
-                self.conn.execute("UPDATE dossiers SET nom=?,prenom=?,nom_recherche=?,prenom_recherche=? WHERE matricule=?",
-                                  (nom,prenom,normaliser(nom),normaliser(prenom),matricule))
-            else:
+            if not existe:
                 self.conn.execute("INSERT INTO dossiers VALUES (?,?,?,?,?)",
                                   (matricule,nom,prenom,normaliser(nom),normaliser(prenom)))
-            cur = self.conn.execute("""INSERT INTO revisions
-                (matricule,parent_id,cree_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
-                (matricule,parent_id,datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                 "web-0.2/desktop-0.2", "2026-08-01",hash_catalogue(),
-                 j_entrees,j_fiche,j_resultat,pdf,xlsx))
-            return cur.lastrowid
+            if parent_id is not None and not self.conn.execute(
+                    "SELECT 1 FROM revisions WHERE matricule=? AND id=?", (matricule,parent_id)).fetchone():
+                raise ErreurBase("La révision d'origine n'existe plus.")
+            contenu = (datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                       "web-0.2/desktop-0.2.1", "2026-08-01", hash_catalogue(),
+                       j_entrees,j_fiche,j_resultat,pdf,xlsx)
+            if remplacer_id is not None:
+                if dossier_ouvert != matricule or remplacer_id != parent_id:
+                    raise ErreurBase("Seule la révision ouverte peut être remplacée.")
+                # La révision conserve son identité et sa propre ascendance.
+                # Les enfants ne désignent plus une copie exacte de leur parent.
+                # Détacher ces liens, sans toucher à leur contenu sauvegardé.
+                self.conn.execute("UPDATE revisions SET parent_id=NULL WHERE matricule=? AND parent_id=?",
+                                  (matricule,remplacer_id))
+                cur = self.conn.execute("""UPDATE revisions SET cree_utc=?,moteur=?,
+                    reference_statutaire=?,hash_catalogue=?,entrees=?,fiche=?,resultat=?,pdf=?,xlsx=?
+                    WHERE matricule=? AND id=?""", (*contenu,matricule,remplacer_id))
+                if cur.rowcount != 1:
+                    raise ErreurBase("Révision introuvable.")
+                revision = remplacer_id
+            else:
+                cur = self.conn.execute("""INSERT INTO revisions
+                    (matricule,parent_id,cree_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""", (matricule,parent_id,*contenu))
+                revision = cur.lastrowid
+            self.actualiser_identite(matricule)
+            return revision
+
+    def actualiser_identite(self, matricule):
+        # La liste suit la dernière révision par numéro, y compris si une
+        # révision plus ancienne est remplacée ou supprimée.
+        r = self.conn.execute("SELECT entrees FROM revisions WHERE matricule=? ORDER BY id DESC LIMIT 1",
+                              (matricule,)).fetchone()
+        if r is not None:
+            _,nom,prenom = identite_valide(json.loads(r["entrees"]))
+            self.conn.execute("UPDATE dossiers SET nom=?,prenom=?,nom_recherche=?,prenom_recherche=? WHERE matricule=?",
+                              (nom,prenom,normaliser(nom),normaliser(prenom),matricule))
+
+    def supprimer_revision(self, matricule, revision):
+        with self.transaction():
+            r = self.conn.execute("SELECT parent_id FROM revisions WHERE matricule=? AND id=?",
+                                  (matricule,revision)).fetchone()
+            if r is None:
+                raise ErreurBase("Révision introuvable.")
+            if self.conn.execute("SELECT count(*) FROM revisions WHERE matricule=?",
+                                 (matricule,)).fetchone()[0] <= 1:
+                raise ErreurBase("Dernière révision : utilisez Supprimer le dossier.")
+            self.conn.execute("UPDATE revisions SET parent_id=NULL WHERE matricule=? AND parent_id=?",
+                              (matricule,revision))
+            self.conn.execute("DELETE FROM revisions WHERE matricule=? AND id=?", (matricule,revision))
+            self.actualiser_identite(matricule)
 
     def chercher(self, matricule="", nom="", prenom=""):
         # instr : recherche littérale, sans joker SQL ; paramètres liés.
