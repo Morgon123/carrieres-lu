@@ -41,3 +41,18 @@ jobs:
             ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /scan/image.tar --scanners vuln \
             --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
+  navigateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit du graphe npm déclaré (complément, pas un SBOM des bundles)
+        run: |
+          mkdir -p "$RUNNER_TEMP/audit-npm"
+          cd "$RUNNER_TEMP/audit-npm"
+          printf '%s\n' '{"name":"carrieres-audit","version":"0.0.0","private":true,"dependencies":{"pdf-lib":"1.17.1","fflate":"0.8.4"}}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-fund --no-audit
+          npm ls --package-lock-only --all
+          npm audit --package-lock-only --omit=dev --audit-level=moderate
