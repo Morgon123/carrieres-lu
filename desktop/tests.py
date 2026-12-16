@@ -4,6 +4,8 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
+import sqlite3
+import json
 import unittest
 from unittest.mock import patch
 
@@ -17,7 +19,7 @@ from pypdf import PdfReader
 
 from app.engine.calcul import Referentiel, ErreurCalcul, calculer, Dossier, Periode
 from desktop.service import simuler, valeurs_initiales, identite_valide, resultat_serialise
-from desktop.base_dossiers import BaseDossiers, ErreurBase
+from desktop.base_dossiers import BaseDossiers, ErreurBase, DDL_V1, IDENTITE
 from desktop.__main__ import Fenetre
 
 
@@ -104,9 +106,14 @@ class BaseTests(unittest.TestCase):
             pdf,xlsx = s.exporter("pdf"),s.exporter("xlsx")
             b = BaseDossiers(chemin)
             try:
-                rev = b.enregistrer(v,fiche,resultat,pdf,xlsx)
                 with self.assertRaises(ErreurBase):
                     b.enregistrer(v,fiche,resultat,pdf,xlsx)
+                b.creer_personne(v)
+                self.assertEqual(b.chercher()[0]["nombre"],0)
+                with self.assertRaises(ErreurBase):
+                    b.creer_personne(v)
+                rev = b.enregistrer(v,fiche,resultat,pdf,xlsx,dossier_ouvert=v["matricule"])
+                self.assertEqual(b.ouvrir(v["matricule"],rev)["numero"],1)
                 self.assertEqual(len(b.chercher(matricule="0001",nom="EXEM",prenom="elodie")),1)
                 self.assertEqual(b.chercher(nom="' OR 1=1 --"),[])
                 self.assertEqual(b.chercher(nom="%"),[])
@@ -139,37 +146,99 @@ class BaseTests(unittest.TestCase):
         b = BaseDossiers(":memory:")
         v = donnees()
         m = v["matricule"]
+        autre = dict(v,matricule="0000000000002",nom="Autre")
         def sauver(v, **options):
             s = simuler(v,Referentiel())
             return b.enregistrer(v,s.fiche(),resultat_serialise(s.resultat),
-                                 s.exporter("pdf"),s.exporter("xlsx"),**options)
+                                 s.exporter("pdf"),s.exporter("xlsx"),dossier_ouvert=v["matricule"],**options)
         try:
-            r1 = sauver(v)
-            with self.assertRaises(ErreurBase):
-                b.supprimer_revision(m,r1)
-            r2 = sauver(dict(v,reduction="3"),dossier_ouvert=m,parent_id=r1)
+            b.creer_personne(v)
+            b.creer_personne(autre)
+            r1 = sauver(v,description="Calcul initial")
+            a1 = sauver(autre)
+            r2 = sauver(dict(v,reduction="3"),parent_id=r1)
+            self.assertEqual(b.ouvrir(autre["matricule"],a1)["numero"],1)
+            self.assertEqual(b.ouvrir(m,r2)["numero"],2)
             avant = b.ouvrir(m,r2)
-            self.assertEqual(sauver(dict(v,reduction="6",nom="Ancienne version"),
-                dossier_ouvert=m,parent_id=r1,remplacer_id=r1),r1)
-            self.assertEqual(b.chercher()[0]["nombre"],2)
-            self.assertEqual(b.chercher()[0]["nom"],"Exemple")
-            self.assertEqual(b.ouvrir(m,r1)["entrees"]["reduction"],"6")
+            original = b.ouvrir(m,r1)
+            self.assertEqual(sauver(dict(v,reduction="6"),parent_id=r1,remplacer_id=r1,
+                description="Correction"),r1)
+            nouveau = b.ouvrir(m,r1)
+            self.assertEqual(nouveau["numero"],1)
+            self.assertEqual(nouveau["cree_utc"],original["cree_utc"])
+            self.assertGreater(nouveau["modifie_utc"],original["modifie_utc"])
+            self.assertEqual(nouveau["description"],"Correction")
+            self.assertEqual(nouveau["entrees"]["reduction"],"6")
             apres = b.ouvrir(m,r2)
             for cle in ("entrees","fiche","resultat","pdf","xlsx"):
                 self.assertEqual(avant[cle],apres[cle])
             self.assertIsNone(apres["parent_id"])
-            r3 = sauver(dict(v,reduction="9"),dossier_ouvert=m,parent_id=r2)
+            b.renommer_revision(m,r1,"Nouveau titre")
+            self.assertEqual(b.ouvrir(m,r1)["description"],"Nouveau titre")
+            self.assertEqual(b.ouvrir(m,r1)["pdf"],nouveau["pdf"])
             b.supprimer_revision(m,r2)
-            self.assertIsNone(b.ouvrir(m,r3)["parent_id"])
-            self.assertEqual(len(b.revisions(m)),2)
-            with self.assertRaises(ErreurBase):
-                b.ouvrir(m,r2)
+            r3 = sauver(v,parent_id=r1)
+            self.assertEqual(b.ouvrir(m,r3)["numero"],3)
             b.supprimer_revision(m,r3)
-            self.assertEqual(b.chercher()[0]["nom"],"Ancienne version")
-            self.assertEqual(b.chercher()[0]["nombre"],1)
+            b.supprimer_revision(m,r1)
+            self.assertEqual(b.revisions(m),[])
+            self.assertEqual(b.personne(m)["nom"],"Exemple")
+            r4 = sauver(v)
+            self.assertEqual(b.ouvrir(m,r4)["numero"],4)
             self.assertFalse(b.conn.execute("PRAGMA foreign_key_check").fetchall())
+            with self.assertRaises(ErreurBase):
+                sauver(dict(v,naissance="1991-07-26"))
         finally:
             b.fermer()
+
+    def test_migration_v1_avec_sauvegarde(self):
+        with TemporaryDirectory() as tmp:
+            chemin = Path(tmp)/"dossiers.sqlite3"
+            v = donnees()
+            autre = dict(v,matricule="0000000000002",nom="Autre")
+            s = simuler(v,Referentiel())
+            pdf,xlsx = s.exporter("pdf"),s.exporter("xlsx")
+            fiche,resultat = json.dumps(s.fiche()),json.dumps(resultat_serialise(s.resultat))
+            conn = sqlite3.connect(chemin)
+            conn.executescript(DDL_V1)
+            for p in (v,autre):
+                conn.execute("INSERT INTO dossiers VALUES (?,?,?,?,?)",
+                    (p["matricule"],p["nom"],p["prenom"],p["nom"].lower(),"elodie"))
+            for id,p,parent in ((3,v,None),(7,autre,None),(9,v,3)):
+                conn.execute("""INSERT INTO revisions
+                    (id,matricule,parent_id,cree_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (id,p["matricule"],parent,"2026-12-16T10:00:00+00:00","v1","2026-08-01","hash",
+                     json.dumps(p),fiche,resultat,pdf,xlsx))
+            conn.commit()
+            conn.close()
+            b = BaseDossiers(chemin)
+            try:
+                self.assertEqual([r["numero"] for r in b.revisions(v["matricule"])],[2,1])
+                self.assertEqual(b.revisions(autre["matricule"])[0]["numero"],1)
+                self.assertEqual(b.personne(v["matricule"])["naissance"],v["naissance"])
+                self.assertEqual(b.ouvrir(v["matricule"],9)["parent_id"],3)
+                self.assertEqual(b.ouvrir(v["matricule"],9)["pdf"],pdf)
+                self.assertEqual(b.ouvrir(v["matricule"],9)["xlsx"],xlsx)
+                sauvegardes = list(Path(tmp).glob("*.bak"))
+                self.assertEqual(len(sauvegardes),1)
+                copie = sqlite3.connect(sauvegardes[0])
+                try:
+                    self.assertEqual(copie.execute("PRAGMA user_version").fetchone()[0],1)
+                    self.assertEqual(copie.execute("SELECT count(*) FROM revisions").fetchone()[0],3)
+                finally:
+                    copie.close()
+                b.supprimer_revision(v["matricule"],9)
+                rev = b.enregistrer(v,s.fiche(),resultat_serialise(s.resultat),pdf,xlsx,dossier_ouvert=v["matricule"])
+                self.assertEqual(b.ouvrir(v["matricule"],rev)["numero"],3)
+            finally:
+                b.fermer()
+            b = BaseDossiers(chemin)
+            try:
+                self.assertEqual(len(list(Path(tmp).glob("*.bak"))),1)
+                self.assertEqual(b.revisions(v["matricule"])[0]["numero"],3)
+            finally:
+                b.fermer()
 
 
 class ConditionsTests(unittest.TestCase):
@@ -200,6 +269,19 @@ class InterfaceTests(unittest.TestCase):
         try:
             self.assertFalse(w.pdf_btn.isEnabled())
             v = donnees()
+            self.assertFalse(w.calculer_btn.isEnabled())
+            for k in IDENTITE:
+                champ = w.champs[k]
+                champ.setText(afficher_iso(v[k]) if isinstance(champ,ChampDate) else v[k])
+            w.enregistrer_personne()
+            self.assertTrue(w.calculer_btn.isEnabled())
+            self.assertEqual(w.base.revisions(v["matricule"]),[])
+            self.assertEqual(w.liste.table.rowCount(),1)
+            w.effacer()
+            w.charger_personne(v["matricule"])
+            self.assertIsNone(w.revision_ouverte)
+            self.assertEqual(w.champs["naissance"].text(),"26-07-1990")
+            w.demander_description = lambda choix: "Test"
             for k, champ in w.champs.items():
                 champ.setText(afficher_iso(v[k]) if isinstance(champ, ChampDate) else v[k])
             w.groupe.setCurrentIndex(w.groupe.findData("B1"))
@@ -290,10 +372,19 @@ class InterfaceTests(unittest.TestCase):
                 with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
                     w.supprimer_revision(v["matricule"],rev2)
                 self.assertEqual(len(w.base.revisions(v["matricule"])),1)
-                self.assertFalse(w.supprimer_revision_action.isEnabled())
+                self.assertTrue(w.supprimer_revision_action.isEnabled())
                 self.assertEqual(w.revisions.currentData(),rev)
                 self.assertEqual(w.revision_ouverte,rev)
                 w.ouvrir_dossier(v["matricule"],rev)
+                w.demander_description = lambda choix: "Description corrigée"
+                w.renommer_revision()
+                self.assertIn("Description corrigée",w.revisions.currentText())
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                    w.supprimer_revision(v["matricule"],rev)
+                self.assertEqual(w.dossier_ouvert,v["matricule"])
+                self.assertIsNone(w.revision_ouverte)
+                self.assertFalse(w.supprimer_revision_action.isEnabled())
+                self.assertTrue(w.calculer_btn.isEnabled())
                 w.champs["nom"].setText("Autre simulation")
                 self.assertFalse(w.pdf_btn.isEnabled())
                 self.assertIsNone(w.simulation)
@@ -313,6 +404,9 @@ class InterfaceTests(unittest.TestCase):
             self.assertEqual(entree.placeholderText(),"JJ-MM-AAAA")
             naissance.setText("26071990")
             self.assertEqual(naissance.text(),"26-07-1990")
+            for k in ("matricule","nom","prenom"):
+                w.champs[k].setText(donnees()[k])
+            w.enregistrer_personne()
             QTest.keyClicks(entree,"01012020")
             self.assertEqual(entree.text(),"01-01-2020")
             self.assertEqual(w.valeurs()["nomination_provisoire"],"2020-01-01")
