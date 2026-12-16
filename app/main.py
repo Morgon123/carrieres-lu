@@ -217,6 +217,11 @@ def health():
     return "OK"
 
 
+@app.get("/conditions-utilisation", response_class=HTMLResponse)
+def conditions_utilisation_page(request: Request):
+    return templates.TemplateResponse(request=request, name="conditions_utilisation.html", context={})
+
+
 @app.get("/confidentialite", response_class=HTMLResponse)
 def confidentialite_page(request: Request):
     return templates.TemplateResponse(request=request, name="confidentialite.html", context={})
