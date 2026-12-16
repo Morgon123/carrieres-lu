@@ -59,7 +59,7 @@ def style_application(app):
     import sys
     app.setStyle("Fusion")
     font = QFont("Segoe UI") if sys.platform == "win32" else QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
-    font.setPixelSize(15)
+    font.setPixelSize(14)
     app.setFont(font)
     palette = QPalette()
     for role, couleur in (
@@ -73,7 +73,7 @@ def style_application(app):
     app.setPalette(palette)
     app.setStyleSheet("""
         QMainWindow, QScrollArea, QWidget#contenu { background: #f4f7f9; color: #172b3b; }
-        QLabel#marque { background: #17384b; color: white; font-size: 23px;
+        QLabel#marque { background: #17384b; color: white; font-size: 22px;
             font-weight: 700; padding: 14px 18px; border-radius: 5px; }
         QLabel#apercu { background: #edf5f8; color: #164e66; border: 1px solid #d8e1e8;
             border-radius: 5px; padding: 10px; font-weight: 600; }
@@ -97,9 +97,15 @@ def style_application(app):
         QTabBar::tab { background: #e6eff4; color: #526474; padding: 10px 14px; border: 1px solid #d8e1e8; }
         QTabBar::tab:selected { background: white; color: #205c76; font-weight: 600; }
         QTableWidget { background: white; alternate-background-color: #f8fafb;
-            gridline-color: #d8e1e8; border: 1px solid #d8e1e8; font-size: 13px; }
-        QHeaderView::section { background: #e6eff4; color: #172b3b; padding: 6px 8px;
+            gridline-color: #d8e1e8; border: 1px solid #d8e1e8; font-size: 12px; }
+        QTableWidget#resultatsTable { font-size: 13px; }
+        QTableWidget#resultatsTable::item { font-size: 13px; }
+        QHeaderView::section { font-size: 12px; background: #e6eff4; color: #172b3b; padding: 6px 8px;
             border: 0; border-bottom: 1px solid #d8e1e8; font-weight: 600; }
         QTableWidget::item { padding: 5px; }
+        QLineEdit#datePeriode { min-height: 0px; padding: 2px 6px; margin: 3px 4px; border-radius: 4px; }
+        QLineEdit#datePeriode:focus { border: 1px solid #277f9c; }
+        QLineEdit#datePeriode[invalide="true"] { border: 1px solid #a52c2c; background: #fdf0ee; }
+        QTextBrowser { background: white; color: #172b3b; border: 1px solid #d8e1e8; }
         QPlainTextEdit { background: white; color: #172b3b; border: 1px solid #d8e1e8; padding: 10px; }
     """)
