@@ -1,0 +1,73 @@
+"""Recette embarquée : uniquement des données fictives, fichiers dans un dossier de test explicite."""
+from datetime import date
+import os
+from pathlib import Path
+import socket
+import sys
+from unittest.mock import patch
+
+
+def recette(destination):
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog
+    from desktop.__main__ import Fenetre
+    from desktop.service import simuler, valeurs_initiales
+    from app.engine.calcul import Referentiel
+    from openpyxl import load_workbook
+    # Utiliser un dossier neuf ; ne pas écraser de documents de l'utilisateur.
+    destination.mkdir(parents=True, exist_ok=False)
+    app = QApplication([])
+    w = Fenetre()
+    def message(titre, texte):
+        raise AssertionError(titre + " : " + texte)
+    w.message = message
+    try:
+        with patch.object(socket, "socket", side_effect=AssertionError("Réseau Python interdit")):
+            for statut, sg, suffixe in (("FONCTIONNAIRE", "B1_ADMIN", "fonctionnaire"),
+                                       ("EMPLOYE", "E_B1_ADMIN", "employe")):
+                w.effacer()
+                v = dict(valeurs_initiales(), statut=statut, groupe="B1", sous_groupe_id=sg,
+                         nom="Élodie Exemple", naissance="1990-07-26",
+                         nomination_provisoire="2022-01-01", examen="2039-11-19",
+                         periodes=[dict(employeur="Employeur fictif 1", debut="2015-08-15", fin="2020-05-31"),
+                                   dict(employeur="Employeur fictif 2", debut="2020-06-01", fin="2021-12-31")])
+                w.statut.setCurrentIndex(w.statut.findData(statut))
+                w.groupe.setCurrentIndex(w.groupe.findData("B1"))
+                w.sous_groupe.setCurrentIndex(w.sous_groupe.findData(sg))
+                for k, champ in w.champs.items():
+                    champ.setText(v[k])
+                for p in v["periodes"]:
+                    w.ajouter_periode()
+                    i = w.periodes.rowCount()-1
+                    for j,k in enumerate(("employeur","debut","fin")):
+                        w.periodes.setItem(i,j,QTableWidgetItem(p[k]))
+                w.calculer()
+                assert w.simulation is not None
+                assert w.pdf_btn.isEnabled() and w.xlsx_btn.isEnabled()
+                assert w.carriere.rowCount() > 0
+                assert "Bases légales" in w.conditions.toPlainText()
+                assert w.simulation.resultat == simuler(v, Referentiel()).resultat
+                assert w.simulation.resultat.bonification_mois == 100
+                assert w.simulation.resultat.nomination_definitive == date(2024,1,1)
+                for format, btn in (("pdf", w.pdf_btn), ("xlsx", w.xlsx_btn)):
+                    chemin = destination / (suffixe + "." + format)
+                    with patch.object(QFileDialog, "getSaveFileName", return_value=(str(chemin),"")):
+                        btn.click()
+                    assert chemin.stat().st_size > 1000
+                wb = load_workbook(destination / (suffixe + ".xlsx"))
+                assert wb.active["I3"].value == "Élodie Exemple"
+                assert wb.active["B15"].value == "Employeur fictif 1"
+                wb.close()
+                assert (destination / (suffixe + ".pdf")).read_bytes().startswith(b"%PDF-")
+                w.champs["nom"].setText("Autre simulation")
+                assert not w.pdf_btn.isEnabled() and w.simulation is None
+            w.effacer()
+            assert w.periodes.rowCount() == 0
+            assert not w.champs["nom"].text()
+            assert not w.xlsx_btn.isEnabled()
+        for module in ("fastapi", "uvicorn", "app.main", "PySide6.QtWebEngineWidgets"):
+            assert module not in sys.modules
+        (destination / "SUCCES.txt").write_text("Recette autonome réussie : Qt, calculs, références, PDF/XLSX et effacement.\n", encoding="utf-8")
+        return 0
+    finally:
+        w.close()
