@@ -1,5 +1,6 @@
 """Fiche PDF A4 : couleurs du site, pagination automatique et conditions séparées."""
 from io import BytesIO
+import re
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -51,11 +52,13 @@ def para(value, size=9, bold=False, color=INK, align=TA_LEFT):
     ))
 
 
-def tableau(rows, widths, size, pad, *, special=None, numeric=(), center=()):
+def tableau(rows, widths, size, pad, *, special=None, numeric=(), center=(), champs_employeur=False):
     data = []
     special = special or {}
     for i, row in enumerate(rows):
         data.append([
+            ChampEmployeur(v, size) if champs_employeur and i > 0 and j == 0
+            and re.fullmatch(r"Période [1-9][0-9]*", str(v)) else
             para(v, size, bold=(i == 0 or special.get(i) in ("milestone", "total")
                                and not (special.get(i) == "milestone" and j == len(row)-1)),
                  align=TA_RIGHT if j in numeric else TA_CENTER if j in center else TA_LEFT)
@@ -125,6 +128,28 @@ class ChampNom(Flowable):
             canvas.restoreState()
 
 
+class ChampEmployeur(Flowable):
+    """Libellé générique éditable ; la personnalisation se fait sur l'appareil."""
+    def __init__(self, valeur, taille):
+        super().__init__()
+        self.valeur = valeur
+        self.taille = taille
+        self.height = 36
+
+    def wrap(self, availWidth, availHeight):
+        self.width = availWidth
+        return self.width, self.height
+
+    def draw(self):
+        self.canv.acroForm.textfieldRelative(
+            name="employeur_" + self.valeur.split()[-1], tooltip=self.valeur,
+            value=self.valeur, x=0, y=0, width=self.width, height=self.height,
+            fontName="Helvetica", fontSize=self.taille, fillColor=colors.white,
+            textColor=INK, borderColor=LINE, borderWidth=0,
+            fieldFlags="multiline", maxlen=200, annotationFlags="print",
+        )
+
+
 def entete(d, r, ref, size):
     sous = ref.sous_groupes[r.sous_groupe_id]
     identite = Table([[ChampNom(d.nom),
@@ -183,7 +208,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
     periods.append(["Total","","","","",r.bonification_mois//12,r.bonification_mois%12])
     highlights[len(periods)-1] = "total"
     story += [tableau(periods, [.25,.145,.145,.145,.145,.09,.08],size,pad,
-                      special=highlights, numeric=(5,6)),
+                      special=highlights, numeric=(5,6), champs_employeur=True),
               Spacer(1,8), para("Développement de la carrière",12,True), Spacer(1,3),
               para(f"Les lignes précédant {t['avant_debut']} correspondent à la computation fictive {t['initial']}.",
                    size-.3,color=MUTED), Spacer(1,3)]
