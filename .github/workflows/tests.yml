@@ -25,13 +25,11 @@ jobs:
           PYTHONPATH=. python tests/browser_formulaire.py
       - name: Vérifier le conteneur Railway
         run: |
-          docker pull python:3.14.11-alpine3.25
-          docker image inspect --format 'Digest candidat : {{index .RepoDigests 0}}' python:3.14.11-alpine3.25
           docker build -t carrieres-lu:test .
           docker run -d --name carrieres-test -p 127.0.0.1:8081:8081 -e PORT=8081 -e RAILWAY_PROJECT_ID=fictif -e CARRIERES_USER=test -e CARRIERES_PASSWORD=mot-de-passe-fictif carrieres-lu:test
           trap 'docker logs carrieres-test; docker rm -f carrieres-test' EXIT
           curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
-          docker exec carrieres-test sh -c 'test "$(id -u)" != 0 && grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status && grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status && test ! -w /app && test ! -w /app/data'
+          docker exec carrieres-test sh -c 'test "$(id -u)" != 0 && grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status && grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status && test ! -w /app && test ! -w /app/data && test ! -w /opt/site'
           fichiers_privilegies=$(docker run --rm --user 0 --entrypoint find carrieres-lu:test / -xdev -type f -perm /6000 -print)
           test -z "$fichiers_privilegies"
           statut=0
@@ -65,15 +63,18 @@ jobs:
           set -eu
           # Image de test dérivée du runtime exact ; aucune dépendance de
           # test ajoutée à l'image de production.
+          docker build --target base -t carrieres-lu:unit-base .
           docker build -f - -t carrieres-lu:unit-alpine . <<'EOF'
-          FROM carrieres-lu:test
+          FROM carrieres-lu:unit-base AS test-deps
           USER root
           COPY requirements-dev.txt /tmp/requirements-dev.txt
           RUN sed '/^-r /d; /^playwright==/d; /^greenlet==/d' /tmp/requirements-dev.txt > /tmp/requirements-unit.txt \
               && pip install --no-cache-dir --no-deps --only-binary=:all: --target /opt/testsite -r /tmp/requirements-unit.txt \
-              && PYTHONPATH=/opt/site:/opt/testsite pip check \
+              && PYTHONPATH=/opt/testsite pip check \
               && chmod -R a-w /opt/testsite \
               && rm /tmp/requirements-dev.txt /tmp/requirements-unit.txt
+          FROM carrieres-lu:test
+          COPY --from=test-deps /opt/testsite /opt/testsite
           ENV CARRIERES_MODE=local PYTHONPATH=/opt/site:/opt/testsite:/app
           USER carrieres
           EOF
@@ -81,4 +82,5 @@ jobs:
       - name: Inventorier les composants natifs de l'image
         run: |
           docker image inspect --format 'Taille image : {{.Size}} octets' carrieres-lu:test
+          docker run --rm --network none carrieres-lu:test python -c 'from importlib.util import find_spec; assert all(find_spec(n) is None for n in ("pip","setuptools","pkg_resources","ensurepip")); print("Outils de packaging absents du runtime")'
           docker run --rm --network none carrieres-lu:test python -c 'import sys, ssl, sqlite3, zlib, pyexpat, PIL; from PIL import features; assert sys.version_info[:3]==(3,14,11); assert pyexpat.version_info >= (2,11,0), pyexpat.EXPAT_VERSION; print(sys.version); print("OpenSSL",ssl.OPENSSL_VERSION,"SQLite",sqlite3.sqlite_version,"zlib",zlib.ZLIB_RUNTIME_VERSION,"Expat",pyexpat.EXPAT_VERSION,"Pillow",PIL.__version__); print([(k,features.version(k)) for k in features.get_supported()])'
