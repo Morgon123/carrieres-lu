@@ -13,16 +13,16 @@ from app.main import app
 class ConfidentialiteTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.donnees = dict(nom="Cas fictif", naissance="1990-07-26",
+        self.donnees = dict(nom="", naissance="1990-07-26",
             nomination_provisoire="2022-01-01", groupe="B1", sous_groupe_id="B1_ADMIN",
-            duree_service="24", reduction="0", employeur=["Privé","État"],
+            duree_service="24", reduction="0", employeur=["",""],
             debut=["2015-08-15","2020-06-01"], fin=["2020-05-31","2021-12-31"])
 
     def test_identifiants_facultatifs(self):
         for statut, sg in (("FONCTIONNAIRE", "B1_ADMIN"), ("EMPLOYE", "E_B1_ADMIN")):
             with self.subTest(statut=statut):
                 base = dict(self.donnees, statut=statut, sous_groupe_id=sg)
-                anonyme = dict(base, nom=" ", employeur=["", " "])
+                anonyme = {k:v for k,v in base.items() if k not in ("nom","employeur")}
                 avant = self.client.post("/calculer", data=base)
                 apres = self.client.post("/calculer", data=anonyme)
                 self.assertEqual(avant.status_code, 200)
@@ -89,3 +89,11 @@ class ConfidentialiteTests(unittest.TestCase):
         self.assertNotIn(marqueur, r.text + " ".join(journal.output))
         self.assertNotIn("Traceback", " ".join(journal.output))
         self.assertEqual(self.client.post("/exporter", data=self.donnees).status_code, 200)
+
+    def test_refus_identifiants_directs(self):
+        for route in ("/calculer","/imprimer","/exporter"):
+            for valeurs in ({"nom":"MARQUEUR-NOM"},{"employeur":["MARQUEUR-EMPLOYEUR",""]}):
+                with self.subTest(route=route,valeurs=valeurs):
+                    r = self.client.post(route,data={**self.donnees,**valeurs})
+                    self.assertEqual(r.status_code,422)
+                    self.assertNotIn("MARQUEUR-",r.text)
