@@ -126,6 +126,56 @@ class InterfaceTests(unittest.TestCase):
         finally:
             w.close()
 
+    def test_saisie_dates_et_bonification(self):
+        w = Fenetre()
+        try:
+            naissance = w.champs["naissance"]
+            entree = w.champs["nomination_provisoire"]
+            self.assertEqual(entree.placeholderText(),"JJ-MM-AAAA")
+            naissance.setText("26071990")
+            self.assertEqual(naissance.text(),"26-07-1990")
+            QTest.keyClicks(entree,"01012020")
+            self.assertEqual(entree.text(),"01-01-2020")
+            self.assertEqual(w.valeurs()["nomination_provisoire"],"2020-01-01")
+            self.assertIn("01-01-2022",w.periode_auto.text())
+            w.duree.setCurrentIndex(1)
+            self.assertIn("01-01-2023",w.periode_auto.text())
+            w.reduction.setValue(6)
+            self.assertIn("01-07-2022",w.periode_auto.text())
+            self.assertIn("2 a. 6 m.",w.periode_auto.text())
+            entree.setText("31022020")
+            self.assertTrue(entree.property("invalide"))
+            self.assertIn("Fin : —",w.periode_auto.text())
+            entree.setText("15012020")
+            self.assertTrue(entree.property("invalide"))
+            self.assertIn("premier jour",entree.toolTip())
+            entree.setText("2020-01-01")
+            self.assertTrue(entree.property("invalide"))
+            entree.setText("01012020")
+            self.assertFalse(entree.property("invalide"))
+            w.ajouter_periode()
+            a,b = w.periodes.cellWidget(0,1),w.periodes.cellWidget(0,2)
+            self.assertEqual(a.placeholderText(),"JJ-MM-AAAA")
+            a.setText("29022016")
+            b.setText("28022016")
+            self.assertEqual(a.iso(),"2016-02-29")
+            self.assertTrue(b.property("invalide"))
+            self.assertIn("précéder",b.toolTip())
+            b.setText("01032016")
+            self.assertFalse(b.property("invalide"))
+            a.setText("29022019")
+            self.assertTrue(a.property("invalide"))
+            w.statut.setCurrentIndex(1)
+            self.assertFalse(w.duree.isEnabled())
+            self.assertIn("Période d’initiation",w.periode_auto.text())
+            self.assertIn("01-07-2021",w.periode_auto.text())
+            w.effacer()
+            self.assertEqual(w.periodes.rowCount(),0)
+            self.assertIn("Fin : —",w.periode_auto.text())
+            self.assertFalse(w.erreurs_live.isVisible())
+        finally:
+            w.close()
+
 
 if __name__ == "__main__":
     unittest.main()
