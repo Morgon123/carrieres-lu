@@ -6,9 +6,10 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, Q
 
 
 class ListeDossiers(QWidget):
-    def __init__(self, base, ouvrir, supprimer, signaler):
+    def __init__(self, base, ouvrir, supprimer, signaler, supprimer_revision):
         super().__init__()
         self.base, self.ouvrir, self.supprimer, self.signaler = base, ouvrir, supprimer, signaler
+        self.supprimer_revision = supprimer_revision
         l = QVBoxLayout(self)
         f = QFormLayout()
         self.filtres = {}
@@ -39,13 +40,16 @@ class ListeDossiers(QWidget):
         self.btn_ouvrir = QPushButton("Ouvrir")
         self.btn_ouvrir.setObjectName("primaire")
         self.btn_supprimer = QPushButton("Supprimer le dossier")
+        self.btn_supprimer_revision = QPushButton("Supprimer la révision")
         row.addWidget(self.btn_ouvrir)
+        row.addWidget(self.btn_supprimer_revision)
         row.addWidget(self.btn_supprimer)
         l.addLayout(row)
         self.table.itemSelectionChanged.connect(self.selection)
         self.table.cellDoubleClicked.connect(lambda *_: self.ouvrir_selection())
         self.btn_ouvrir.clicked.connect(self.ouvrir_selection)
         self.btn_supprimer.clicked.connect(self.supprimer_selection)
+        self.btn_supprimer_revision.clicked.connect(self.supprimer_revision_selection)
         self.actualiser()
 
     def matricule(self):
@@ -86,6 +90,7 @@ class ListeDossiers(QWidget):
                 self.signaler("Base locale","Impossible de lire les révisions.")
         self.btn_ouvrir.setEnabled(self.versions.count()>0)
         self.btn_supprimer.setEnabled(bool(m))
+        self.btn_supprimer_revision.setEnabled(self.versions.count()>1)
 
     def ouvrir_selection(self):
         m, revision = self.matricule(), self.versions.currentData()
@@ -96,3 +101,8 @@ class ListeDossiers(QWidget):
         m = self.matricule()
         if m is not None:
             self.supprimer(m)
+
+    def supprimer_revision_selection(self):
+        m, revision = self.matricule(), self.versions.currentData()
+        if m is not None and revision is not None and self.versions.count()>1:
+            self.supprimer_revision(m, revision)
