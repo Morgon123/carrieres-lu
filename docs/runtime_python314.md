@@ -18,3 +18,11 @@ Commit de code et CI candidat : 402842b. Les nouveaux tests et audits doivent ê
 ## Décision de publication
 
 La branche phase-1-public-security reste sur Alpine/Python 3.12.16 déjà validée fonctionnellement sur Railway. La branche expérimentale ne sera pas déployée sans validation. Les avis BusyBox/SQLite, l'inventaire et les avis des bibliothèques natives (dont Pillow), la couverture du scanner Alpine, les composants des bundles JS et les conditions réelles Railway demeurent des points de revue. Pas de modification des règles de calcul, de main ou release/0.1, ni d'ouverture publique.
+
+## Validation finale et promotion privée
+
+Le [CI 49755671446](https://github.com/Morgon123/carrieres-lu/actions/runs/49755671446) du commit 402842b a réussi : 106 tests sur le runner et 106 dans le runtime Alpine 3.14 sans pip, Chromium, tests HTTP standard/restreint, refus root/configuration vide et protection de /opt/site. Inventaire confirmé : Python 3.14.11, Expat 2.11.0, absence des modules pip, setuptools, pkg_resources et ensurepip. Image : 38 486 130 octets ; RAM après essai restreint : 56,6 Mio ; un export sur quatre simultanés accepté puis service disponible. Mesure ponctuelle CI, pas une mesure de pic ou Railway.
+
+L'[audit 49755671476](https://github.com/Morgon123/carrieres-lu/actions/runs/49755671476) est réussi : Python, npm, Trivy HIGH/CRITICAL sans exclusions, SecDB (200 comparaisons, aucun correctif publié manquant). Le build confirme que setuptools 70.3.0 est référencé dans vendor.txt de pip ; setuptools autonome absent ; pip 26.3 désinstallé. Le résultat nul ne vaut pas audit complet des bibliothèques incorporées ni absence de vulnérabilité. Avertissement de couverture Alpine 3.25, avis BusyBox/SQLite, composants natifs et bundles JS restent documentés à examiner avant publication.
+
+Décision : promouvoir le runtime Python 3.14 sur phase-1-public-security uniquement, pour validation fonctionnelle privée Railway avec données fictives. Commit antérieur de retour arrière : b8d0770735a9fd655b8fe4303af645e69d7cb829 (Alpine/Python 3.12 validé sur Railway). Aucune modification du moteur, de main ou release/0.1. Le verrou public reste fermé. Avant publication, valider le déploiement, la charge réelle, le proxy, les risques résiduels et la notice. Ne pas activer les quotas clients avant les essais documentés.
