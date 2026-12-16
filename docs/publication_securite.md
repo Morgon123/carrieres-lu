@@ -173,6 +173,12 @@ La première bêta doit être un service distinct, dans un environnement isolé,
 
 La [revue du 16.12.2026](revue_securite_applicative.md) examine les frontières de saisie, l'accès, les exports, les parcours de calcul et les risques résiduels. Le conteneur ferme désormais l'accès par défaut même hors Railway. Les POST intersites sont refusés aussi en privé/local si les en-têtes navigateur indiquent une origine étrangère ; les formulaires ambigus, les échappements invalides et les caractères de contrôle sont refusés. Les tests de régression couvrent également les chaînes assimilables à des formules Excel, le balisage HTML/PDF, l'authentification ambiguë et les dates extrêmes. Le mode bêta reste verrouillé. Vérifier le CI du commit effectivement déployé avant les prochains essais Railway.
 
+### Étape 12 : statut indépendant et analyse de licéité
+
+Le 16.12.2026, le propriétaire a confirmé le statut de projet privé indépendant. Le [projet d'analyse de l'intérêt légitime](analyse_interet_legitime.md) distingue les finalités de simulation, d'export, de sécurité, de journalisation et de respect des obligations RGPD. Le [projet de notice](notice_confidentialite_publique_projet.md) a été adapté en conséquence. La base envisagée pour les simulations et la sécurité est l'art. 6(1)(f), sous réserve de nécessité et de mise en balance ; les obligations RGPD applicables relèvent de l'art. 6(1)(c). Aucune validation définitive, ni publication de coordonnées personnelles. Les simulations sur dossiers identifiables de tiers, notamment en contexte RH communal, restent à arbitrer séparément ; recommandation initiale : limiter la bêta aux simulations personnelles, fictives ou effectivement anonymes. Le périmètre et les champs publics restent à décider avec le propriétaire.
+
+Le [CI 49743959052](https://github.com/Morgon123/carrieres-lu/actions/runs/49743959052) confirme la réussite des tests applicatifs, Chromium et conteneurs, y compris le refus par défaut sans configuration. L'audit strict de l'image reste en échec. Aucun changement de code d'accès, du service Railway, de main ou release/0.1 à cette étape.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
