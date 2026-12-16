@@ -10,7 +10,7 @@ Carrières LU est un projet privé indépendant, sans affiliation à une adminis
 
 Le simulateur permet d'établir à titre indicatif une carrière de fonctionnaire ou d'employé communal luxembourgeois et de produire les fichiers PDF et Excel demandés. Il ne rend aucune décision administrative, ne détermine pas de droit individuel et ne se substitue pas à l'autorité compétente.
 
-Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs et conservés dans la mémoire de la page du navigateur, sans transmission normale au serveur. Les documents génériques sont personnalisés localement ; les champs PDF restent modifiables après téléchargement. L'application n'utilise pas localStorage ou sessionStorage pour ces données. Privilégiez une simulation sans nom. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données sensibles dans les champs libres. [Périmètre recommandé pour la bêta, à confirmer : simulations personnelles, fictives ou effectivement anonymes, sans dossier identifiable de tiers.]
+Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs et conservés dans la mémoire de la page du navigateur, sans transmission normale au serveur. Les documents génériques sont personnalisés localement ; les champs PDF restent modifiables après téléchargement. L'application n'utilise pas localStorage ou sessionStorage pour ces données. Privilégiez une simulation sans nom. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données sensibles dans les champs libres. Le simulateur est réservé à la simulation, à la formation et au test. Privilégiez les données fictives ou effectivement anonymisées. La saisie de dossiers réels permettant d'identifier un tiers n'est pas autorisée, même si son nom est omis.
 
 Les dates et paramètres nécessaires sont indiqués dans le formulaire ; leur absence peut empêcher le calcul. Le service traite également des métadonnées de connexion pour son fonctionnement, sa sécurité et la prévention des abus.
 
@@ -22,7 +22,7 @@ Les dates et paramètres nécessaires sont indiqués dans le formulaire ; leur a
 - Sécurité, disponibilité et journaux techniques nécessaires : intérêt légitime consistant à protéger le service et les données, prévenir les abus et résoudre les incidents.
 - Respect des obligations applicables en matière de protection des données : obligation légale (article 6, paragraphe 1, point c), notamment pour le traitement des demandes de droits et les notifications requises.
 
-Le projet ne revendique aucune mission d'autorité publique. Voir l'[analyse préparatoire de l'intérêt légitime](analyse_interet_legitime.md). Le traitement de dossiers identifiables de tiers reste à arbitrer séparément.
+Le projet ne revendique aucune mission d'autorité publique. Voir l'[analyse préparatoire de l'intérêt légitime](analyse_interet_legitime.md). Le traitement de dossiers identifiables de tiers est exclu des usages autorisés par les conditions d'utilisation ; une éventuelle évolution de ce périmètre nécessiterait une analyse séparée.
 
 ## Destinataires et transferts
 
@@ -51,6 +51,6 @@ Le service produit une simulation indicative ; il ne prend pas de décision prod
 - Déterminer le responsable, le contact, les bases juridiques et, si nécessaire, le DPO. Examiner les articles 13 et 14, notamment si un agent saisit des données relatives à une autre personne.
 - Vérifier les contrats, les transferts, les sous-traitants et les durées effectives de conservation de Railway.
 - Évaluer les risques, le registre de traitement, la nécessité éventuelle d'une AIPD et les procédures de droits et d'incidents.
-- Vérifier la concordance entre la notice et le mode de déploiement effectif. Adapter le premier niveau d'information du formulaire et publier la notice seulement après validation.
+- Vérifier la concordance entre la notice et le mode de déploiement effectif. Vérifier la cohérence avec les [conditions d'utilisation](../app/templates/conditions_utilisation.html) et le premier niveau d'information du formulaire. Publier la notice seulement après validation.
 
 Références : [RGPD, chapitre III](https://cnpd.public.lu/fr/legislation/droit-europ/union-europeenne/rgpd/chapitre-3.html), [CNPD — information des personnes](https://cnpd.public.lu/fr/particuliers/vos-droits/droit-a-information.html), [Railway DPA](https://railway.com/legal/dpa).
