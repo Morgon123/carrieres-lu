@@ -28,6 +28,7 @@ from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInva
 from app.ressources import garde
 from app.proxy import configuration_proxy, adresse_client, quotas_clients
 from app.publication import requete_publique_valide
+from app.notice import configuration_notice
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Carrières LU", debug=False, docs_url=None, redoc_url=None, openapi_url=None)
@@ -219,11 +220,20 @@ def health():
 
 @app.get("/conditions-utilisation", response_class=HTMLResponse)
 def conditions_utilisation_page(request: Request):
-    return templates.TemplateResponse(request=request, name="conditions_utilisation.html", context={})
+    return templates.TemplateResponse(request=request, name="conditions_utilisation.html", context={"public": mode_acces() == "public-beta"})
 
 
 @app.get("/confidentialite", response_class=HTMLResponse)
 def confidentialite_page(request: Request):
+    mode = mode_acces()
+    apercu = mode == "private" and os.getenv("CARRIERES_PRIVACY_PREVIEW") == "yes"
+    if mode == "public-beta" or apercu:
+        notice = configuration_notice()
+        if notice is not None:
+            return templates.TemplateResponse(request=request, name="notice_publique.html",
+                                              context={"notice": notice, "apercu": apercu})
+        if mode == "public-beta":
+            return PlainTextResponse("Configuration de confidentialité manquante.", status_code=503)
     return templates.TemplateResponse(request=request, name="confidentialite.html", context={})
 
 
