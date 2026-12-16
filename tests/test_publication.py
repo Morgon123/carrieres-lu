@@ -13,7 +13,15 @@ ENV = dict(CARRIERES_MODE="public-beta", CARRIERES_PROXY="railway-edge",
            RAILWAY_SERVICE_ID="service-beta",
            CARRIERES_PUBLIC_ENVIRONMENT_ID="env-beta",
            CARRIERES_PUBLIC_SERVICE_ID="service-beta",
-           CARRIERES_PUBLIC_HOST=HOST)
+           CARRIERES_PUBLIC_HOST=HOST,
+           CARRIERES_PRIVACY_CONTROLLER="Responsable fictif",
+           CARRIERES_PRIVACY_EMAIL="contact@example.test",
+           CARRIERES_PRIVACY_RECIPIENTS="Hébergement fictif",
+           CARRIERES_PRIVACY_TRANSFERS="Garanties fictives",
+           CARRIERES_PRIVACY_RETENTION="Journaux fictifs",
+           CARRIERES_PRIVACY_RIGHTS_RETENTION="Durée fictive",
+           CARRIERES_PRIVACY_DATE="2026-12-16",
+           CARRIERES_PRIVACY_APPROVED="yes")
 HEADERS = {"Origin":"https://" + HOST, "Sec-Fetch-Site":"same-origin",
            "X-Real-IP":"192.0.2.1"}
 DONNEES = dict(nom="", statut="FONCTIONNAIRE", naissance="1990-06-15",
@@ -26,7 +34,7 @@ class PublicationTests(unittest.TestCase):
         self.assertIs(publication.PUBLICATION_AUTORISEE, False)
         with patch.dict(os.environ, dict(ENV, CARRIERES_PUBLICATION_AUTORISEE="true"), clear=True):
             c = TestClient(main.app, base_url="https://" + HOST)
-            for route in ("/", "/health", "/confidentialite", "/static/style.css"):
+            for route in ("/", "/health", "/confidentialite", "/conditions-utilisation", "/static/style.css"):
                 self.assertEqual(c.get(route).status_code, 503)
             for route in ("/calculer", "/exporter", "/imprimer"):
                 self.assertEqual(c.post(route, data=DONNEES, headers=HEADERS).status_code, 503)
@@ -41,6 +49,9 @@ class PublicationTests(unittest.TestCase):
                 ("RAILWAY_SERVICE_ID",""), ("CARRIERES_PUBLIC_ENVIRONMENT_ID","autre"),
                 ("CARRIERES_PUBLIC_SERVICE_ID","autre"), ("CARRIERES_USER","heritage"),
                 ("CARRIERES_PASSWORD","heritage"), ("CARRIERES_MODE","public"),
+                ("CARRIERES_PRIVACY_APPROVED","no"), ("CARRIERES_PRIVACY_EMAIL",""),
+                ("CARRIERES_PRIVACY_CONTROLLER",""), ("CARRIERES_PRIVACY_TRANSFERS",""),
+                ("CARRIERES_PRIVACY_RETENTION",""), ("CARRIERES_PRIVACY_DATE","2026-02-31"),
             ):
                 with self.subTest(cle=cle, valeur=valeur), patch.dict(os.environ, dict(ENV, **{cle:valeur}), clear=True):
                     self.assertFalse(publication.configuration_publique_valide())
@@ -55,6 +66,12 @@ class PublicationTests(unittest.TestCase):
                 c = TestClient(main.app,base_url="https://" + HOST)
                 self.assertEqual(c.get("/").status_code,200)
                 self.assertEqual(c.get("/static/style.css").status_code,200)
+                notice = c.get("/confidentialite")
+                self.assertEqual(notice.status_code,200)
+                self.assertIn("Responsable fictif",notice.text)
+                self.assertIn("contact@example.test",notice.text)
+                self.assertNotIn("Aperçu privé",notice.text)
+                self.assertIn("Bêta publique",c.get("/conditions-utilisation").text)
                 self.assertEqual(c.get("/",headers={"Host":"autre.example.test"}).status_code,403)
                 self.assertEqual(c.get("/health",headers={"Host":"healthcheck.railway.app"}).status_code,200)
                 for h in (
