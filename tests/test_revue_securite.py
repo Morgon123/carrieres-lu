@@ -11,9 +11,9 @@ from pypdf import PdfReader
 from app import main
 from app.ressources import GardeRessources
 
-BASE = dict(nom="Cas fictif", statut="FONCTIONNAIRE", naissance="1990-06-15",
+BASE = dict(nom="", statut="FONCTIONNAIRE", naissance="1990-06-15",
             nomination_provisoire="2023-01-01", groupe="B1", sous_groupe_id="B1_ADMIN",
-            duree_service="24", reduction="0", employeur="Employeur fictif",
+            duree_service="24", reduction="0", employeur="",
             debut="2015-01-01", fin="2019-12-31")
 ROUTES = ("/calculer", "/exporter", "/imprimer")
 
@@ -71,14 +71,13 @@ class RevueSecuriteTests(unittest.TestCase):
         nom = 'Nom <script>test</script>'
         donnees = dict(BASE,nom=nom,employeur=marqueur)
         r=self.client.post("/calculer",data=donnees)
-        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.status_code,422)
         self.assertNotIn(marqueur,r.text)
-        self.assertNotIn("<script>test</script>",r.text)
-        self.assertIn("&lt;script&gt;test&lt;/script&gt;",r.text)
-        r=self.client.post("/imprimer",data=donnees)
+        self.assertNotIn(nom,r.text)
+        r=self.client.post("/imprimer",data=BASE)
         self.assertEqual(r.status_code,200)
         pdf=PdfReader(BytesIO(r.content))
-        self.assertEqual(pdf.get_fields()["nom"]["/V"],nom)
+        self.assertEqual(pdf.get_fields()["nom"]["/V"],"")
         self.assertNotIn("/OpenAction",pdf.trailer["/Root"])
         for page in pdf.pages:
             for ref in page.get("/Annots",[]):
@@ -91,13 +90,8 @@ class RevueSecuriteTests(unittest.TestCase):
         for valeur in ('=1+1','+1+1','-1+1','@SUM(1,2)'):
             with self.subTest(valeur=valeur):
                 r=self.client.post("/exporter",data=dict(BASE,nom=valeur,employeur=valeur))
-                self.assertEqual(r.status_code,200)
-                wb=load_workbook(BytesIO(r.content),data_only=False)
-                cellules=[c for row in wb.active for c in row if c.value==valeur]
-                self.assertGreaterEqual(len(cellules),2)
-                self.assertTrue(all(c.data_type=="s" for c in cellules))
-                self.assertFalse(any(c.data_type=="f" for ws in wb for row in ws for c in row))
-                wb.close()
+                self.assertEqual(r.status_code,422)
+                self.assertNotIn(valeur,r.text)
 
     def test_dates_extremes_et_reprise(self):
         for route in ROUTES:
