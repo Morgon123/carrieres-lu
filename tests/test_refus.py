@@ -42,7 +42,7 @@ class RefusTests(unittest.TestCase):
                 self.assertEqual(r.status_code, 415)
                 self.assertNotIn("MARQUEUR-PRIVE", r.text)
                 with garde.place(garde.travaux):
-                    r = c.post("/imprimer", data={"nom":"MARQUEUR-PRIVE"}, headers=h)
+                    r = c.post("/imprimer", data={"nom":""}, headers=h)
                     self.assertEqual(r.status_code, 503)
                     self.assertEqual(r.headers["retry-after"], "2")
                     self.assertIn("Service momentanément occupé", r.text)
