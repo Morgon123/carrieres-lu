@@ -21,9 +21,10 @@ def main():
     def serveur(route):
         req = route.request
         headers = {}
+        tous = req.all_headers()
         for h in ("content-type", "origin", "sec-fetch-site", "accept"):
-            if req.headers.get(h):
-                headers[h] = req.headers[h]
+            if tous.get(h):
+                headers[h] = tous[h]
         if req.method == "POST":
             champs = parse_qs(req.post_data or "", keep_blank_values=True)
             assert "nom" not in champs and "employeur" not in champs, champs.keys()
@@ -31,6 +32,8 @@ def main():
             requetes.append(req.url[len(ORIGINE):])
         r = client.request(req.method, req.url[len(ORIGINE):],
                            headers=headers, content=req.post_data_buffer)
+        if r.status_code == 403 and req.method == "POST":
+            print("POST refusé, origine :", headers.get("origin"), "site :", headers.get("sec-fetch-site"), flush=True)
         assert not any(m.encode() in r.content for m in marqueurs)
         route.fulfill(status=r.status_code, body=r.content,
                       content_type=r.headers.get("content-type", "text/plain"),
