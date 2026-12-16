@@ -86,7 +86,7 @@ class BasesLegalesTests(unittest.TestCase):
             ("EMPLOYE","E_B1_ADMIN","Art. 45 (1)-(2)","Art. 12 (3) a) à c)"),
         ]:
             with self.subTest(statut=statut):
-                data=dict(statut=statut,nom="Cas fictif",naissance="1990-06-15",
+                data=dict(statut=statut,nom="",naissance="1990-06-15",
                           nomination_provisoire="2023-01-01",groupe="B1",sous_groupe_id=sg,
                           duree_service="24",reduction="0")
                 html=client.post("/calculer",data=data)
@@ -144,7 +144,7 @@ class BasesLegalesTests(unittest.TestCase):
                 resultat = calculer(d, self.ref)
                 for libelle in attendus:
                     self.assertIn(libelle, resultat.hypotheses)
-                data = dict(statut=statut, nom="Cas fictif", naissance="1990-06-15",
+                data = dict(statut=statut, nom="", naissance="1990-06-15",
                             nomination_provisoire="2023-01-01", groupe=groupe,
                             sous_groupe_id=sg, duree_service="24", reduction="0")
                 html = client.post("/calculer", data=data)
@@ -191,7 +191,7 @@ class BasesLegalesTests(unittest.TestCase):
         self.assertEqual(next(e.date for e in a.carriere if e.nature=="PROMOTION" and e.situation.grade=="16"),date(2050,4,1))
         self.assertFalse(any(e.nature=="PROMOTION" for e in b.carriere))
         client = TestClient(app)
-        data = dict(statut="FONCTIONNAIRE",nom="Cas fictif",naissance="1990-06-15",
+        data = dict(statut="FONCTIONNAIRE",nom="",naissance="1990-06-15",
                     nomination_provisoire="2023-01-01",groupe="A1",sous_groupe_id="A1_ENSEIGNEMENT",
                     duree_service="24",reduction="0",formation_12="2041-03-15",formation_30="2049-08-02")
         html=client.post("/calculer",data=data)
@@ -257,7 +257,7 @@ class BasesLegalesTests(unittest.TestCase):
                                  [x.prime for x in supplement_55(ordinaire,a,self.ref)[0]])
                 self.assertFalse(supplement_55(d,r,self.ref)[1])
                 self.assertFalse(self.ref.examen_requis(d))
-                data=dict(statut="EMPLOYE",nom="Cas fictif",naissance="1970-06-15",
+                data=dict(statut="EMPLOYE",nom="",naissance="1970-06-15",
                           nomination_provisoire="2023-01-01",groupe=groupe,sous_groupe_id=sg,
                           duree_service="24",reduction="0",examen_non_reussi="1")
                 html=client.post("/calculer",data=data)
