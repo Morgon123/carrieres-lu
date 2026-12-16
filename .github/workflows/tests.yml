@@ -25,6 +25,8 @@ jobs:
           PYTHONPATH=. python tests/browser_formulaire.py
       - name: Vérifier le conteneur Railway
         run: |
+          docker pull python:3.14.11-alpine3.25
+          docker image inspect --format 'Digest candidat : {{index .RepoDigests 0}}' python:3.14.11-alpine3.25
           docker build -t carrieres-lu:test .
           docker run -d --name carrieres-test -p 127.0.0.1:8081:8081 -e PORT=8081 -e RAILWAY_PROJECT_ID=fictif -e CARRIERES_USER=test -e CARRIERES_PASSWORD=mot-de-passe-fictif carrieres-lu:test
           trap 'docker logs carrieres-test; docker rm -f carrieres-test' EXIT
@@ -79,4 +81,4 @@ jobs:
       - name: Inventorier les composants natifs de l'image
         run: |
           docker image inspect --format 'Taille image : {{.Size}} octets' carrieres-lu:test
-          docker run --rm --network none carrieres-lu:test python -c 'import sys, ssl, sqlite3, zlib, pyexpat, PIL; from PIL import features; assert sys.version_info[:3]==(3,12,16); print(sys.version); print("OpenSSL",ssl.OPENSSL_VERSION,"SQLite",sqlite3.sqlite_version,"zlib",zlib.ZLIB_RUNTIME_VERSION,"Expat",pyexpat.EXPAT_VERSION,"Pillow",PIL.__version__); print([(k,features.version(k)) for k in features.get_supported()])'
+          docker run --rm --network none carrieres-lu:test python -c 'import sys, ssl, sqlite3, zlib, pyexpat, PIL; from PIL import features; assert sys.version_info[:3]==(3,14,11); assert pyexpat.version_info >= (2,11,0), pyexpat.EXPAT_VERSION; print(sys.version); print("OpenSSL",ssl.OPENSSL_VERSION,"SQLite",sqlite3.sqlite_version,"zlib",zlib.ZLIB_RUNTIME_VERSION,"Expat",pyexpat.EXPAT_VERSION,"Pillow",PIL.__version__); print([(k,features.version(k)) for k in features.get_supported()])'
