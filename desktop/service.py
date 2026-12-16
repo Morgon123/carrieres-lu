@@ -59,7 +59,7 @@ class Simulation:
         for ligne in lignes:
             e = ligne.evenement
             echelon = e.nature in ECHELONS
-            jour = e.date.strftime("%d/%m/%Y")
+            jour = f"{e.date.day:02d}-{e.date.month:02d}-{e.date.year:04d}"
             yield ("" if echelon else jour, f"{e.situation.grade}/{e.situation.echelon}",
                    jour if echelon else "", str(e.situation.points),
                    str(ligne.prime or ""), remarques(e, self.resultat, self.ref, NATURES))
@@ -77,7 +77,7 @@ class Simulation:
     def exporter(self, format):
         fins = libelles_fin(FINS, self.dossier.est_employe)
         if format == "pdf":
-            return exporter_pdf(self.dossier, self.resultat, self.ref, NATURES, fins)
+            return exporter_pdf(self.dossier, self.resultat, self.ref, NATURES, fins, champs_editables=False)
         if format == "xlsx":
             return exporter_fiche(self.dossier, self.resultat, self.ref, NATURES, fins)
         raise ValueError("Format inconnu.")
