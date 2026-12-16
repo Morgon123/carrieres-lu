@@ -5,7 +5,10 @@ from PySide6.QtWidgets import QLineEdit
 
 
 def afficher_iso(valeur):
-    return date.fromisoformat(valeur).strftime("%d-%m-%Y") if valeur else ""
+    if not valeur:
+        return ""
+    d = date.fromisoformat(valeur)
+    return f"{d.day:02d}-{d.month:02d}-{d.year:04d}"
 
 
 def iso_saisie(texte):
