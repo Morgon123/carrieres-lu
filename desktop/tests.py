@@ -14,13 +14,14 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from app.engine.calcul import Referentiel, ErreurCalcul, calculer, Dossier, Periode
-from desktop.service import simuler, valeurs_initiales
+from desktop.service import simuler, valeurs_initiales, identite_valide, resultat_serialise
+from desktop.base_dossiers import BaseDossiers, ErreurBase
 from desktop.__main__ import Fenetre
 
 
 def donnees(statut="FONCTIONNAIRE", sg="B1_ADMIN"):
     return dict(valeurs_initiales(), statut=statut, sous_groupe_id=sg, groupe="B1",
-                nom="Élodie Exemple", naissance="1990-07-26",
+                matricule="0000000000001", nom="Exemple", prenom="Élodie", naissance="1990-07-26",
                 nomination_provisoire="2022-01-01", examen="2039-11-19",
                 periodes=[dict(employeur="Employeur fictif 1", debut="2015-08-15", fin="2020-05-31"),
                           dict(employeur="Employeur fictif 2", debut="2020-06-01", fin="2021-12-31")])
@@ -70,15 +71,66 @@ class ServiceTests(unittest.TestCase):
         self.assertFalse(s.dossier.examen_non_reussi)
 
     def test_libelles_litteraux_excel(self):
-        s = simuler(dict(donnees(), nom="=1+1"),self.ref)
+        s = simuler(dict(donnees(), prenom="=1+1"),self.ref)
         wb = load_workbook(BytesIO(s.exporter("xlsx")))
-        self.assertEqual(wb.active["I3"].value,"=1+1")
+        self.assertEqual(wb.active["I3"].value,"=1+1 Exemple")
         self.assertEqual(wb.active["I3"].data_type,"s")
         wb.close()
 
     def test_pas_de_serveur_importe(self):
         for module in ("fastapi", "uvicorn", "app.main", "PySide6.QtWebEngineWidgets"):
             self.assertNotIn(module, sys.modules)
+
+
+class BaseTests(unittest.TestCase):
+    def test_identite(self):
+        for matricule in ("", "123", "12345678901234", "abcdefghijklm", "１２３４５６７８９０１２３"):
+            with self.subTest(matricule=matricule), self.assertRaises(ErreurCalcul):
+                identite_valide(dict(donnees(),matricule=matricule))
+        for cle in ("nom","prenom"):
+            with self.assertRaises(ErreurCalcul):
+                identite_valide(dict(donnees(), **{cle:" "}))
+        self.assertEqual(identite_valide(donnees()),("0000000000001","Exemple","Élodie"))
+
+    def test_stockage_revisions_recherche(self):
+        with TemporaryDirectory() as tmp:
+            chemin = Path(tmp)/"dossiers.sqlite3"
+            v = donnees()
+            s = simuler(v,Referentiel())
+            fiche = s.fiche()
+            resultat = resultat_serialise(s.resultat)
+            pdf,xlsx = s.exporter("pdf"),s.exporter("xlsx")
+            b = BaseDossiers(chemin)
+            try:
+                rev = b.enregistrer(v,fiche,resultat,pdf,xlsx)
+                with self.assertRaises(ErreurBase):
+                    b.enregistrer(v,fiche,resultat,pdf,xlsx)
+                self.assertEqual(len(b.chercher(matricule="0001",nom="EXEM",prenom="elodie")),1)
+                self.assertEqual(b.chercher(nom="' OR 1=1 --"),[])
+                self.assertEqual(b.chercher(nom="%"),[])
+                self.assertEqual(b.chercher()[0]["nombre"],1)
+                v2 = dict(v, reduction="6")
+                s2 = simuler(v2,Referentiel())
+                rev2 = b.enregistrer(v2,s2.fiche(),resultat_serialise(s2.resultat),
+                    s2.exporter("pdf"),s2.exporter("xlsx"),dossier_ouvert=v["matricule"],parent_id=rev)
+                self.assertEqual(len(b.revisions(v["matricule"])),2)
+                self.assertEqual(b.chercher()[0]["revision"],rev2)
+            finally:
+                b.fermer()
+            b = BaseDossiers(chemin)
+            try:
+                archive = b.ouvrir(v["matricule"],rev)
+                self.assertEqual(archive["entrees"],v)
+                self.assertEqual(archive["resultat"],resultat)
+                self.assertEqual(archive["pdf"],pdf)
+                self.assertEqual(archive["xlsx"],xlsx)
+                self.assertEqual(archive["fiche"]["lignes"],[list(x) for x in fiche["lignes"]])
+                self.assertEqual(b.ouvrir(v["matricule"],rev2)["entrees"]["reduction"],"6")
+                b.supprimer(v["matricule"])
+                self.assertFalse(b.chercher())
+                self.assertEqual(b.revisions(v["matricule"]),[])
+            finally:
+                b.fermer()
 
 
 class InterfaceTests(unittest.TestCase):
@@ -108,6 +160,12 @@ class InterfaceTests(unittest.TestCase):
                 self.assertGreater(w.carriere.rowCount(),0)
                 self.assertEqual(w.onglets.currentIndex(),1)
                 self.assertIn("Bases légales",w.conditions.toPlainText())
+                self.assertTrue(w.sauver_btn.isEnabled())
+                w.enregistrer()
+                self.assertTrue(w.champs["matricule"].isReadOnly())
+                self.assertFalse(w.sauver_btn.isEnabled())
+                rev = w.revision_ouverte
+                self.assertEqual(w.liste.table.rowCount(),1)
                 with TemporaryDirectory() as tmp:
                     for format, btn in (("pdf",w.pdf_btn),("xlsx",w.xlsx_btn)):
                         path=Path(tmp)/("test."+format)
@@ -115,6 +173,15 @@ class InterfaceTests(unittest.TestCase):
                             btn.click()
                         self.assertTrue(path.is_file())
                         self.assertGreater(path.stat().st_size,1000)
+                w.effacer()
+                with patch("desktop.__main__.simuler",side_effect=AssertionError("Pas de recalcul à l'ouverture")):
+                    w.ouvrir_dossier(v["matricule"],rev)
+                self.assertEqual(w.champs["nom"].text(),"Exemple")
+                self.assertEqual(w.champs["prenom"].text(),"Élodie")
+                self.assertEqual(w.champs["matricule"].text(),"0000000000001")
+                self.assertIsNotNone(w.archive)
+                self.assertTrue(w.pdf_btn.isEnabled())
+                self.assertFalse(w.sauver_btn.isEnabled())
                 w.champs["nom"].setText("Autre simulation")
                 self.assertFalse(w.pdf_btn.isEnabled())
                 self.assertIsNone(w.simulation)
