@@ -92,7 +92,10 @@ async def confidentialite(request, call_next):
         else:
             attendu = (utilisateur + ":" + mot_de_passe).encode("utf-8")
             try:
-                scheme, token = request.headers.get("authorization", "").split(" ", 1)
+                autorisations = request.headers.getlist("authorization")
+                if len(autorisations) != 1 or len(autorisations[0]) > 4096:
+                    raise ValueError()
+                scheme, token = autorisations[0].split(" ", 1)
                 valide = scheme.lower() == "basic" and compare_digest(
                     base64.b64decode(token, validate=True), attendu)
             except (ValueError, binascii.Error):
