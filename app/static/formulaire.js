@@ -1,5 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
+function initialiserFormulaire(identifiants = null) {
 const groupe = $("groupe"), sous = $("sous_groupe_id"), statut = $("statut");
 const estEmploye = () => statut.value === "EMPLOYE";
 const option36 = $("duree_service").querySelector('option[value="36"]');
@@ -108,7 +109,9 @@ for (const id of ["naissance","nomination_provisoire"]) {
 }
 $("ajouter").addEventListener("click", () => {
   $("periodes").append($("periode-template").content.cloneNode(true));
-  $("periodes").lastElementChild.querySelector("input").focus();
+  const local = $("periodes").lastElementChild.querySelector(".employeur-local");
+  local.disabled = false;
+  local.focus();
 });
 $("periodes").addEventListener("click", e => {
   if (e.target.matches(".remove")) e.target.closest("tr").remove();
@@ -137,3 +140,153 @@ if ($("erreur")) {
   $("erreur").focus({preventScroll:true});
   $("erreur").scrollIntoView({block:"start"});
 } else if ($("resultats")) $("resultats").scrollIntoView({block:"start"});
+
+  // Les champs locaux n'ont jamais d'attribut name, même sans ce script.
+  // Une simulation et ses corrections restent dans le même document.
+  const nomLocal = $("nom-local");
+  const lignesLocales = () => [...$("periodes").querySelectorAll(".periode")];
+  const saisir = () => ({
+    nom: ExportsLocaux.texte(nomLocal.value),
+    employeurs: lignesLocales().map(tr => ExportsLocaux.texte(tr.querySelector(".employeur-local").value)),
+    dates: lignesLocales().map(tr => [tr.querySelector('[name="debut"]').value,tr.querySelector('[name="fin"]').value])
+  });
+  nomLocal.disabled = false;
+  $("effacer-identifiants").disabled = false;
+  lignesLocales().forEach(tr => {tr.querySelector(".employeur-local").disabled = false;});
+  let dernierCalcul = null;
+  let occupe = false;
+  function afficherResultats(ids) {
+    if (!$("resultats")) return;
+    document.querySelector(".identity-name").textContent=ids.nom || "Simulation sans nom";
+    for (const cell of document.querySelectorAll("#table-bonification [data-periode]")) {
+      const match = /^Période ([1-9][0-9]*)$/.exec(cell.dataset.periode);
+      if (match) cell.textContent=ExportsLocaux.valeur(ids,Number(match[1]));
+    }
+  }
+  if (identifiants) {
+    nomLocal.value=identifiants.nom;
+    const lignes=lignesLocales();
+    // L'ordre de saisie est conservé par le serveur. Refuser toute
+    // réattribution si la réponse n'a pas exactement les mêmes dates.
+    if (lignes.length===identifiants.dates.length && lignes.every((tr,i)=>
+      tr.querySelector('[name="debut"]').value===identifiants.dates[i][0] &&
+      tr.querySelector('[name="fin"]').value===identifiants.dates[i][1])) {
+      lignes.forEach((tr,i)=>{tr.querySelector(".employeur-local").value=identifiants.employeurs[i];});
+    } else {
+      identifiants={nom:identifiants.nom,employeurs:lignes.map(()=>""),dates:[]};
+    }
+    if ($("resultats")) {
+      dernierCalcul=identifiants;
+      afficherResultats(dernierCalcul);
+    }
+  } else if ($("resultats")) {
+    dernierCalcul=saisir();
+    afficherResultats(dernierCalcul);
+  }
+  function messageLocal(texte, erreur=false) {
+    const zone=$("statut-local");
+    zone.textContent=texte;
+    zone.className=erreur?"error":"privacy-notice";
+    zone.hidden=!texte;
+    if (erreur) zone.scrollIntoView({block:"start"});
+  }
+  function verrouiller(v) {
+    occupe=v;
+    formulaire.inert=v;
+    const resultats=$("resultats");
+    if (resultats) resultats.inert=v;
+    document.querySelector("main").setAttribute("aria-busy",String(v));
+  }
+  $("effacer-identifiants").addEventListener("click",()=>{
+    nomLocal.value="";
+    lignesLocales().forEach(tr=>{tr.querySelector(".employeur-local").value="";});
+    if (dernierCalcul) {
+      dernierCalcul={nom:"",employeurs:dernierCalcul.employeurs.map(()=>""),dates:dernierCalcul.dates};
+      afficherResultats(dernierCalcul);
+    }
+    messageLocal("Les identifiants locaux ont été effacés de cette page. Les fichiers déjà téléchargés ne sont pas modifiés.");
+  });
+
+  // Autoriser uniquement les paramètres de calcul connus. Pas de champ
+  // libre d'identité, même si un ancien contrôle réapparaît.
+  const autorises=new Set(["statut","naissance","nomination_provisoire","groupe",
+    "sous_groupe_id","duree_service","reduction","examen","examen_non_reussi",
+    "formation_12","formation_30","examen_2","debut","fin","champ_incomplet"]);
+  function corps(form) {
+    const p=new URLSearchParams();
+    for (const [k,v] of new FormData(form)) if (autorises.has(k)) p.append(k,v);
+    return p;
+  }
+  function post(route,body) {
+    return fetch(route,{method:"POST",body,credentials:"same-origin",redirect:"error",
+      cache:"no-store",headers:{"Accept":"text/html, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}});
+  }
+  function erreurHTTP(r) {
+    const retry=r.headers.get("Retry-After");
+    return "Demande non traitée (HTTP "+r.status+"). "+(retry?"Réessayez après "+retry+" seconde(s).":"Vérifiez votre saisie ou réessayez.");
+  }
+
+  formulaire.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if (occupe) return;
+    const ids=saisir(), body=corps(formulaire);
+    verrouiller(true);
+    messageLocal("Calcul en cours…");
+    try {
+      const r=await post("/calculer",body);
+      if (![200,422].includes(r.status)) throw new Error(erreurHTTP(r));
+      if (!(r.headers.get("Content-Type")||"").startsWith("text/html")) throw new Error("Réponse de calcul inattendue.");
+      const reponse=new DOMParser().parseFromString(await r.text(),"text/html");
+      const main=reponse.querySelector("main");
+      if (!main || !main.querySelector("#dossier")) throw new Error("Formulaire non traité. Vérifiez votre saisie.");
+      document.querySelector("main").replaceWith(document.importNode(main,true));
+      initialiserFormulaire(ids);
+    } catch (err) {
+      verrouiller(false);
+      messageLocal(err.message || "Calcul impossible. Votre saisie est toujours présente.",true);
+    }
+  });
+
+  const exportForm=$("export-fiche");
+  if (exportForm) exportForm.addEventListener("submit",async e=>{
+    e.preventDefault();
+    if (occupe || !dernierCalcul) return;
+    const route=e.submitter && e.submitter.id==="imprimer"?"/imprimer":"/exporter";
+    const pdf=route==="/imprimer";
+    const body=corps(exportForm);
+    const ids=dernierCalcul;
+    const nomFichier=(exportForm.querySelector('[name="statut"]').value==="EMPLOYE"?"Fiche_indemnite":"Fiche_de_traitement")+(pdf?".pdf":".xlsx");
+    const mime=pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    verrouiller(true);
+    messageLocal("Préparation du document…");
+    try {
+      const r=await post(route,body);
+      if (!r.ok) throw new Error(erreurHTTP(r));
+      if (!(r.headers.get("Content-Type")||"").startsWith(mime)) throw new Error("Document inattendu.");
+      const bytes=new Uint8Array(await r.arrayBuffer());
+      // Aucun identifiant local : conserver exactement le document serveur.
+      const personnaliser=ids.nom || ids.employeurs.some(Boolean);
+      let resultat=bytes;
+      if (personnaliser) {
+        try {
+          resultat=pdf?await ExportsLocaux.pdf(bytes,ids):ExportsLocaux.xlsx(bytes,ids);
+        } catch (_) {
+          // Pas d'export incomplet silencieux, ni journalisation des erreurs
+          // des bibliothèques (elles peuvent contenir un nom).
+          throw new Error(pdf?
+            "Personnalisation PDF impossible. Abrégez les libellés ou effacez les identifiants locaux et complétez les champs PDF après téléchargement.":
+            "Personnalisation Excel impossible. Réessayez ou effacez les identifiants locaux pour exporter une fiche sans nom.");
+        }
+      }
+      const url=URL.createObjectURL(new Blob([resultat],{type:mime}));
+      const lien=document.createElement("a");
+      lien.href=url; lien.download=nomFichier;
+      document.body.append(lien); lien.click(); lien.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      messageLocal("Document préparé sur votre appareil.");
+    } catch (err) {
+      messageLocal(err.message || "Export impossible.",true);
+    } finally {verrouiller(false);}
+  });
+}
+initialiserFormulaire();
