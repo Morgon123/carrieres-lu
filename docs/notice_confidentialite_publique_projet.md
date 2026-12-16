@@ -10,7 +10,7 @@ Carrières LU est un projet privé indépendant, sans affiliation à une adminis
 
 Le simulateur permet d'établir à titre indicatif une carrière de fonctionnaire ou d'employé communal luxembourgeois et de produire les fichiers PDF et Excel demandés. Il ne rend aucune décision administrative, ne détermine pas de droit individuel et ne se substitue pas à l'autorité compétente.
 
-Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs. Privilégiez une simulation sans nom, ou utilisez le champ nom modifiable dans le PDF après téléchargement. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données sensibles dans les champs libres. [Périmètre recommandé pour la bêta, à confirmer : simulations personnelles, fictives ou effectivement anonymes, sans dossier identifiable de tiers.]
+Les données saisies sont notamment le statut, le groupe, les dates de naissance, de recrutement, d'activité professionnelle, d'examens et de formation, ainsi que les renseignements nécessaires au calcul. Le nom, le prénom et les employeurs sont facultatifs et conservés dans la mémoire de la page du navigateur, sans transmission normale au serveur. Les documents génériques sont personnalisés localement ; les champs PDF restent modifiables après téléchargement. L'application n'utilise pas localStorage ou sessionStorage pour ces données. Privilégiez une simulation sans nom. Les autres renseignements peuvent néanmoins permettre une identification. N'introduisez pas de données sensibles dans les champs libres. [Périmètre recommandé pour la bêta, à confirmer : simulations personnelles, fictives ou effectivement anonymes, sans dossier identifiable de tiers.]
 
 Les dates et paramètres nécessaires sont indiqués dans le formulaire ; leur absence peut empêcher le calcul. Le service traite également des métadonnées de connexion pour son fonctionnement, sa sécurité et la prévention des abus.
 
@@ -26,13 +26,13 @@ Le projet ne revendique aucune mission d'autorité publique. Voir l'[analyse pr�
 
 ## Destinataires et transferts
 
-Les données nécessaires au calcul sont transmises au serveur hébergé par Railway. [Confirmer l'entité contractante, les sous-traitants, les catégories de destinataires et les accès autorisés.] L'application n'utilise pas de service de publicité ou de mesure d'audience. [Confirmer les flux et la configuration définitive.]
+Seules les données nécessaires au calcul sont transmises par le formulaire au serveur hébergé par Railway. Une requête fabriquée en dehors de l'interface peut toutefois contenir d'autres données ; le serveur refuse les champs nom/employeur non vides sans les réafficher. [Confirmer l'entité contractante, les sous-traitants, les catégories de destinataires et les accès autorisés.] L'application n'utilise pas de service de publicité ou de mesure d'audience. [Confirmer les flux et la configuration définitive.]
 
 [Indiquer les pays de traitement et, le cas échéant, les transferts hors EEE, leur mécanisme de protection et la manière d'obtenir une copie des garanties.] Une région européenne pour le calcul ne garantit pas la localisation de tous les traitements du fournisseur.
 
 ## Conservation
 
-Les dossiers ne sont pas enregistrés dans une base de données. Le calcul et les exports sont produits en mémoire pour répondre à la demande ; aucun historique individuel n'est prévu. Ne pas assimiler cette architecture à un effacement garanti de chaque octet à la fin de la requête.
+Les dossiers ne sont pas enregistrés dans une base de données. Le calcul et les modèles d'export génériques sont produits en mémoire pour répondre à la demande ; la personnalisation est effectuée sur l'appareil. Aucun historique individuel n'est prévu. Ne pas assimiler cette architecture à un effacement garanti de chaque octet à la fin de la requête.
 
 Lorsque la limitation par client est activée, une clé pseudonymisée dérivée de l'IPv4 ou du préfixe IPv6 /64 sert à limiter les demandes. Les entrées inactives depuis cinq minutes sont supprimées lors d'une demande ultérieure ; le redémarrage efface la table. Le fournisseur d'hébergement peut traiter des métadonnées et journaux distincts. [Confirmer leur contenu, les délais de conservation et d'effacement, les accès et les durées applicables aux demandes de droits.]
 
