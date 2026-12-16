@@ -23,7 +23,7 @@ Aucun intérêt public au sens de l'art. 6(1)(e) n'est revendiqué. Aucun consen
 ## 2. Nécessité
 
 - Les dates de naissance, de recrutement, de périodes antérieures et les conditions statutaires déterminent les résultats ; une donnée nécessaire à une règle doit être distinguée d'une donnée seulement utile à la présentation.
-- Les noms et les employeurs ne sont pas nécessaires au calcul. Le champ PDF modifiable permet de compléter le nom localement. Décision du propriétaire du 16.12.2026 : conserver les champs facultatifs côté navigateur uniquement. Le formulaire ne transmet ni nom ni employeur ; le serveur produit des libellés génériques et refuse les champs identifiants non vides. Les exports sont personnalisés sur l'appareil. Cette architecture réduit la nécessité de traiter des identifiants directs sans rendre les dates anonymes. La validation technique reste requise.
+- Les noms et les employeurs ne sont pas nécessaires au calcul. Le champ PDF modifiable permet de compléter le nom localement. Décision du propriétaire du 16.12.2026 : conserver les champs facultatifs côté navigateur uniquement. Le formulaire ne transmet ni nom ni employeur ; le serveur produit des libellés génériques et refuse les champs identifiants non vides. Les exports sont personnalisés sur l'appareil. Cette architecture réduit la nécessité de traiter des identifiants directs sans rendre les dates anonymes. Les tests automatisés et les vérifications fonctionnelles sur Railway ont validé le parcours normal ; ils ne prouvent pas l'impossibilité de transmettre volontairement des identifiants dans une requête forgée.
 - La génération côté serveur correspond à l'architecture actuelle ; examiner à terme l'alternative du calcul entièrement local dans le navigateur, qui réduirait les données transmises.
 - La clé HMAC de quota est bornée, pseudonymisée et volatile. L'IP brute est néanmoins traitée par l'infrastructure ; confirmer les délais, accès, nécessité et alternatives aux journaux.
 - Aucun historique, compte utilisateur, suivi d'audience ou publicité n'est nécessaire aux finalités retenues.
@@ -44,7 +44,7 @@ Les données qui ne permettent pas raisonnablement d'identifier une personne ne 
 
 Risque et attentes différents : l'agent peut ignorer la transmission de ses informations à un service indépendant. L'autorisation professionnelle, la confidentialité, l'information art. 14, la qualification des rôles et les éventuelles obligations contractuelles ne se déduisent pas du fait que le formulaire est accessible. Une administration qui décide d'utiliser le service doit examiner sa propre base juridique et ses obligations ; la qualification de Carrières LU comme responsable, sous-traitant ou autre rôle dépend de la situation effective.
 
-**Conclusion provisoire : ne pas considérer ce cas comme validé.** Recommandation bêta : simulations personnelles ou fictives/anonymes uniquement ; pas de dossiers tiers identifiables dans l'attente d'une analyse spécifique. Décision du propriétaire à obtenir.
+**Conclusion provisoire : ce cas est exclu des usages autorisés.** Les conditions d'utilisation préparées le 16.12.2026 interdisent les dossiers réels identifiables de tiers et recommandent les données fictives ou effectivement anonymisées. Cette restriction d'usage ne garantit pas qu'un utilisateur ne transmettra jamais de données personnelles ; la licéité et les garanties doivent être validées avant ouverture.
 
 ## 4. Conditions de validation
 
