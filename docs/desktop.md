@@ -73,3 +73,11 @@ La base et les exports ne sont pas chiffrés. Le matricule est une donnée perso
 - Schéma SQLite 1 inchangé ; aucune conversion nécessaire. Fermer toutes les instances et sauvegarder le fichier de base avant remplacement de l'application. Les actions destructives ne suppriment pas les fichiers déjà exportés ni les sauvegardes. Une seule instance recommandée ; pas de verrouillage multi-utilisateur ni journal d'audit inviolable.
 
 Ce prototype reste destiné aux données fictives. L'édition manuelle des lignes de carrière et la gestion du référentiel daté ne sont pas introduites par cette révision.
+
+## Révision desktop 0.2.2
+
+Interface compacte : police générale 13 px, titre 20 px, champs de saisie plus courts et moins hauts. Les valeurs des tableaux de résultat restent à 13 px. Les cellules de date de bonification ont une hauteur de ligne de 40 px et un champ d'au moins 30 px ; vérifier le rendu réel selon la mise à l'échelle Windows.
+
+La liste des dossiers ouvre directement la dernière révision (numéro le plus élevé). Un sélecteur commun au-dessus des onglets Situation individuelle, Résultat et Conditions et bases légales permet de changer de révision sans recalcul et sans changer d'onglet. En cas de modifications non enregistrées, demander confirmation ; annuler restaure la sélection précédente. Après suppression de la révision ouverte, ouvrir la dernière révision restante. La dernière révision reste protégée par la commande distincte de suppression du dossier.
+
+Menus Dossier et révisions (Enregistrer, Ouvrir un dossier, Recharger la révision sélectionnée, Supprimer la révision sélectionnée, Supprimer le dossier ouvert) et Exporter (Excel/PDF). Ctrl+S et Ctrl+O. Les deux boutons principaux Nouveau dossier et Calculer la carrière sont côte à côte à gauche. Aucun changement de schéma SQLite ou du moteur.
