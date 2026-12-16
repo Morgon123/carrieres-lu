@@ -217,6 +217,12 @@ Les conditions et avertissements validés ont été intégrés à phase-1-public
 
 L'exploitant a choisi le forfait Hobby, prévoit de créer une adresse dédiée et n'a pas encore choisi le domaine public. Le [dossier RGPD](dossier_rgpd_hebergement.md#6-choix-de-lexploitant-et-préparation-de-la-notice) détaille les variables d'exécution, le contact à créer et les confirmations attendues de Railway. Sept jours de visibilité des journaux Hobby ne constituent pas une garantie d'effacement. La notice publique préparée et son aperçu privé sont distincts de l'information provisoire. Le mode public exige en plus des autres contrôles une notice complète et explicitement approuvée ; aucune valeur d'environnement ne permet de lever le verrou source. Les tests de la bêta remplacent le verrou uniquement en mémoire lors des essais. Aucun contact réel ni changement Railway ; la branche feature/notice-configurable reste à valider avant promotion. L'approbation de la notice et l'ouverture restent deux décisions distinctes.
 
+### Étape 24 : priorité à la bêta fermée
+
+La notice configurable a réussi les [tests 49758399143](https://github.com/Morgon123/carrieres-lu/actions/runs/49758399143) (109 tests sur le runner et 109 dans Alpine, Chromium, conteneurs) et l'[audit 49758398992](https://github.com/Morgon123/carrieres-lu/actions/runs/49758398992) (Python, npm, Trivy et SecDB). Promotion vers development privé uniquement.
+
+L'exploitant a créé son contact dédié et retient Railway Hobby provisoirement pour une bêta fermée avant choix de l'hébergeur définitif. Voir le [plan de bêta fermée](beta_fermee.md). Le contact n'est pas commis dans Git. La version publique de la notice reste non approuvée ; la protection Basic et le verrou source sont maintenus. Les confirmations relatives aux traitements effectifs, à l'information des testeurs, aux conditions d'hébergement et à la charge demeurent nécessaires, même en accès restreint. Le choix de l'hébergeur définitif et l'ouverture publique sont reportés. Préparer release/0.2 après validation fonctionnelle finale, sans déployer automatiquement un service supplémentaire.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
