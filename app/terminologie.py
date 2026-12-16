@@ -1,10 +1,9 @@
 """Libellés propres aux deux statuts (les codes internes restent stables)."""
 
 AVERTISSEMENT = (
-    "Toutes les carrières sont établies selon les dispositions légales et réglementaires "
-    "applicables au 1er août 2026, quelles que soient les dates saisies. "
-    "Carrières LU n’est pas un programme officiel et est destiné exclusivement "
-    "à des fins pédagogiques et de test."
+    "Projet privé indépendant, non officiel. Simulation, formation et test uniquement. "
+    "Règles au 1er août 2026, quelles que soient les dates saisies. "
+    "Résultats indicatifs, sans valeur de décision administrative ; vérification requise."
 )
 
 
