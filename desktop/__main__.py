@@ -2,7 +2,8 @@
 from pathlib import Path
 from datetime import date
 import sys
-from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer, QStandardPaths
+from PySide6.QtCore import Qt, QSaveFile, QIODevice, QTimer, QStandardPaths, QSignalBlocker
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QGroupBox, QLabel, QLineEdit, QComboBox, QSpinBox, QCheckBox, QPushButton,
@@ -38,7 +39,7 @@ class Fenetre(QMainWindow):
         self.ref = Referentiel()
         self.groupes = groupes_statut(self.ref)
         self.simulation = None
-        self.setWindowTitle("Carrières LU Desktop — prototype 0.2.1")
+        self.setWindowTitle("Carrières LU Desktop — prototype 0.2.2")
         self.resize(1120, 800)
         central = QWidget()
         self.setCentralWidget(central)
@@ -51,6 +52,17 @@ class Fenetre(QMainWindow):
         avertissement.setWordWrap(True)
         avertissement.setStyleSheet("padding: 9px; color: #8b2525; background: #fdf0ee; border: 1px solid #e3b2ac;")
         layout.addWidget(avertissement)
+        barre = QHBoxLayout()
+        self.identite_active = QLabel("Nouveau dossier")
+        self.identite_active.setTextFormat(PLAIN)
+        self.identite_active.setObjectName("identiteActive")
+        barre.addWidget(self.identite_active,1)
+        barre.addWidget(QLabel("Révision :"))
+        self.revisions = QComboBox()
+        self.revisions.setMinimumContentsLength(26)
+        self.revisions.currentIndexChanged.connect(self.changer_revision)
+        barre.addWidget(self.revisions)
+        layout.addLayout(barre)
         self.onglets = QTabWidget()
         layout.addWidget(self.onglets, 1)
         self.champs = {}
@@ -59,26 +71,18 @@ class Fenetre(QMainWindow):
         self.conditions = ConditionsBrowser()
         self.conditions.setReadOnly(True)
         self.onglets.addTab(self.conditions, "Conditions et bases légales")
-        self.liste = ListeDossiers(self.base, self.ouvrir_dossier, self.supprimer_dossier, self.message, self.supprimer_revision)
+        self.liste = ListeDossiers(self.base, self.charger_personne, self.supprimer_dossier, self.message)
         self.onglets.addTab(self.liste, "Dossiers enregistrés")
         boutons = QHBoxLayout()
         nouveau = QPushButton("Nouveau dossier")
         nouveau.clicked.connect(self.nouveau_dossier)
         boutons.addWidget(nouveau)
-        boutons.addStretch()
         self.calculer_btn = QPushButton("Calculer la carrière")
         self.calculer_btn.setObjectName("primaire")
         self.calculer_btn.clicked.connect(self.calculer)
         boutons.addWidget(self.calculer_btn)
-        self.sauver_btn = QPushButton("Enregistrer")
-        self.sauver_btn.clicked.connect(self.enregistrer)
-        boutons.addWidget(self.sauver_btn)
-        self.pdf_btn = QPushButton("Exporter vers PDF")
-        self.xlsx_btn = QPushButton("Exporter vers Excel")
-        self.pdf_btn.clicked.connect(lambda: self.exporter("pdf"))
-        self.xlsx_btn.clicked.connect(lambda: self.exporter("xlsx"))
-        boutons.addWidget(self.pdf_btn)
-        boutons.addWidget(self.xlsx_btn)
+        boutons.addStretch()
+        self.creer_menus()
         layout.addLayout(boutons)
         self.erreurs_live = QLabel("")
         self.erreurs_live.setObjectName("erreurs")
@@ -90,6 +94,71 @@ class Fenetre(QMainWindow):
         self.changer_statut()
         self.invalider()
         self.etat_initial = self.valeurs()
+        self.actualiser_revisions()
+
+    def creer_menus(self):
+        menu = self.menuBar().addMenu("Dossier et révisions")
+        self.sauver_btn = menu.addAction("Enregistrer…")
+        self.sauver_btn.setShortcut("Ctrl+S")
+        self.sauver_btn.triggered.connect(self.enregistrer)
+        self.charger_action = menu.addAction("Ouvrir un dossier…")
+        self.charger_action.setShortcut("Ctrl+O")
+        self.charger_action.triggered.connect(lambda: self.onglets.setCurrentWidget(self.liste))
+        self.recharger_action = menu.addAction("Recharger la révision sélectionnée")
+        self.recharger_action.triggered.connect(self.recharger_revision)
+        menu.addSeparator()
+        self.supprimer_revision_action = menu.addAction("Supprimer la révision sélectionnée…")
+        self.supprimer_revision_action.triggered.connect(self.supprimer_revision_active)
+        self.supprimer_dossier_action = menu.addAction("Supprimer le dossier ouvert…")
+        self.supprimer_dossier_action.triggered.connect(self.supprimer_dossier_actif)
+        export = self.menuBar().addMenu("Exporter")
+        self.xlsx_btn = export.addAction("Exporter vers Excel…")
+        self.pdf_btn = export.addAction("Exporter vers PDF…")
+        self.xlsx_btn.triggered.connect(lambda: self.exporter("xlsx"))
+        self.pdf_btn.triggered.connect(lambda: self.exporter("pdf"))
+
+    def actualiser_revisions(self):
+        with QSignalBlocker(self.revisions):
+            self.revisions.clear()
+            if self.dossier_ouvert is None:
+                self.revisions.addItem("Aucune révision",None)
+                self.identite_active.setText("Nouveau dossier")
+            else:
+                for r in self.base.revisions(self.dossier_ouvert):
+                    self.revisions.addItem(f"Révision {r['id']} — {r['cree_utc'][:16].replace('T',' ')} UTC",r["id"])
+                self.revisions.setCurrentIndex(self.revisions.findData(self.revision_ouverte))
+                v = self.valeurs()
+                self.identite_active.setText(f"{v['nom']} {v['prenom']} — {self.dossier_ouvert}")
+            self.revisions.setEnabled(self.dossier_ouvert is not None and self.revisions.count()>0)
+        ouvert = self.revision_ouverte is not None
+        self.recharger_action.setEnabled(ouvert)
+        self.supprimer_revision_action.setEnabled(ouvert and self.revisions.count()>1)
+        self.supprimer_dossier_action.setEnabled(self.dossier_ouvert is not None)
+
+    def charger_personne(self, matricule):
+        revisions = self.base.revisions(matricule)
+        if revisions:
+            self.ouvrir_dossier(matricule,revisions[0]["id"],onglet=0)
+
+    def changer_revision(self, index):
+        revision = self.revisions.itemData(index) if index>=0 else None
+        if revision is None or revision == self.revision_ouverte or self.dossier_ouvert is None:
+            return
+        self.ouvrir_dossier(self.dossier_ouvert,revision,onglet=self.onglets.currentIndex())
+        # En cas d’annulation ou d’échec, restaurer la sélection réellement ouverte.
+        self.actualiser_revisions()
+
+    def recharger_revision(self):
+        if self.revision_ouverte is not None:
+            self.ouvrir_dossier(self.dossier_ouvert,self.revision_ouverte,onglet=self.onglets.currentIndex())
+
+    def supprimer_revision_active(self):
+        if self.revision_ouverte is not None:
+            self.supprimer_revision(self.dossier_ouvert,self.revision_ouverte)
+
+    def supprimer_dossier_actif(self):
+        if self.dossier_ouvert is not None:
+            self.supprimer_dossier(self.dossier_ouvert)
 
     def champ_texte(self, cle, date=False):
         w = ChampDate() if date else QLineEdit()
@@ -105,7 +174,7 @@ class Fenetre(QMainWindow):
         contenu = QWidget()
         contenu.setObjectName("contenu")
         v = QVBoxLayout(contenu)
-        v.setSpacing(14)
+        v.setSpacing(8)
         scroll.setWidget(contenu)
         self.onglets.addTab(scroll, "Situation individuelle")
         identite = QGroupBox("Situation individuelle")
@@ -152,8 +221,8 @@ class Fenetre(QMainWindow):
         self.periodes.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.periodes.setObjectName("periodes")
         self.periodes.setMinimumHeight(155)
-        self.periodes.verticalHeader().setMinimumSectionSize(34)
-        self.periodes.verticalHeader().setDefaultSectionSize(34)
+        self.periodes.verticalHeader().setMinimumSectionSize(40)
+        self.periodes.verticalHeader().setDefaultSectionSize(40)
         self.periodes.itemChanged.connect(self.invalider)
         lay.addWidget(self.periodes)
         row = QHBoxLayout()
@@ -269,7 +338,7 @@ class Fenetre(QMainWindow):
         for j in (1, 2):
             w = ChampDate()
             w.setObjectName("datePeriode")
-            w.setMinimumHeight(0)
+            w.setMinimumHeight(30)
             self.periodes.setCellWidget(i, j, w)
             w.textChanged.connect(self.invalider)
         self.invalider()
@@ -304,6 +373,8 @@ class Fenetre(QMainWindow):
             self.carriere.setRowCount(0)
             self.conditions.clear()
             self.actualiser_saisie()
+            if self.dossier_ouvert is not None:
+                self.identite_active.setText(f"{self.valeurs()['nom']} {self.valeurs()['prenom']} — {self.dossier_ouvert}  •  Modifications en cours")
 
     def actualiser_saisie(self):
         """Contrôles civils et de cohérence pendant la saisie, sans lancer le calcul."""
@@ -362,6 +433,7 @@ class Fenetre(QMainWindow):
         self.invalider()
         self.onglets.setCurrentIndex(0)
         self.etat_initial = self.valeurs()
+        self.actualiser_revisions()
 
     @staticmethod
     def remplir(table, lignes):
@@ -461,6 +533,7 @@ class Fenetre(QMainWindow):
             self.etat_initial = self.valeurs()
             self.sauver_btn.setEnabled(False)
             self.liste.actualiser()
+            self.actualiser_revisions()
             self.statusBar().showMessage(f"Révision {revision} remplacée." if choix == "remplacer" else f"Dossier enregistré — révision {revision}.", 6000)
         except (ErreurBase, ErreurCalcul) as exc:
             self.message("Enregistrement impossible", str(exc))
@@ -484,8 +557,8 @@ class Fenetre(QMainWindow):
             for j,k in ((1,"debut"),(2,"fin")):
                 self.periodes.cellWidget(i,j).setText(afficher_iso(p[k]))
 
-    def ouvrir_dossier(self, matricule, revision):
-        if not self.confirme_perte():
+    def ouvrir_dossier(self, matricule, revision, *, onglet=1, confirmer=True):
+        if confirmer and not self.confirme_perte():
             return
         try:
             archive = self.base.ouvrir(matricule, revision)
@@ -497,6 +570,8 @@ class Fenetre(QMainWindow):
             self.afficher_fiche(archive["fiche"])
             self.sauver_btn.setEnabled(False)
             self.etat_initial = self.valeurs()
+            self.actualiser_revisions()
+            self.onglets.setCurrentIndex(onglet)
             self.statusBar().showMessage(f"Révision {revision} chargée sans recalcul.")
         except Exception:
             self.message("Ouverture impossible", "La révision locale ne peut pas être ouverte.")
@@ -512,9 +587,11 @@ class Fenetre(QMainWindow):
         try:
             self.base.supprimer_revision(matricule, revision)
             if self.dossier_ouvert == matricule and self.revision_ouverte == revision:
-                self.effacer()
-                self.onglets.setCurrentWidget(self.liste)
+                onglet = self.onglets.currentIndex()
+                restantes = self.base.revisions(matricule)
+                self.ouvrir_dossier(matricule,restantes[0]["id"],onglet=onglet,confirmer=False)
             self.liste.actualiser()
+            self.actualiser_revisions()
             self.statusBar().showMessage(f"Révision {revision} supprimée.", 6000)
         except ErreurBase as exc:
             self.message("Suppression impossible", str(exc))
