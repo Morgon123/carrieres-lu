@@ -128,6 +128,10 @@ async def _lire_formulaire(request):
         raise RequeteInvalide(400, "Champ de formulaire en double.")
     if any(CONTROLES.search(valeur) for _, valeur in champs):
         raise RequeteInvalide(422, "Un champ contient des caractères de contrôle non acceptés.")
+    # Les anciens clients peuvent encore transmettre des champs vides.
+    # Aucun identifiant non vide n'est accepté, même en mode local/privé.
+    if any(cle in ("nom", "employeur") and valeur.strip() for cle, valeur in champs):
+        raise RequeteInvalide(422, "Les noms et employeurs doivent rester sur votre appareil.")
     formulaire = FormData(champs)
     if any(len(formulaire.getlist(cle)) > MAX_PERIODES for cle in ("employeur", "debut", "fin")):
         raise RequeteInvalide(422, f"Le nombre de périodes est limité à {MAX_PERIODES}.")
