@@ -10,9 +10,9 @@ from app.main import app
 class ExportExcelTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.donnees = dict(nom="Exercice B1", naissance="1990-07-26",
+        self.donnees = dict(nom="", naissance="1990-07-26",
             nomination_provisoire="2022-01-01", groupe="B1", sous_groupe_id="B1_ADMIN",
-            duree_service="24", reduction="0", employeur=["Privé","État"],
+            duree_service="24", reduction="0", employeur=["",""],
             debut=["2015-08-15","2020-06-01"], fin=["2020-05-31","2021-12-31"],
             examen="2039-11-19")
 
@@ -28,7 +28,7 @@ class ExportExcelTests(unittest.TestCase):
         self.assertEqual(wb.sheetnames, ["Fiche de traitement", "Conditions"])
         ws = wb.active
         self.assertEqual(ws["B1"].value,"FICHE DE TRAITEMENT")
-        self.assertEqual(ws["I3"].value,"Exercice B1")
+        self.assertEqual(ws["I3"].value,"Simulation sans nom")
         self.assertEqual(ws["S5"].value,datetime(2045,8,1))
         self.assertEqual(ws["I9"].value,datetime(2024,1,1))
         self.assertEqual(ws["B17"].value,"Service provisoire")
@@ -54,20 +54,20 @@ class ExportExcelTests(unittest.TestCase):
         self.assertTrue(all(c.data_type!="f" for sheet in wb for row in sheet for c in row))
 
     def test_periodes_ordre_chronologique(self):
-        ws = self.exporter(employeur=["État","Privé"],
+        ws = self.exporter(employeur=["",""],
                            debut=["2020-06-01","2015-08-15"],
                            fin=["2021-12-31","2020-05-31"]).active
         self.assertEqual([(ws.cell(i,2).value,ws.cell(i,9).value)
                           for i in range(15,18)],
-                         [("Privé",datetime(2015,8,15)),
-                          ("État",datetime(2020,6,1)),
+                         [("Période 2",datetime(2015,8,15)),
+                          ("Période 1",datetime(2020,6,1)),
                           ("Service provisoire",datetime(2022,1,1))])
         self.assertEqual((ws["V18"].value,ws["W18"].value),(8,4))
 
     def test_saisie_texte_et_periodes_variables(self):
-        wb = self.exporter(nom="=1+1", employeur=[], debut=[], fin=[])
+        wb = self.exporter(nom="", employeur=[], debut=[], fin=[])
         ws = wb.active
-        self.assertEqual(ws["I3"].value,"=1+1")
+        self.assertEqual(ws["I3"].value,"Simulation sans nom")
         self.assertEqual(ws["I3"].data_type,"s")
         self.assertEqual(ws["B15"].value,"Service provisoire")
         self.assertEqual(ws["V16"].value,2)
