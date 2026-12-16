@@ -7,7 +7,9 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog
+from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog, QMessageBox
+from PySide6.QtCore import QUrl
+from desktop.conditions import conditions_html, lien_autorise, ConditionsBrowser
 from PySide6.QtTest import QTest
 from desktop.widgets import ChampDate, afficher_iso, iso_saisie, style_application
 from openpyxl import load_workbook
@@ -133,6 +135,60 @@ class BaseTests(unittest.TestCase):
                 b.fermer()
 
 
+    def test_remplacement_et_suppression_revision(self):
+        b = BaseDossiers(":memory:")
+        v = donnees()
+        m = v["matricule"]
+        def sauver(v, **options):
+            s = simuler(v,Referentiel())
+            return b.enregistrer(v,s.fiche(),resultat_serialise(s.resultat),
+                                 s.exporter("pdf"),s.exporter("xlsx"),**options)
+        try:
+            r1 = sauver(v)
+            with self.assertRaises(ErreurBase):
+                b.supprimer_revision(m,r1)
+            r2 = sauver(dict(v,reduction="3"),dossier_ouvert=m,parent_id=r1)
+            avant = b.ouvrir(m,r2)
+            self.assertEqual(sauver(dict(v,reduction="6",nom="Ancienne version"),
+                dossier_ouvert=m,parent_id=r1,remplacer_id=r1),r1)
+            self.assertEqual(b.chercher()[0]["nombre"],2)
+            self.assertEqual(b.chercher()[0]["nom"],"Exemple")
+            self.assertEqual(b.ouvrir(m,r1)["entrees"]["reduction"],"6")
+            apres = b.ouvrir(m,r2)
+            for cle in ("entrees","fiche","resultat","pdf","xlsx"):
+                self.assertEqual(avant[cle],apres[cle])
+            self.assertIsNone(apres["parent_id"])
+            r3 = sauver(dict(v,reduction="9"),dossier_ouvert=m,parent_id=r2)
+            b.supprimer_revision(m,r2)
+            self.assertIsNone(b.ouvrir(m,r3)["parent_id"])
+            self.assertEqual(len(b.revisions(m)),2)
+            with self.assertRaises(ErreurBase):
+                b.ouvrir(m,r2)
+            b.supprimer_revision(m,r3)
+            self.assertEqual(b.chercher()[0]["nom"],"Ancienne version")
+            self.assertEqual(b.chercher()[0]["nombre"],1)
+            self.assertFalse(b.conn.execute("PRAGMA foreign_key_check").fetchall())
+        finally:
+            b.fermer()
+
+
+class ConditionsTests(unittest.TestCase):
+    def test_liens_et_ancien_format(self):
+        s = simuler(donnees(),Referentiel()).fiche()
+        html = conditions_html(s)
+        self.assertIn("<h2",html)
+        self.assertIn("<h3",html)
+        self.assertIn('href="https://',html)
+        ancien = dict(s)
+        ancien.pop("conditions_structure")
+        self.assertIn('href="https://',conditions_html(ancien))
+        self.assertIn("<h3",conditions_html(ancien))
+        for url in ("file:///tmp/test", "javascript:alert(1)", "https://evil.example/", "https://data.legilux.public.lu.evil.example/", "https://data.legilux.public.lu@evil.example/"):
+            self.assertFalse(lien_autorise(url))
+        self.assertTrue(lien_autorise("https://data.legilux.public.lu/test"))
+        self.assertNotIn("<img",conditions_html({"conditions":"<img src=x>"}))
+
+
 class InterfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -182,6 +238,36 @@ class InterfaceTests(unittest.TestCase):
                 self.assertIsNotNone(w.archive)
                 self.assertTrue(w.pdf_btn.isEnabled())
                 self.assertFalse(w.sauver_btn.isEnabled())
+                self.assertIn("href=",w.conditions.toHtml())
+                with patch("desktop.conditions.QDesktopServices.openUrl") as lien:
+                    w.conditions.ouvrir_lien(QUrl("https://data.legilux.public.lu/test"))
+                    w.conditions.ouvrir_lien(QUrl("file:///tmp/test"))
+                    self.assertEqual(lien.call_count,1)
+                w.reduction.setValue(3)
+                w.calculer()
+                with patch.object(w,"choisir_enregistrement",return_value=None):
+                    w.enregistrer()
+                self.assertEqual(len(w.base.revisions(v["matricule"])),1)
+                with patch.object(w,"choisir_enregistrement",return_value="nouvelle"):
+                    w.enregistrer()
+                rev2 = w.revision_ouverte
+                self.assertNotEqual(rev,rev2)
+                w.reduction.setValue(6)
+                w.calculer()
+                with patch.object(w,"choisir_enregistrement",return_value="remplacer"):
+                    w.enregistrer()
+                self.assertEqual(w.revision_ouverte,rev2)
+                self.assertEqual(w.base.ouvrir(v["matricule"],rev2)["entrees"]["reduction"],"6")
+                w.liste.table.selectRow(0)
+                self.assertTrue(w.liste.btn_supprimer_revision.isEnabled())
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.No):
+                    w.supprimer_revision(v["matricule"],rev2)
+                self.assertEqual(len(w.base.revisions(v["matricule"])),2)
+                with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
+                    w.supprimer_revision(v["matricule"],rev2)
+                self.assertEqual(len(w.base.revisions(v["matricule"])),1)
+                self.assertFalse(w.liste.btn_supprimer_revision.isEnabled())
+                w.ouvrir_dossier(v["matricule"],rev)
                 w.champs["nom"].setText("Autre simulation")
                 self.assertFalse(w.pdf_btn.isEnabled())
                 self.assertIsNone(w.simulation)
