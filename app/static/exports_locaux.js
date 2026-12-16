@@ -26,7 +26,9 @@ const ExportsLocaux = (() => {
       const field = form.getTextField("nom");
       field.setText(nom);
       const largeur = field.acroField.getWidgets()[0].getRectangle().width;
-      field.setFontSize(Math.max(6, Math.min(11, 11*(largeur-8)/Math.max(1,font.widthOfTextAtSize(nom,11)))));
+      const taille = Math.min(11,11*(largeur-8)/Math.max(1,font.widthOfTextAtSize(nom,11)));
+      if (taille<6) throw new Error("Nom trop long pour le PDF.");
+      field.setFontSize(taille);
     }
     for (let i=0; i<ids.employeurs.length; i++) {
       const label = texte(ids.employeurs[i]);
