@@ -58,3 +58,25 @@ jobs:
           done
           test "$code" = 503
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 503
+      - name: Exécuter tous les tests Python dans le runtime Alpine
+        run: |
+          set -eu
+          # Image de test dérivée du runtime exact ; aucune dépendance de
+          # test ajoutée à l'image de production.
+          docker build -f - -t carrieres-lu:unit-alpine . <<'EOF'
+          FROM carrieres-lu:test
+          USER root
+          COPY requirements-dev.txt /tmp/requirements-dev.txt
+          RUN sed '/^-r /d; /^playwright==/d; /^greenlet==/d' /tmp/requirements-dev.txt > /tmp/requirements-unit.txt \
+              && pip install --no-cache-dir --no-deps --only-binary=:all: --target /opt/testsite -r /tmp/requirements-unit.txt \
+              && PYTHONPATH=/opt/site:/opt/testsite pip check \
+              && chmod -R a-w /opt/testsite \
+              && rm /tmp/requirements-dev.txt /tmp/requirements-unit.txt
+          ENV CARRIERES_MODE=local PYTHONPATH=/opt/site:/opt/testsite:/app
+          USER carrieres
+          EOF
+          docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m --cap-drop=ALL --security-opt=no-new-privileges -v "$PWD/tests:/app/tests:ro" carrieres-lu:unit-alpine python -m unittest discover -s tests -v
+      - name: Inventorier les composants natifs de l'image
+        run: |
+          docker image inspect --format 'Taille image : {{.Size}} octets' carrieres-lu:test
+          docker run --rm --network none carrieres-lu:test python -c 'import sys, ssl, sqlite3, zlib, pyexpat, PIL; from PIL import features; assert sys.version_info[:3]==(3,12,16); print(sys.version); print("OpenSSL",ssl.OPENSSL_VERSION,"SQLite",sqlite3.sqlite_version,"zlib",zlib.ZLIB_RUNTIME_VERSION,"Expat",pyexpat.EXPAT_VERSION,"Pillow",PIL.__version__); print([(k,features.version(k)) for k in features.get_supported()])'
