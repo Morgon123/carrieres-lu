@@ -59,7 +59,7 @@ def style_application(app):
     import sys
     app.setStyle("Fusion")
     font = QFont("Segoe UI") if sys.platform == "win32" else QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
-    font.setPixelSize(14)
+    font.setPixelSize(13)
     app.setFont(font)
     palette = QPalette()
     for role, couleur in (
@@ -73,39 +73,44 @@ def style_application(app):
     app.setPalette(palette)
     app.setStyleSheet("""
         QMainWindow, QScrollArea, QWidget#contenu { background: #f4f7f9; color: #172b3b; }
-        QLabel#marque { background: #17384b; color: white; font-size: 22px;
-            font-weight: 700; padding: 14px 18px; border-radius: 5px; }
+        QLabel#marque { background: #17384b; color: white; font-size: 20px;
+            font-weight: 700; padding: 9px 14px; border-radius: 5px; }
         QLabel#apercu { background: #edf5f8; color: #164e66; border: 1px solid #d8e1e8;
-            border-radius: 5px; padding: 10px; font-weight: 600; }
+            border-radius: 5px; padding: 6px; font-weight: 600; }
         QLabel#erreurs { color: #8b2525; background: #fdf0ee;
             border: 1px solid #e3b2ac; border-radius: 5px; padding: 8px; }
         QGroupBox { background: white; border: 1px solid #d8e1e8; border-radius: 9px;
-            margin-top: 15px; padding: 15px 10px 10px; font-weight: 600; }
+            margin-top: 12px; padding: 10px 8px 7px; font-weight: 600; }
         QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 5px; color: #205c76; }
         QLineEdit, QComboBox, QSpinBox { background: white; border: 1px solid #aebfca;
-            border-radius: 5px; padding: 6px 8px; min-height: 23px; color: #172b3b; }
-        QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 2px solid #277f9c; }
+            border-radius: 5px; padding: 3px 6px; min-height: 17px; color: #172b3b; }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 1px solid #277f9c; }
         QLineEdit[invalide="true"] { border: 1px solid #a52c2c; background: #fdf0ee; }
         QLineEdit:disabled, QComboBox:disabled { background: #edf1f3; color: #526474; }
         QPushButton { background: white; color: #205c76; border: 1px solid #aebfca;
-            border-radius: 5px; padding: 9px 15px; font-weight: 600; }
+            border-radius: 5px; padding: 6px 12px; font-weight: 600; }
         QPushButton:hover { background: #e6eff4; }
         QPushButton#primaire { background: #205c76; color: white; border-color: #205c76; }
         QPushButton#primaire:hover { background: #17475b; }
         QPushButton:disabled, QPushButton#primaire:disabled { background: #edf1f3; color: #75828c; border-color: #d8e1e8; }
         QTabWidget::pane { border: 1px solid #d8e1e8; background: #f4f7f9; }
-        QTabBar::tab { background: #e6eff4; color: #526474; padding: 10px 14px; border: 1px solid #d8e1e8; }
+        QTabBar::tab { background: #e6eff4; color: #526474; padding: 7px 11px; border: 1px solid #d8e1e8; }
         QTabBar::tab:selected { background: white; color: #205c76; font-weight: 600; }
         QTableWidget { background: white; alternate-background-color: #f8fafb;
-            gridline-color: #d8e1e8; border: 1px solid #d8e1e8; font-size: 12px; }
+            gridline-color: #d8e1e8; border: 1px solid #d8e1e8; font-size: 11px; }
         QTableWidget#resultatsTable { font-size: 13px; }
         QTableWidget#resultatsTable::item { font-size: 13px; }
-        QHeaderView::section { font-size: 12px; background: #e6eff4; color: #172b3b; padding: 6px 8px;
+        QHeaderView::section { font-size: 11px; background: #e6eff4; color: #172b3b; padding: 6px 8px;
             border: 0; border-bottom: 1px solid #d8e1e8; font-weight: 600; }
         QTableWidget::item { padding: 5px; }
-        QLineEdit#datePeriode { min-height: 0px; padding: 2px 6px; margin: 3px 4px; border-radius: 4px; }
+        QLineEdit#datePeriode { min-height: 25px; padding: 2px 6px; margin: 1px 3px; border-radius: 4px; }
         QLineEdit#datePeriode:focus { border: 1px solid #277f9c; }
         QLineEdit#datePeriode[invalide="true"] { border: 1px solid #a52c2c; background: #fdf0ee; }
+        QLabel#identiteActive { font-weight: 600; color: #205c76; padding: 4px; }
+        QMenuBar { background: white; color: #172b3b; }
+        QMenuBar::item { padding: 5px 9px; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #e6eff4; color: #172b3b; }
+        QMenu::item { padding: 6px 18px; }
         QTextBrowser { background: white; color: #172b3b; border: 1px solid #d8e1e8; }
         QPlainTextEdit { background: white; color: #172b3b; border: 1px solid #d8e1e8; padding: 10px; }
     """)
