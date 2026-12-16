@@ -1,49 +1,46 @@
-"""Contrôle du formulaire réel : navigateur, POST HTTP simulé par TestClient,
-réponse HTML du serveur et visibilité des messages, sans intercepter submit.
-"""
+"""Navigateur réel, serveur Uvicorn local et inspection des POST sortants."""
 from shutil import which
 from urllib.parse import parse_qs
 from pathlib import Path
 from pypdf import PdfReader
 from openpyxl import load_workbook
-from fastapi.testclient import TestClient
+import os
+import subprocess
+import sys
+import time
+
+import httpx
 from playwright.sync_api import sync_playwright, expect
-from app.main import app
 
-ORIGINE = "https://carrieres.test"
+ORIGINE = "http://127.0.0.1:8097"
 
 
-def main():
-    client = TestClient(app, base_url=ORIGINE)
+def navigateur():
     requetes = []
     marqueurs = ('LOCAL-NOM', 'LOCAL-ANCIEN', 'LOCAL-RECENT')
+    externes = []
+    fuites = []
 
     def serveur(route):
         req = route.request
-        headers = {}
-        tous = req.all_headers()
-        for h in ("content-type", "origin", "sec-fetch-site", "accept"):
-            if tous.get(h):
-                headers[h] = tous[h]
+        if not req.url.startswith(ORIGINE+"/"):
+            externes.append(req.url)
+            route.abort()
+            return
         if req.method == "POST":
             champs = parse_qs(req.post_data or "", keep_blank_values=True)
-            assert "nom" not in champs and "employeur" not in champs, champs.keys()
-            assert not any(m in (req.post_data or "") or m in req.url for m in marqueurs)
+            if "nom" in champs or "employeur" in champs or any(
+                    m in (req.post_data or "") or m in req.url for m in marqueurs):
+                fuites.append(req.url)
+                route.abort()
+                return
             requetes.append(req.url[len(ORIGINE):])
-        r = client.request(req.method, req.url[len(ORIGINE):],
-                           headers=headers, content=req.post_data_buffer)
-        if r.status_code == 403 and req.method == "POST":
-            print("POST refusé, origine :", headers.get("origin"), "site :", headers.get("sec-fetch-site"), flush=True)
-        assert not any(m.encode() in r.content for m in marqueurs)
-        route.fulfill(status=r.status_code, body=r.content,
-                      content_type=r.headers.get("content-type", "text/plain"),
-                      headers={k: v for k, v in r.headers.items()
-                               if k.lower() not in ("content-length", "content-type", "content-encoding")})
+        route.continue_()
 
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=which("google-chrome") or which("chromium"))
         page = browser.new_page(locale="fr-FR")
-        page.route(ORIGINE+"/**", serveur)
+        page.route("**/*", serveur)
         erreurs_js = []
         page.on("pageerror", lambda e: erreurs_js.append(str(e)))
         page.on("console", lambda m: erreurs_js.append(m.text)
@@ -209,7 +206,7 @@ def main():
 
         # Vérification du chemin de secours sans JavaScript.
         sans = browser.new_page(java_script_enabled=False)
-        sans.route(ORIGINE+"/**",serveur)
+        sans.route("**/*",serveur)
         sans.goto(ORIGINE+"/")
         expect(sans.locator("#nom-local")).to_be_disabled()
         sans.locator("#naissance").fill("1981-09-17")
@@ -274,9 +271,40 @@ def main():
         assert not any(c.data_type=="f" for ws in wb for row in ws for c in row)
         wb.close()
         assert "/imprimer" in requetes and "/exporter" in requetes
+        assert not externes, externes
+        assert not fuites, fuites
         assert not erreurs_js, erreurs_js
         browser.close()
         print("Chromium : calculs, corrections, secours sans JS, identifiants locaux, PDF/XLSX et absence d'identifiants dans les POST OK.")
+
+
+def main():
+    env = {k:v for k,v in os.environ.items()
+           if not k.startswith(("RAILWAY_", "CARRIERES_"))}
+    env["CARRIERES_MODE"]="local"
+    proc=subprocess.Popen([sys.executable,"-m","uvicorn","app.main:app",
+                           "--host","127.0.0.1","--port","8097",
+                           "--no-access-log","--no-proxy-headers"],env=env)
+    try:
+        for _ in range(50):
+            try:
+                if httpx.get(ORIGINE+"/health",timeout=1,trust_env=False).status_code==200:
+                    break
+            except httpx.HTTPError:
+                pass
+            if proc.poll() is not None:
+                raise RuntimeError("Le serveur de test s'est arrêté.")
+            time.sleep(.2)
+        else:
+            raise RuntimeError("Le serveur de test est indisponible.")
+        navigateur()
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
 
 
 if __name__ == "__main__":
