@@ -1,0 +1,9 @@
+# Prototype Qt Widgets, Python 3.12 x86-64, Windows/Linux glibc.
+# Pas de FastAPI, Uvicorn, Jinja2, navigateur ni module QtWebEngine.
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1
+openpyxl==3.1.5
+et-xmlfile==2.0.0
+reportlab==4.5.1
+pillow==13.0.0
+charset-normalizer==3.5.3
