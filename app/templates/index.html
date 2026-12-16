@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Carrières LU — Établissement de la carrière</title>
   <link rel="stylesheet" href="/static/style.css?v={{ version_static['style.css'] }}">
+  {% if 'vendor/pdf-lib.min.js' in version_static %}<script defer src="/static/vendor/pdf-lib.min.js?v={{ version_static['vendor/pdf-lib.min.js'] }}"></script>{% endif %}
+  {% if 'vendor/fflate.min.js' in version_static %}<script defer src="/static/vendor/fflate.min.js?v={{ version_static['vendor/fflate.min.js'] }}"></script>{% endif %}
+  <script defer src="/static/exports_locaux.js?v={{ version_static['exports_locaux.js'] }}"></script>
   <script defer src="/static/formulaire.js?v={{ version_static['formulaire.js'] }}"></script>
 </head>
 <body>
@@ -20,8 +23,10 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
   <aside class="avertissement no-print"><strong>Avertissement</strong><p>{{ avertissement }}</p></aside>
   <aside class="privacy-notice no-print" aria-label="Confidentialité">
     <strong>Confidentialité des données</strong>
-    <p>Les noms et les employeurs sont facultatifs. Pour vos simulations, privilégiez les données fictives ou les pseudonymes. Les dates et autres informations nécessaires au calcul sont transmises au serveur lors du calcul et des exports ; l'application ne conserve pas de dossier. <a href="/confidentialite" target="_blank" rel="noopener noreferrer">En savoir plus</a>.</p>
+    <p>Les noms et employeurs facultatifs restent dans cette page et sont ajoutés aux documents sur votre appareil. Ils ne sont pas transmis par le formulaire. Les dates et paramètres nécessaires au calcul sont transmis au serveur et peuvent permettre une identification. Utilisez des données fictives ou effectivement anonymisées ; aucun dossier réel identifiable de tiers n’est autorisé. <a href="/confidentialite" target="_blank" rel="noopener noreferrer">En savoir plus</a>.</p>
   </aside>
+  <noscript><p class="muted">JavaScript désactivé : calculs et exports sans identifiants uniquement.</p></noscript>
+  <div id="statut-local" role="status" aria-live="polite" hidden></div>
   {% if erreur or erreurs_champs %}
   <div class="error" role="alert" id="erreur" tabindex="-1">
     <strong>Calcul impossible.</strong>
@@ -33,7 +38,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
     <section class="panel">
       <h2><span class="num">01</span> Situation individuelle</h2>
       <div class="fields">
-        <label><span>Nom, prénom ou pseudonyme <small>(facultatif)</small></span><input name="nom" maxlength="200" placeholder="Simulation sans nom" value="{{ v.nom }}" {{ etat("nom") }}>{{ message("nom") }}</label>
+        <label><span>Nom, prénom ou pseudonyme <small>(facultatif)</small></span><input id="nom-local" maxlength="200" placeholder="Simulation sans nom" autocomplete="off" disabled></label>
         <label><span>Date de naissance <span class="required">*</span></span><input type="date" name="naissance" id="naissance" required value="{{ v.naissance }}" {{ etat("naissance") }}>{{ message("naissance") }}</label>
         <label><span>Statut <span class="required">*</span></span><select name="statut" id="statut" required {{ etat("statut") }}><option value="FONCTIONNAIRE"{% if v.statut == "FONCTIONNAIRE" %} selected{% endif %}>Fonctionnaire communal</option><option value="EMPLOYE"{% if v.statut == "EMPLOYE" %} selected{% endif %}>Employé communal</option></select>{{ message("statut") }}</label>
         <label><span><span id="label_groupe">{{ t.groupe }}</span> <span class="required">*</span></span><select name="groupe" id="groupe" required {{ etat("groupe") }}>
@@ -64,7 +69,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
         <table class="input-table"><thead><tr><th>Employeur <small>(facultatif)</small></th><th>Date de début</th><th>Date de fin</th><th><span class="sr-only">Action</span></th></tr></thead>
           <tbody id="periodes">
           {% for p in v.periodes %}<tr class="periode">
-            <td><input name="employeur" aria-label="Employeur (facultatif)" maxlength="200" value="{{ p.employeur }}" {{ etat("employeur_" ~ loop.index) }}>{{ message("employeur_" ~ loop.index) }}</td>
+            <td><input class="employeur-local" aria-label="Employeur (facultatif, local)" maxlength="200" autocomplete="off" disabled></td>
             <td><input type="date" name="debut" aria-label="Date de début" required value="{{ p.debut }}" {{ etat("debut_" ~ loop.index) }}>{{ message("debut_" ~ loop.index) }}</td>
             <td><input type="date" name="fin" aria-label="Date de fin" required value="{{ p.fin }}" {{ etat("fin_" ~ loop.index) }}>{{ message("fin_" ~ loop.index) }}</td>
             <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
@@ -75,7 +80,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
       </div>
       <button type="button" class="secondary" id="ajouter">+ Ajouter une période</button>
       <template id="periode-template"><tr class="periode">
-        <td><input name="employeur" aria-label="Employeur (facultatif)" maxlength="200"></td>
+        <td><input class="employeur-local" aria-label="Employeur (facultatif, local)" maxlength="200" autocomplete="off" disabled></td>
         <td><input type="date" name="debut" aria-label="Date de début" required></td>
         <td><input type="date" name="fin" aria-label="Date de fin" required></td>
         <td><button type="button" class="remove" aria-label="Supprimer la période">Supprimer</button></td>
@@ -94,7 +99,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
         <label>Accomplissement des 30 jours de formation continue<input type="date" name="formation_30" id="formation_30" value="{{ v.formation_30 }}" {{ etat("formation_30") }}>{{ message("formation_30") }}</label>
       </div>
     </section>
-    <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n'est enregistré par l'application.</small><button type="submit" class="primary">Calculer la carrière</button></div>
+    <div class="form-actions"><small>* Champs obligatoires. Aucun dossier n’est enregistré par l’application.</small><button type="button" class="secondary" id="effacer-identifiants" disabled>Effacer les identifiants locaux</button><button type="submit" class="primary">Calculer la carrière</button></div>
   </form>
   {% if r %}
   <section id="resultats" aria-labelledby="titre-resultats">
@@ -103,12 +108,14 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
     <form id="export-fiche" method="post" action="/exporter" hidden>
       {% for cle, valeur in v.items() %}
         {% if cle == "periodes" %}
-          {% for p in valeur %}<input type="hidden" name="employeur" value="{{ p.employeur }}"><input type="hidden" name="debut" value="{{ p.debut }}"><input type="hidden" name="fin" value="{{ p.fin }}">{% endfor %}
+          {% for p in valeur %}<input type="hidden" name="debut" value="{{ p.debut }}"><input type="hidden" name="fin" value="{{ p.fin }}">{% endfor %}
+        {% elif cle == "nom" %}
         {% elif cle == "examen_non_reussi" %}
           {% if valeur %}<input type="hidden" name="{{ cle }}" value="1">{% endif %}
         {% else %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}">{% endif %}
       {% endfor %}
     </form>
+    <p class="muted no-print">Les exports correspondent au dernier calcul. Recalculez après toute modification des données ou des libellés locaux.</p>
     <div class="summary">
       <div><small>{{ t.entree }}</small><strong>{{ dossier.nomination_provisoire|date_fr }}</strong></div>
       <div><small>{{ t.debut }}</small><strong>{{ r.nomination_definitive|date_fr }}</strong></div>
@@ -118,7 +125,7 @@ aria-describedby="erreur-{{ champ }}"{% if erreurs_champs.get(champ) %} aria-inv
     <section class="panel result-panel">
       <h3>Périodes computables</h3>
       <div class="table-wrap"><table id="table-bonification"><thead><tr><th>Employeur</th><th>Début</th><th>Début retenu</th><th>Fin</th><th>Fin retenue</th><th>Années</th><th>Mois</th></tr></thead><tbody>
-      {% for p in r.periodes %}<tr{% if p.automatique %} class="automatic"{% endif %}><td>{{ p.periode.employeur }}</td><td>{{ p.periode.debut|date_fr }}</td><td>{{ p.debut_retenu|date_fr }}</td><td>{{ p.periode.fin|date_fr }}</td><td>{{ p.fin_retenue|date_fr }}</td><td class="numeric">{{ p.mois // 12 }}</td><td class="numeric">{{ p.mois % 12 }}</td></tr>{% endfor %}
+      {% for p in r.periodes %}<tr{% if p.automatique %} class="automatic"{% endif %}><td{% if not p.automatique %} data-periode="{{ p.periode.employeur }}"{% endif %}>{{ p.periode.employeur }}</td><td>{{ p.periode.debut|date_fr }}</td><td>{{ p.debut_retenu|date_fr }}</td><td>{{ p.periode.fin|date_fr }}</td><td>{{ p.fin_retenue|date_fr }}</td><td class="numeric">{{ p.mois // 12 }}</td><td class="numeric">{{ p.mois % 12 }}</td></tr>{% endfor %}
       </tbody><tfoot><tr><th colspan="5">Total</th><th class="numeric">{{ r.bonification_mois // 12 }}</th><th class="numeric">{{ r.bonification_mois % 12 }}</th></tr></tfoot></table></div>
     </section>
     <section class="panel result-panel">
