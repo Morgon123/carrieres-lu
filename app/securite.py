@@ -5,6 +5,8 @@ mesures (limitation de débit, concurrence, confidentialité et déploiement).
 """
 import os
 import asyncio
+import re
+from collections import Counter
 from urllib.parse import parse_qsl
 from starlette.datastructures import FormData
 from starlette.requests import ClientDisconnect
@@ -16,6 +18,33 @@ MAX_CHAMPS = 600
 MAX_PERIODES = 100
 MAX_TEXTE = 200
 DELAI_LECTURE = 5
+CHAMPS_UNIQUES = frozenset({
+    "statut", "nom", "naissance", "nomination_provisoire", "groupe",
+    "sous_groupe_id", "duree_service", "reduction", "examen",
+    "examen_non_reussi", "formation_12", "formation_30", "examen_2",
+})
+CHAMPS_REPETABLES = frozenset({"employeur", "debut", "fin", "champ_incomplet"})
+# Caractères de contrôle et non-caractères XML qui peuvent faire échouer XLSX/PDF.
+CONTROLES = re.compile(r"[\x00-\x1f\x7f-\x9f\ufffe\uffff]")
+POURCENT_INVALIDE = re.compile(rb"%(?![0-9a-fA-F]{2})")
+
+
+def origine_privee_valide(request):
+    """Refuser les POST intersites du navigateur, sans casser les clients HTTP."""
+    sites = request.headers.getlist("sec-fetch-site")
+    origines = request.headers.getlist("origin")
+    if sites and sites != ["same-origin"]:
+        return False
+    if not origines:
+        return True
+    if origines == ["null"]:
+        return sites == ["same-origin"]
+    # Uvicorn ne fait pas confiance aux en-têtes proxy. En hébergement Railway,
+    # le navigateur accède au domaine via HTTPS, même si le lien interne est HTTP.
+    scheme = "https" if (os.getenv("RAILWAY_PROJECT_ID") or os.getenv("RAILWAY_ENVIRONMENT_ID")) else request.url.scheme
+    hosts = request.headers.getlist("host")
+    return len(hosts) == 1 and origines == [scheme + "://" + hosts[0]]
+
 
 ENTETES = {
     "Cache-Control": "no-store",
@@ -84,12 +113,21 @@ async def _lire_formulaire(request):
     except ClientDisconnect:
         raise RequeteInvalide(400, "Requête interrompue.") from None
     try:
+        if POURCENT_INVALIDE.search(corps):
+            raise ValueError()
         champs = parse_qsl(corps.decode("utf-8"), keep_blank_values=True,
                            max_num_fields=MAX_CHAMPS, errors="strict")
     except (UnicodeError, ValueError):
         raise RequeteInvalide(400, "Formulaire invalide ou trop de champs.") from None
     if any(len(cle) > 80 or len(valeur) > MAX_TEXTE for cle, valeur in champs):
         raise RequeteInvalide(422, "Un champ dépasse la longueur maximale autorisée.")
+    comptes = Counter(cle for cle, _ in champs)
+    if any(cle not in CHAMPS_UNIQUES | CHAMPS_REPETABLES for cle in comptes):
+        raise RequeteInvalide(400, "Champ de formulaire inconnu.")
+    if any(comptes[cle] > 1 for cle in CHAMPS_UNIQUES):
+        raise RequeteInvalide(400, "Champ de formulaire en double.")
+    if any(CONTROLES.search(valeur) for _, valeur in champs):
+        raise RequeteInvalide(422, "Un champ contient des caractères de contrôle non acceptés.")
     formulaire = FormData(champs)
     if any(len(formulaire.getlist(cle)) > MAX_PERIODES for cle in ("employeur", "debut", "fin")):
         raise RequeteInvalide(422, f"Le nombre de périodes est limité à {MAX_PERIODES}.")
