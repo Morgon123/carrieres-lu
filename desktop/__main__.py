@@ -18,6 +18,7 @@ from desktop.base_dossiers import BaseDossiers, ErreurBase
 from desktop.liste_dossiers import ListeDossiers
 from desktop.widgets import afficher_iso
 from desktop.widgets import ChampDate, style_application
+from desktop.conditions import ConditionsBrowser, conditions_html
 
 PLAIN = Qt.TextFormat.PlainText
 
@@ -37,7 +38,7 @@ class Fenetre(QMainWindow):
         self.ref = Referentiel()
         self.groupes = groupes_statut(self.ref)
         self.simulation = None
-        self.setWindowTitle("Carrières LU Desktop — prototype 0.2")
+        self.setWindowTitle("Carrières LU Desktop — prototype 0.2.1")
         self.resize(1120, 800)
         central = QWidget()
         self.setCentralWidget(central)
@@ -55,10 +56,10 @@ class Fenetre(QMainWindow):
         self.champs = {}
         self.saisie()
         self.resultats()
-        self.conditions = QPlainTextEdit()
+        self.conditions = ConditionsBrowser()
         self.conditions.setReadOnly(True)
         self.onglets.addTab(self.conditions, "Conditions et bases légales")
-        self.liste = ListeDossiers(self.base, self.ouvrir_dossier, self.supprimer_dossier, self.message)
+        self.liste = ListeDossiers(self.base, self.ouvrir_dossier, self.supprimer_dossier, self.message, self.supprimer_revision)
         self.onglets.addTab(self.liste, "Dossiers enregistrés")
         boutons = QHBoxLayout()
         nouveau = QPushButton("Nouveau dossier")
@@ -149,8 +150,10 @@ class Fenetre(QMainWindow):
         self.periodes.setHorizontalHeaderLabels(["Employeur (facultatif)", "Début * (JJ-MM-AAAA)", "Fin * (JJ-MM-AAAA)"])
         self.periodes.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.periodes.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.periodes.setObjectName("periodes")
         self.periodes.setMinimumHeight(155)
-        self.periodes.verticalHeader().setDefaultSectionSize(38)
+        self.periodes.verticalHeader().setMinimumSectionSize(34)
+        self.periodes.verticalHeader().setDefaultSectionSize(34)
         self.periodes.itemChanged.connect(self.invalider)
         lay.addWidget(self.periodes)
         row = QHBoxLayout()
@@ -201,6 +204,7 @@ class Fenetre(QMainWindow):
         self.carriere = QTableWidget(0, 6)
         self.carriere.setHorizontalHeaderLabels(["Date", "Gr./Éch.", "Échéance", "Points", "Primes", "Remarques"])
         for table in (self.retenues, self.carriere):
+            table.setObjectName("resultatsTable")
             table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
             table.setAlternatingRowColors(True)
             table.setWordWrap(True)
@@ -264,6 +268,8 @@ class Fenetre(QMainWindow):
         self.periodes.setItem(i, 0, QTableWidgetItem(""))
         for j in (1, 2):
             w = ChampDate()
+            w.setObjectName("datePeriode")
+            w.setMinimumHeight(0)
             self.periodes.setCellWidget(i, j, w)
             w.textChanged.connect(self.invalider)
         self.invalider()
@@ -397,7 +403,7 @@ class Fenetre(QMainWindow):
         self.remplir(self.retenues, fiche["retenues"])
         self.remplir(self.carriere, fiche["lignes"])
         self.resume.setText(fiche["resume"])
-        self.conditions.setPlainText(fiche["conditions"])
+        self.conditions.setHtml(conditions_html(fiche))
         self.pdf_btn.setEnabled(True)
         self.xlsx_btn.setEnabled(True)
         self.onglets.setCurrentIndex(1)
@@ -420,8 +426,26 @@ class Fenetre(QMainWindow):
         else:
             event.accept()
 
+    def choisir_enregistrement(self):
+        if self.revision_ouverte is None:
+            return "nouvelle"
+        box = QMessageBox(self)
+        box.setWindowTitle("Enregistrer la carrière")
+        box.setText(f"Révision {self.revision_ouverte} ouverte. Choisissez le mode d’enregistrement.")
+        box.setInformativeText("Écraser remplace définitivement le contenu de cette révision. Les autres révisions sont conservées.")
+        nouvelle = box.addButton("Nouvelle révision", QMessageBox.ButtonRole.AcceptRole)
+        remplacer = box.addButton("Écraser la révision", QMessageBox.ButtonRole.DestructiveRole)
+        annuler = box.addButton(QMessageBox.StandardButton.Cancel)
+        box.setDefaultButton(nouvelle)
+        box.setEscapeButton(annuler)
+        box.exec()
+        return "nouvelle" if box.clickedButton() is nouvelle else "remplacer" if box.clickedButton() is remplacer else None
+
     def enregistrer(self):
         if self.simulation is None:
+            return
+        choix = self.choisir_enregistrement()
+        if choix is None:
             return
         try:
             v = self.valeurs()
@@ -429,14 +453,15 @@ class Fenetre(QMainWindow):
             s = self.simulation
             revision = self.base.enregistrer(v, s.fiche(), resultat_serialise(s.resultat),
                     s.exporter("pdf"), s.exporter("xlsx"),
-                    dossier_ouvert=self.dossier_ouvert, parent_id=self.revision_ouverte)
+                    dossier_ouvert=self.dossier_ouvert, parent_id=self.revision_ouverte,
+                    remplacer_id=self.revision_ouverte if choix == "remplacer" else None)
             self.dossier_ouvert = v["matricule"]
             self.revision_ouverte = revision
             self.champs["matricule"].setReadOnly(True)
             self.etat_initial = self.valeurs()
             self.sauver_btn.setEnabled(False)
             self.liste.actualiser()
-            self.statusBar().showMessage(f"Dossier enregistré — révision {revision}.", 6000)
+            self.statusBar().showMessage(f"Révision {revision} remplacée." if choix == "remplacer" else f"Dossier enregistré — révision {revision}.", 6000)
         except (ErreurBase, ErreurCalcul) as exc:
             self.message("Enregistrement impossible", str(exc))
         except Exception:
@@ -475,6 +500,26 @@ class Fenetre(QMainWindow):
             self.statusBar().showMessage(f"Révision {revision} chargée sans recalcul.")
         except Exception:
             self.message("Ouverture impossible", "La révision locale ne peut pas être ouverte.")
+
+    def supprimer_revision(self, matricule, revision):
+        texte = f"Supprimer définitivement la révision {revision} ? Les autres révisions seront conservées."
+        if self.dossier_ouvert == matricule and self.revision_ouverte == revision and self.valeurs() != self.etat_initial:
+            texte += "\nLes modifications non enregistrées de la fiche ouverte seront également abandonnées."
+        if QMessageBox.question(self, "Supprimer la révision", texte,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.base.supprimer_revision(matricule, revision)
+            if self.dossier_ouvert == matricule and self.revision_ouverte == revision:
+                self.effacer()
+                self.onglets.setCurrentWidget(self.liste)
+            self.liste.actualiser()
+            self.statusBar().showMessage(f"Révision {revision} supprimée.", 6000)
+        except ErreurBase as exc:
+            self.message("Suppression impossible", str(exc))
+        except Exception:
+            self.message("Suppression impossible", "La base locale n’a pas pu être mise à jour.")
 
     def supprimer_dossier(self, matricule):
         if QMessageBox.question(self, "Supprimer le dossier",
