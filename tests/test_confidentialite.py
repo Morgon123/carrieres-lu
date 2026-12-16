@@ -63,6 +63,23 @@ class ConfidentialiteTests(unittest.TestCase):
         self.assertIn("CNPD", r.text)
         self.assertIn('href="/confidentialite"', self.client.get("/").text)
 
+    def test_conditions_utilisation(self):
+        r = self.client.get("/conditions-utilisation")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["cache-control"], "no-store")
+        for texte in ("projet privé et indépendant", "1er août 2026",
+                      "ne constitue pas un outil officiel", "dossiers réels",
+                      "ne peuvent être écartées", "identification indirecte"):
+            self.assertIn(texte, r.text)
+        self.assertIn('href="/confidentialite"', r.text)
+        for route in ("/", "/confidentialite"):
+            self.assertIn('href="/conditions-utilisation"', self.client.get(route).text)
+        import os
+        with patch.dict(os.environ, {"CARRIERES_MODE":"private", "CARRIERES_USER":"test",
+                                     "CARRIERES_PASSWORD":"fictif"}, clear=True):
+            self.assertEqual(self.client.get("/conditions-utilisation").status_code,401)
+            self.assertEqual(self.client.get("/conditions-utilisation",auth=("test","fictif")).status_code,200)
+
     def test_excel_sans_fichier_temporaire(self):
         with patch("openpyxl.worksheet._writer.create_temporary_file",
                    side_effect=AssertionError("Fichier temporaire interdit")) as temporaire:
