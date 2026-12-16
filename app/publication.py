@@ -1,6 +1,7 @@
 """Préparation de la bêta publique : verrou de publication dans le code."""
 import os
 import re
+from app.notice import notice_approuvee
 
 # Ne jamais changer ce verrou sans revue explicite de la sécurité,
 # de la notice de confidentialité et des contrôles Railway.
@@ -32,6 +33,7 @@ def configuration_publique_valide():
         and not os.getenv("CARRIERES_USER")
         and not os.getenv("CARRIERES_PASSWORD")
         and domaine_public()
+        and notice_approuvee()
     )
 
 
