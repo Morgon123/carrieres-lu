@@ -25,7 +25,7 @@ def lien_html(libelle,url):
 
 
 def titre(texte,niveau=3):
-    return f'<h{niveau} style="color:#172b3b;font-size:{19 if niveau==2 else 15}px;font-weight:700;margin:14px 0 6px;">{escape(texte)}</h{niveau}>'
+    return f'<h{niveau} style="color:#172b3b;font-size:{18 if niveau==2 else 14}px;font-weight:700;margin:14px 0 6px;">{escape(texte)}</h{niveau}>'
 
 
 def paragraphe(texte, note=False):
@@ -62,7 +62,7 @@ def conditions_html(fiche):
                 parties.append(titre(ligne))
             else:
                 parties.append(paragraphe(ligne))
-    return '<html><body style="font-size:14px;color:#172b3b;">'+"".join(parties)+"</body></html>"
+    return '<html><body style="font-size:13px;color:#172b3b;">'+"".join(parties)+"</body></html>"
 
 
 class ConditionsBrowser(QTextBrowser):
