@@ -1,0 +1,126 @@
+"""Essais du prototype hors ligne, données exclusivement fictives."""
+from datetime import date
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import sys
+import unittest
+from unittest.mock import patch
+
+from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog
+from openpyxl import load_workbook
+from pypdf import PdfReader
+
+from app.engine.calcul import Referentiel, ErreurCalcul, calculer, Dossier, Periode
+from desktop.service import simuler, valeurs_initiales
+from desktop.__main__ import Fenetre
+
+
+def donnees(statut="FONCTIONNAIRE", sg="B1_ADMIN"):
+    return dict(valeurs_initiales(), statut=statut, sous_groupe_id=sg, groupe="B1",
+                nom="Élodie Exemple", naissance="1990-07-26",
+                nomination_provisoire="2022-01-01", examen="2039-11-19",
+                periodes=[dict(employeur="Employeur fictif 1", debut="2015-08-15", fin="2020-05-31"),
+                          dict(employeur="Employeur fictif 2", debut="2020-06-01", fin="2021-12-31")])
+
+
+class ServiceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ref = Referentiel()
+
+    def test_reference_b1_et_exports(self):
+        for statut, sg in (("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")):
+            with self.subTest(statut=statut), patch("socket.socket", side_effect=AssertionError("Réseau Python interdit")):
+                s = simuler(donnees(statut, sg), self.ref)
+                direct = Dossier("Élodie Exemple", date(1990,7,26), date(2022,1,1), sg,
+                    periodes=(Periode("Employeur fictif 1",date(2015,8,15),date(2020,5,31)),
+                              Periode("Employeur fictif 2",date(2020,6,1),date(2021,12,31))),
+                    examen=date(2039,11,19))
+                self.assertEqual(s.resultat, calculer(direct,self.ref))
+                self.assertEqual(s.resultat.bonification_mois,100)
+                self.assertEqual(s.resultat.nomination_definitive,date(2024,1,1))
+                self.assertTrue(list(s.lignes()))
+                self.assertTrue(s.bases())
+                pdf = PdfReader(BytesIO(s.exporter("pdf")))
+                self.assertEqual(pdf.get_fields()["nom"]["/V"], "Élodie Exemple")
+                self.assertIn("Employeur fictif 1", " ".join(p.extract_text() for p in pdf.pages))
+                self.assertTrue(all("Projet privé indépendant" in " ".join(p.extract_text().split()) for p in pdf.pages))
+                wb = load_workbook(BytesIO(s.exporter("xlsx")))
+                self.assertEqual(wb.active["I3"].value,"Élodie Exemple")
+                self.assertEqual(wb.active["B15"].value,"Employeur fictif 1")
+                self.assertEqual(wb.active["B2"].value,"SIMULATION NON OFFICIELLE — Résultats indicatifs")
+                wb.close()
+
+    def test_validation_et_enseignement(self):
+        v = donnees()
+        with self.assertRaises(ErreurCalcul):
+            simuler(dict(v,reduction="13"),self.ref)
+        with self.assertRaises(ErreurCalcul):
+            simuler(dict(v,sous_groupe_id="E_B1_ADMIN"),self.ref)
+        with self.assertRaises(ErreurCalcul):
+            simuler(dict(v,naissance=""),self.ref)
+        with self.assertRaises(ErreurCalcul):
+            simuler(dict(v,periodes=v["periodes"]*51),self.ref)
+        s = simuler(dict(donnees("EMPLOYE","E_B1_ENSEIGNEMENT"),examen_non_reussi=True), self.ref)
+        self.assertIsNone(s.dossier.examen)
+        self.assertFalse(s.dossier.examen_non_reussi)
+
+    def test_libelles_litteraux_excel(self):
+        s = simuler(dict(donnees(), nom="=1+1"),self.ref)
+        wb = load_workbook(BytesIO(s.exporter("xlsx")))
+        self.assertEqual(wb.active["I3"].value,"=1+1")
+        self.assertEqual(wb.active["I3"].data_type,"s")
+        wb.close()
+
+    def test_pas_de_serveur_importe(self):
+        for module in ("fastapi", "uvicorn", "app.main", "PySide6.QtWebEngineWidgets"):
+            self.assertNotIn(module, sys.modules)
+
+
+class InterfaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def test_parcours_et_effacement(self):
+        w = Fenetre()
+        try:
+            self.assertFalse(w.pdf_btn.isEnabled())
+            v = donnees()
+            for k, champ in w.champs.items():
+                champ.setText(v[k])
+            w.groupe.setCurrentIndex(w.groupe.findData("B1"))
+            w.sous_groupe.setCurrentIndex(w.sous_groupe.findData("B1_ADMIN"))
+            for p in v["periodes"]:
+                w.ajouter_periode()
+                i=w.periodes.rowCount()-1
+                for j,k in enumerate(("employeur","debut","fin")):
+                    w.periodes.setItem(i,j,QTableWidgetItem(p[k]))
+            with patch.object(w,"message",side_effect=AssertionError("Message inattendu")):
+                w.calculer()
+                self.assertTrue(w.pdf_btn.isEnabled())
+                self.assertGreater(w.carriere.rowCount(),0)
+                self.assertEqual(w.onglets.currentIndex(),1)
+                self.assertIn("Bases légales",w.conditions.toPlainText())
+                with TemporaryDirectory() as tmp:
+                    for format, btn in (("pdf",w.pdf_btn),("xlsx",w.xlsx_btn)):
+                        path=Path(tmp)/("test."+format)
+                        with patch.object(QFileDialog,"getSaveFileName",return_value=(str(path),"")):
+                            btn.click()
+                        self.assertTrue(path.is_file())
+                        self.assertGreater(path.stat().st_size,1000)
+                w.champs["nom"].setText("Autre simulation")
+                self.assertFalse(w.pdf_btn.isEnabled())
+                self.assertIsNone(w.simulation)
+                self.assertEqual(w.carriere.rowCount(),0)
+                w.effacer()
+                self.assertEqual(w.champs["nom"].text(),"")
+                self.assertEqual(w.periodes.rowCount(),0)
+                self.assertFalse(w.xlsx_btn.isEnabled())
+        finally:
+            w.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
