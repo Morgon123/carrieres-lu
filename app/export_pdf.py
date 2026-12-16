@@ -150,9 +150,10 @@ class ChampEmployeur(Flowable):
         )
 
 
-def entete(d, r, ref, size):
+def entete(d, r, ref, size, *, champs_editables=True):
     sous = ref.sous_groupes[r.sous_groupe_id]
-    identite = Table([[ChampNom(d.nom),
+    nom = ChampNom(d.nom) if champs_editables else [para("Nom et prénom", 7.5, color=MUTED), Spacer(1,2), para(d.nom, size+2, True)]
+    identite = Table([[nom,
                        para(f'{sous["groupe"]} — {sous["libelle"]}', size+1, True, BLUE, TA_RIGHT)]],
                     colWidths=[WIDTH*.54, WIDTH*.46], hAlign="LEFT", splitByRow=True, splitInRow=True)
     identite.setStyle(TableStyle([
@@ -193,9 +194,9 @@ def synthese(d, r, size):
     return t
 
 
-def fiche(d, r, ref, natures, fins, lignes, size, pad):
+def fiche(d, r, ref, natures, fins, lignes, size, pad, *, champs_editables=True):
     t = termes(d.est_employe, d.sous_groupe_id)
-    story = entete(d,r,ref,size) + [synthese(d,r,size), Spacer(1,8),
+    story = entete(d,r,ref,size,champs_editables=champs_editables) + [synthese(d,r,size), Spacer(1,8),
         para("Périodes computables", 12, True), Spacer(1,4)]
     periods = [["Employeur","Début","Début retenu","Fin","Fin retenue","Années","Mois"]]
     highlights = {}
@@ -208,7 +209,7 @@ def fiche(d, r, ref, natures, fins, lignes, size, pad):
     periods.append(["Total","","","","",r.bonification_mois//12,r.bonification_mois%12])
     highlights[len(periods)-1] = "total"
     story += [tableau(periods, [.25,.145,.145,.145,.145,.09,.08],size,pad,
-                      special=highlights, numeric=(5,6), champs_employeur=True),
+                      special=highlights, numeric=(5,6), champs_employeur=champs_editables),
               Spacer(1,8), para("Développement de la carrière",12,True), Spacer(1,3),
               para(f"Les lignes précédant {t['avant_debut']} correspondent à la computation fictive {t['initial']}.",
                    size-.3,color=MUTED), Spacer(1,3)]
@@ -309,11 +310,11 @@ def pied(canvas, doc):
     canvas.restoreState()
 
 
-def exporter_pdf(d,r,ref,natures,fins):
+def exporter_pdf(d,r,ref,natures,fins, *, champs_editables=True):
     lignes,hypotheses = supplement_55(d,r,ref)
     # Ajuster d'abord la densité; ne jamais tronquer ni réduire sous 8 points.
     for size,pad in [(10,3),(9.5,2.4),(9,2),(8.5,1.5),(8,1)]:
-        story = fiche(d,r,ref,natures,fins,lignes,size,pad)
+        story = fiche(d,r,ref,natures,fins,lignes,size,pad,champs_editables=champs_editables)
         if mesurer(story) <= HEIGHT-3:
             break
     # Si la fiche reste trop longue, les tableaux se poursuivent naturellement.
