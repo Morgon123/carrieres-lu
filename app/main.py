@@ -69,7 +69,8 @@ templates.env.globals["avertissement"] = AVERTISSEMENT
 # Une nouvelle version du JS/CSS ne doit jamais réutiliser une ancienne URL.
 templates.env.globals["version_static"] = {
     nom: sha256((ROOT / "static" / nom).read_bytes()).hexdigest()[:12]
-    for nom in ("formulaire.js", "style.css")
+    for nom in ("formulaire.js", "style.css", "exports_locaux.js", "vendor/pdf-lib.min.js", "vendor/fflate.min.js")
+    if (ROOT / "static" / nom).is_file()
 }
 
 
@@ -289,7 +290,7 @@ def service_occupe(request):
 def traiter_formulaire(request, form):
     v = valeur_initiale()
     for cle in v:
-        if cle not in ("periodes", "examen_non_reussi"):
+        if cle not in ("nom", "periodes", "examen_non_reussi"):
             v[cle] = str(form.get(cle, "FONCTIONNAIRE" if cle == "statut" else ""))
     v["examen_non_reussi"] = form.get("examen_non_reussi") == "1"
     # Aucun examen de carrière applicable aux employés de l’enseignement.
@@ -299,10 +300,10 @@ def traiter_formulaire(request, form):
     employeurs = form.getlist("employeur")
     debuts = form.getlist("debut")
     fins = form.getlist("fin")
-    if len(employeurs) != len(debuts) or len(debuts) != len(fins):
+    if (employeurs and len(employeurs) != len(debuts)) or len(debuts) != len(fins):
         return page(request, v, erreur="Les champs des périodes sont incomplets.")
-    v["periodes"] = [dict(employeur=str(e), debut=str(a), fin=str(b))
-                    for e, a, b in zip(employeurs, debuts, fins)]
+    v["periodes"] = [dict(employeur="", debut=str(a), fin=str(b))
+                    for a, b in zip(debuts, fins)]
     incomplets = form.getlist("champ_incomplet")
     if v["statut"] == "EMPLOYE" and v["sous_groupe_id"].endswith("_ENSEIGNEMENT"):
         incomplets = [c for c in incomplets if c != "examen"]
