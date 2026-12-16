@@ -1,0 +1,63 @@
+# Dossier RGPD et hébergement — contrôles avant bêta publique
+
+Date : 16.12.2026. Document préparatoire pour l'exploitant privé indépendant de Carrières LU. Ne pas y inscrire de coordonnées personnelles, secrets, journaux bruts ou dossiers individuels. Conserver les preuves contractuelles et le registre effectif dans un espace privé distinct du dépôt GitHub.
+
+## 1. Hébergeur : faits documentés et questions ouvertes
+
+Sources consultées le 16.12.2026 : [DPA Railway](https://railway.com/legal/dpa), [Trust Center et sous-traitants](https://trust.railway.com/item/subprocessors), [journaux](https://docs.railway.com/observability/logs), [observabilité](https://docs.railway.com/observability), [RGPD](https://eur-lex.europa.eu/eli/reg/2016/679/oj).
+
+| Point | État et action |
+|---|---|
+| Prestataire | Le DPA public désigne Railway Corporation (États-Unis) et prévoit un rôle de sous-traitant pour les données du client. Vérifier son applicabilité au compte et au service effectivement souscrits ; archiver la version applicable et compléter les informations nécessaires aux annexes. |
+| Rôle distinct | Le DPA prévoit également un rôle de responsable indépendant pour certaines données de compte et d'utilisation du fournisseur. Distinguer ces traitements des données des simulations ; demander les précisions nécessaires sur les métadonnées des visiteurs. |
+| Transferts | Le DPA prévoit des clauses contractuelles types pour les transferts concernés. Le Trust Center mentionne le Data Privacy Framework ; vérifier la certification actuelle, le périmètre et le mécanisme applicable, les sous-traitants, les pays et les garanties. Une région de calcul européenne ne suffit pas. Documenter l'évaluation de transfert si nécessaire. |
+| Journaux | Railway collecte des journaux et métadonnées indépendamment des journaux Uvicorn. Durées annoncées par forfait : Free 3 jours, Trial/Hobby 7 jours, Pro 30 jours, Enterprise jusqu'à 90 jours. Les journaux peuvent redevenir visibles lors d'une montée en gamme. Vérifier la rétention et l'effacement effectifs, y compris copies et sauvegardes. |
+| Contrôle réel | Les marqueurs fictifs précédemment recherchés étaient absents des journaux consultés. Répéter sur le build final et vérifier les champs détaillés HTTP, DNS, réseau et éventuelles traces ; pas de corps POST ni d'Authorization dans les journaux accessibles. |
+| Configuration | Confirmer forfait, région, isolation, utilisateurs autorisés, absence de collecte additionnelle et export externe de journaux, durée et accès. Les preuves doivent rester privées. |
+
+### Questions à adresser à Railway (projet de message, non envoyé)
+
+Hello,
+
+I operate an independent, non-official career simulation website from Luxembourg. The application processes career dates and parameters in memory; names and employer labels remain in the browser in normal use. There is no application database or stored simulation history. The deployment is intended to run in an EU region.
+
+Before permitting public access, could you confirm for my actual subscription and configuration:
+
+1. Whether the published Data Processing Addendum applies and whether any acceptance or annex completion is necessary.
+2. Which infrastructure and subprocessors handle HTTP requests, visitor IP addresses, logs, network metadata, backups and support access; in which countries; and which transfer safeguards apply.
+3. Whether HTTP request/response bodies, authorization headers or query parameters are logged or otherwise retained by the platform; the available controls to minimize those data.
+4. Actual deletion timelines for HTTP, application, DNS and network logs and associated copies/backups, as distinct from the period visible in the dashboard. The documentation says plan upgrades restore older logs.
+5. The process for obtaining assistance with data-subject requests, deletion and personal-data breaches.
+
+No real visitor or personnel data are included in this inquiry. Thank you.
+
+## 2. Registre préparatoire (article 30)
+
+Même en l'absence de base de données, un service récurrent peut traiter des données personnelles ; ne pas supposer que l'exception pour une petite organisation est applicable. Compléter et conserver le registre en privé.
+
+| Traitement | Données et personnes | Finalité / base envisagée | Conservation / destinataires |
+|---|---|---|---|
+| Simulation et exports | Dates, statut, groupe, conditions statutaires des personnes simulant leur carrière ; données fictives ou anonymes recommandées ; dossiers réels de tiers interdits | Simulation demandée, intérêt légitime sous réserve de validation de la mise en balance | Mémoire pendant la demande ; hébergeur et sous-traitants à préciser. Aucun historique applicatif. |
+| Sécurité et disponibilité | Métadonnées de connexion ; clé HMAC de quota lorsque activée | Intérêt légitime, prévention des abus et sécurité | Table volatile ; suppression des entrées inactives lors d'une demande ultérieure après 5 minutes, redémarrage ; journaux fournisseur à confirmer. |
+| Gestion des droits et incidents | Coordonnées de contact, échanges strictement nécessaires, éléments de preuve | Obligation légale lorsqu'applicable | Durée proportionnée à définir et justifier ; hébergeur et autorités selon le cas. |
+
+Responsable et coordonnées : à renseigner dans le registre privé. Références : analyse_interet_legitime.md, notice_confidentialite_publique_projet.md, revue_securite_applicative.md. Évaluer et consigner les obligations relatives à l'AIPD et au DPO ; ne pas déduire leur absence du seul statut de projet privé.
+
+## 3. Procédure de droits
+
+- Prévoir une adresse électronique dédiée, contrôlée régulièrement, protégée par authentification forte. Publier l'identité réelle et les coordonnées appropriées dans la notice ; aucune publication de l'adresse privée dans GitHub.
+- Accuser réception, noter la date et instruire la demande. Vérifier l'identité proportionnellement au doute réel ; ne jamais demander systématiquement une copie de pièce d'identité ni un dossier complet.
+- Répondre sans retard indu et dans le délai d'un mois prévu par l'article 12 ; une prolongation de deux mois peut être justifiée par la complexité ou le nombre de demandes, avec information motivée dans le premier mois.
+- Rechercher uniquement les informations effectivement détenues, y compris l'assistance du fournisseur si nécessaire. L'article 11 ne justifie pas un refus automatique ; ne pas créer un historique pour pouvoir identifier les personnes. Expliquer les limites de recherche et les droits de réclamation.
+- Répondre aux demandes d'opposition selon l'article 21 ; traiter les demandes de limitation/effacement/accès/rectification selon leur applicabilité. Conserver la preuve minimale de la réponse selon une durée documentée.
+
+## 4. Procédure d'incident
+
+- Contenir immédiatement : fermer l'accès public ou retirer le domaine du service concerné, conserver les éléments de preuve nécessaires en privé, révoquer les secrets affectés. Ne pas modifier le service historique sans nécessité.
+- Identifier la nature de la violation, données et personnes concernées, conséquences et mesures. Contacter Railway par son canal approprié ; ne pas transmettre de données supplémentaires non nécessaires.
+- Documenter toute violation. Si la violation présente un risque pour les droits et libertés, notifier la CNPD sans retard indu et si possible sous 72 heures après en avoir pris connaissance ; expliquer tout retard. Si risque élevé, informer les personnes concernées conformément à l'article 34, sous réserve de ses exceptions.
+- Réexaminer la configuration, les mesures techniques et le risque avant réouverture ; décision explicite de l'exploitant.
+
+## 5. Blocage avant publication
+
+Confirmer l'identité et le canal de contact public, le forfait et la région Railway, le DPA et les transferts, les délais de conservation, la mise en balance, les modalités des droits et le contrôle de l'hébergeur. La notice provisoire n'est pas remplacée à ce stade. Les contrôles de charge et du proxy restent à réaliser dans l'environnement privé. Le verrou de publication dans le code reste fermé. Les documents ne constituent pas une certification juridique ni une validation des dispositions contractuelles propres au compte.
