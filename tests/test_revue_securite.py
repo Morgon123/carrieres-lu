@@ -107,3 +107,12 @@ class RevueSecuriteTests(unittest.TestCase):
                 r=self.client.post(route,data=donnees)
                 self.assertIn(r.status_code,(200,422))
             self.assertEqual(self.client.post(route,data=BASE).status_code,200)
+
+    def test_authentification_ambigue(self):
+        env = dict(CARRIERES_MODE="private", CARRIERES_USER="test", CARRIERES_PASSWORD="fictif")
+        with patch.dict(os.environ,env,clear=True):
+            for headers in ([("Authorization","Basic dGVzdDpmaWN0aWY="),
+                             ("Authorization","Basic dGVzdDpmaWN0aWY=")],
+                            {"Authorization":"Basic " + "A"*4096}):
+                self.assertEqual(self.client.get("/",headers=headers).status_code,401)
+            self.assertEqual(self.client.get("/",auth=("test","fictif")).status_code,200)
