@@ -2,6 +2,10 @@
 réponse HTML du serveur et visibilité des messages, sans intercepter submit.
 """
 from shutil import which
+from urllib.parse import parse_qs
+from pathlib import Path
+from pypdf import PdfReader
+from openpyxl import load_workbook
 from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright, expect
 from app.main import app
@@ -10,15 +14,24 @@ ORIGINE = "http://carrieres.test"
 
 
 def main():
-    client = TestClient(app)
+    client = TestClient(app, base_url=ORIGINE)
+    requetes = []
+    marqueurs = ('LOCAL-NOM', 'LOCAL-ANCIEN', 'LOCAL-RECENT')
 
     def serveur(route):
         req = route.request
         headers = {}
-        if req.headers.get("content-type"):
-            headers["content-type"] = req.headers["content-type"]
+        for h in ("content-type", "origin", "sec-fetch-site", "accept"):
+            if req.headers.get(h):
+                headers[h] = req.headers[h]
+        if req.method == "POST":
+            champs = parse_qs(req.post_data or "", keep_blank_values=True)
+            assert "nom" not in champs and "employeur" not in champs, champs.keys()
+            assert not any(m in (req.post_data or "") or m in req.url for m in marqueurs)
+            requetes.append(req.url[len(ORIGINE):])
         r = client.request(req.method, req.url[len(ORIGINE):],
                            headers=headers, content=req.post_data_buffer)
+        assert not any(m.encode() in r.content for m in marqueurs)
         route.fulfill(status=r.status_code, body=r.content,
                       content_type=r.headers.get("content-type", "text/plain"),
                       headers={k: v for k, v in r.headers.items()
@@ -35,7 +48,7 @@ def main():
 
         def preparer(statut="FONCTIONNAIRE", groupe="B1", sg="B1_ADMIN"):
             page.goto(ORIGINE+"/")
-            page.locator('input[name="nom"]').fill("Cas fictif")
+            page.locator('#nom-local').fill("Cas fictif")
             page.locator("#naissance").fill("1981-09-17")
             page.locator("#statut").select_option(statut)
             page.locator("#groupe").select_option(groupe)
@@ -43,9 +56,10 @@ def main():
             page.locator("#nomination_provisoire").fill("2026-01-01")
 
         def soumettre(statut=422):
-            with page.expect_navigation(wait_until="domcontentloaded") as nav:
+            with page.expect_response(lambda r:r.url==ORIGINE+"/calculer" and r.request.method=="POST") as nav:
                 page.get_by_role("button", name="Calculer la carrière").click()
             assert nav.value.status == statut, nav.value.status
+            expect(page.locator("main")).not_to_have_attribute("aria-busy","true")
             if statut == 422:
                 expect(page.locator("#erreur")).to_be_visible()
                 expect(page.locator("#resultats")).to_have_count(0)
@@ -128,7 +142,7 @@ def main():
         def periode(debut,fin):
             page.locator("#ajouter").click()
             tr=page.locator("#periodes .periode").last
-            tr.locator('[name="employeur"]').fill("Cas fictif")
+            tr.locator('.employeur-local').fill("Cas fictif")
             tr.locator('[name="debut"]').fill(debut)
             tr.locator('[name="fin"]').fill(fin)
         periode("1981-09-17","2026-01-01")
@@ -178,7 +192,7 @@ def main():
 
         # Simulation sans identifiants personnels.
         preparer()
-        page.locator('input[name="nom"]').fill("")
+        page.locator('#nom-local').fill("")
         page.locator("#ajouter").click()
         tr = page.locator("#periodes .periode").last
         tr.locator('[name="debut"]').fill("2010-01-01")
@@ -194,7 +208,7 @@ def main():
         sans = browser.new_page(java_script_enabled=False)
         sans.route(ORIGINE+"/**",serveur)
         sans.goto(ORIGINE+"/")
-        sans.locator('input[name="nom"]').fill("Cas fictif")
+        expect(sans.locator("#nom-local")).to_be_disabled()
         sans.locator("#naissance").fill("1981-09-17")
         sans.locator("#groupe").select_option("B1")
         sans.locator("#sous_groupe_id").select_option("B1_ADMIN")
@@ -205,9 +219,61 @@ def main():
         assert nav.value.status == 422
         expect(sans.locator("#erreur")).to_contain_text("Examen de promotion")
         expect(sans.locator("#erreur-examen")).to_be_visible()
+        # Identifiants dans le DOM seulement ; ordre des périodes différent du tri serveur.
+        preparer()
+        page.locator("#nom-local").fill("LOCAL-NOM Élodie <script>")
+        periode("2020-01-01","2021-01-01")
+        periode("2010-01-01","2011-01-01")
+        page.locator(".employeur-local").nth(0).fill("LOCAL-RECENT & État")
+        page.locator(".employeur-local").nth(1).fill("LOCAL-ANCIEN <test>")
+        page.locator("#reduction").fill("13")
+        soumettre()
+        expect(page.locator("#nom-local")).to_have_value("LOCAL-NOM Élodie <script>")
+        expect(page.locator(".employeur-local").nth(1)).to_have_value("LOCAL-ANCIEN <test>")
+        page.locator("#reduction").fill("0")
+        soumettre(200)
+        expect(page.locator(".identity-name")).to_have_text("LOCAL-NOM Élodie <script>")
+        expect(page.locator('#table-bonification [data-periode="Période 2"]')).to_have_text("LOCAL-ANCIEN <test>")
+        expect(page.locator('#table-bonification [data-periode="Période 1"]')).to_have_text("LOCAL-RECENT & État")
+        assert page.evaluate("localStorage.length + sessionStorage.length")==0
+        for bouton in ("Exporter vers PDF","Exporter vers Excel"):
+            with page.expect_download(timeout=20000) as ev:
+                page.get_by_role("button",name=bouton).click()
+            chemin=Path(ev.value.path())
+            if bouton.endswith("PDF"):
+                pdf=PdfReader(chemin)
+                champs=pdf.get_fields()
+                assert champs["nom"]["/V"]=="LOCAL-NOM Élodie <script>"
+                assert champs["employeur_1"]["/V"]=="LOCAL-RECENT & État"
+                assert champs["employeur_2"]["/V"]=="LOCAL-ANCIEN <test>"
+                assert not int(champs["nom"].get("/Ff",0)) & 1
+            else:
+                wb=load_workbook(chemin)
+                assert wb.active["I3"].value=="LOCAL-NOM Élodie <script>"
+                assert wb.active["B15"].value=="LOCAL-ANCIEN <test>"
+                assert wb.active["B16"].value=="LOCAL-RECENT & État"
+                assert wb.active["B17"].value=="Service provisoire"
+                wb.close()
+        expect(page.locator("main")).to_have_attribute("aria-busy","false")
+        page.get_by_role("button",name="Effacer les identifiants locaux").click()
+        expect(page.locator("#nom-local")).to_have_value("")
+        expect(page.locator(".identity-name")).to_have_text("Simulation sans nom")
+        expect(page.locator('#table-bonification [data-periode="Période 2"]')).to_have_text("Période 2")
+        # Une chaîne de formule locale doit rester du texte dans Excel.
+        page.locator("#nom-local").fill("=1+1")
+        page.locator(".employeur-local").nth(0).fill("@SUM(1,2)")
+        soumettre(200)
+        with page.expect_download(timeout=20000) as ev:
+            page.get_by_role("button",name="Exporter vers Excel").click()
+        wb=load_workbook(ev.value.path())
+        assert wb.active["I3"].value=="=1+1" and wb.active["I3"].data_type=="s"
+        assert wb.active["B16"].value=="@SUM(1,2)" and wb.active["B16"].data_type=="s"
+        assert not any(c.data_type=="f" for ws in wb for row in ws for c in row)
+        wb.close()
+        assert "/imprimer" in requetes and "/exporter" in requetes
         assert not erreurs_js, erreurs_js
         browser.close()
-        print("Chromium : POST réel, toutes les bornes, erreurs visibles, corrections et secours sans JS OK.")
+        print("Chromium : calculs, corrections, secours sans JS, identifiants locaux, PDF/XLSX et absence d'identifiants dans les POST OK.")
 
 
 if __name__ == "__main__":
