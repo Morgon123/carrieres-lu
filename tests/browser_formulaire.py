@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from playwright.sync_api import sync_playwright, expect
 from app.main import app
 
-ORIGINE = "http://carrieres.test"
+ORIGINE = "https://carrieres.test"
 
 
 def main():
@@ -216,7 +216,7 @@ def main():
         sans.locator("#examen").fill("2027-01-01")
         with sans.expect_navigation(wait_until="domcontentloaded") as nav:
             sans.get_by_role("button",name="Calculer la carrière").click()
-        assert nav.value.status == 422
+        assert nav.value.status == 422, nav.value.status
         expect(sans.locator("#erreur")).to_contain_text("Examen de promotion")
         expect(sans.locator("#erreur-examen")).to_be_visible()
         # Identifiants dans le DOM seulement ; ordre des périodes différent du tri serveur.
