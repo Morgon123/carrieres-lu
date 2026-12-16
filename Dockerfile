@@ -1,5 +1,5 @@
-# Candidate Alpine : uniquement sur la branche expérimentale jusqu'à validation.
-FROM python:3.12.16-alpine3.25@sha256:7e8fa302a22b218fe786f6ec9eb7c04398282d58c6b95cc43147aad869d295b5 AS base
+# Essai Python 3.14.11 : tag à figer par digest avant toute promotion.
+FROM python:3.14.11-alpine3.25 AS base
 RUN apk upgrade --no-cache
 FROM base AS build
 WORKDIR /app
