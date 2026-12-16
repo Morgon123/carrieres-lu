@@ -1,4 +1,4 @@
-# Carrières LU Desktop — prototype portable 0.2.1
+# Carrières LU Desktop — prototype portable 0.2.2
 
 Version expérimentale fondée sur le moteur de Carrières LU Web 0.2.
 Simulation, formation et test uniquement. Règles au 1er août 2026.
