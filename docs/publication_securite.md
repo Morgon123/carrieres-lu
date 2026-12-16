@@ -179,6 +179,12 @@ Le 16.12.2026, le propriétaire a confirmé le statut de projet privé indépend
 
 Le [CI 49743959052](https://github.com/Morgon123/carrieres-lu/actions/runs/49743959052) confirme la réussite des tests applicatifs, Chromium et conteneurs, y compris le refus par défaut sans configuration. L'[audit 49743959027](https://github.com/Morgon123/carrieres-lu/actions/runs/49743959027) reste en échec : 49 occurrences HIGH, zéro CRITICAL, 13 CVE distinctes. Les deux nouveaux identifiants par rapport au relevé précédent sont CVE-2026-91094 (dpkg) et CVE-2026-119586 (SQLite). Leur présence et leur exploitabilité doivent être examinées ; aucun contournement du scanner. Le nombre de tests réussis est de 105. Aucun changement de code d'accès, du service Railway, de main ou release/0.1 à cette étape.
 
+### Étape 13 : identifiants locaux (branche de fonctionnalité)
+
+Décision du 16.12.2026 : moteur serveur conservé, noms et employeurs exclusivement dans le navigateur. Voir [architecture, exports et validation](identifiants_locaux.md). Les trois POST n'acceptent plus de champs nom/employeur non vides et l'interface ne les transmet pas. La personnalisation des documents se fait localement avec deux bundles épinglés, sans CDN, sans stockage de la saisie dans les API de stockage navigateur. Les dates restent des données potentiellement personnelles.
+
+Les tests Python (106) ont réussi sur la branche de fonctionnalité. Les premiers tests Chromium avec interception simulée ont révélé un refus 403 du formulaire natif sans JS (Origin null, Sec-Fetch-Site absent dans la requête simulée). Le test a été migré vers Uvicorn local réel et contrôle des requêtes sortantes. La validation des téléchargements personnalisés et du conteneur doit être confirmée sur le commit candidat. Les nouvelles bibliothèques et leurs composants embarqués doivent être évalués avant publication. Ne pas promouvoir vers la branche de développement Railway tant que les tests fonctionnels ne sont pas concluants ; ne jamais lever le verrou public à cette étape.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
