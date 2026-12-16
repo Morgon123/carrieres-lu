@@ -45,3 +45,14 @@ jobs:
           curl --retry 20 --retry-all-errors --retry-delay 1 --fail http://127.0.0.1:8081/health
           CARRIERES_TEST_USER=test CARRIERES_TEST_PASSWORD=mot-de-passe-fictif python tests/charge_http.py
           docker stats --no-stream carrieres-restreint
+      - name: Vérifier que le conteneur sans configuration est fermé
+        run: |
+          docker run -d --name carrieres-ferme -p 127.0.0.1:8081:8000 carrieres-lu:test
+          trap 'docker logs carrieres-ferme; docker rm -f carrieres-ferme' EXIT
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/health || true)
+            if [ "$code" = 503 ]; then break; fi
+            sleep 1
+          done
+          test "$code" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/)" = 503
