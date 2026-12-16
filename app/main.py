@@ -24,7 +24,7 @@ from app.export_pdf import exporter_pdf
 from app.terminologie import termes, libelles_fin, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import bases_legales, NOTE_BASES
 from app.validation_formulaire import erreurs_formulaire
-from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide
+from app.securite import ENTETES, mode_acces, lire_formulaire_borne, RequeteInvalide, origine_privee_valide
 from app.ressources import garde
 from app.proxy import configuration_proxy, adresse_client, quotas_clients
 from app.publication import requete_publique_valide
@@ -230,6 +230,9 @@ async def calcul(request: Request):
     # Le mode local sert également aux tests de régression. Les limites de
     # taille, de durée et de concurrence restent actives dans tous les modes.
     mode = mode_acces()
+    if mode in ("private", "local") and not origine_privee_valide(request):
+        return demande_refusee(request, 403, "Origine non autorisée",
+            "Ouvrez directement Carrières LU avant de soumettre un formulaire.")
     if configuration_proxy(mode) == "railway-edge":
         try:
             adresse = adresse_client(request.headers)
