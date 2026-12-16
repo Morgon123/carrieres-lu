@@ -144,7 +144,7 @@ class ChampEmployeur(Flowable):
         self.canv.acroForm.textfieldRelative(
             name="employeur_" + self.valeur.split()[-1], tooltip=self.valeur,
             value=self.valeur, x=0, y=0, width=self.width, height=self.height,
-            fontName="Helvetica", fontSize=self.taille, fillColor=colors.white,
+            fontName="Helvetica-Bold", fontSize=self.taille, fillColor=colors.white,
             textColor=INK, borderColor=LINE, borderWidth=0,
             fieldFlags="multiline", maxlen=200, annotationFlags="print",
         )
