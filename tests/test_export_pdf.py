@@ -9,9 +9,9 @@ from app.main import app
 class ExportPdfTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
-        self.donnees = dict(nom="Exercice B1", naissance="1990-07-26",
+        self.donnees = dict(nom="", naissance="1990-07-26",
             nomination_provisoire="2022-01-01", groupe="B1", sous_groupe_id="B1_ADMIN",
-            duree_service="24", reduction="0", employeur=["Privé","État"],
+            duree_service="24", reduction="0", employeur=["",""],
             debut=["2015-08-15","2020-06-01"], fin=["2020-05-31","2021-12-31"],
             examen="2039-11-19")
 
@@ -36,7 +36,7 @@ class ExportPdfTests(unittest.TestCase):
                 for label in ("Fiche de traitement","Nom et prénom","Périodes computables",
                               "Développement de la carrière","13/10","470","55 ans","Max."):
                     self.assertIn(label,fiche)
-                self.assertEqual(pdf.get_fields()["nom"]["/V"], "Exercice B1")
+                self.assertEqual(pdf.get_fields()["nom"]["/V"], "")
                 self.assertIn("B1 — Administratif",fiche)
                 self.assertIn("Nomination provisoire",fiche)
                 self.assertIn("01/01/2022",fiche)
@@ -52,29 +52,29 @@ class ExportPdfTests(unittest.TestCase):
                     for args,op in ops))
 
     def test_periodes_ordre_chronologique(self):
-        pdf = self.exporter(employeur=["Employeur récent","Employeur ancien"],
+        pdf = self.exporter(employeur=["",""],
                             debut=["2020-06-01","2015-08-15"],
                             fin=["2021-12-31","2020-05-31"])
-        fiche = pdf.pages[0].extract_text()
-        periodes = fiche.split("Périodes computables",1)[1].split(
-            "Développement de la carrière",1)[0]
-        self.assertLess(periodes.index("Employeur ancien"),
-                        periodes.index("Employeur récent"))
-        self.assertLess(periodes.index("Employeur récent"),
-                        periodes.index("Service provisoire"))
+        champs = pdf.get_fields()
+        self.assertEqual(champs["employeur_1"]["/V"],"Période 1")
+        self.assertEqual(champs["employeur_2"]["/V"],"Période 2")
+        widgets = [a.get_object() for a in pdf.pages[0]["/Annots"]
+                   if a.get_object().get("/Subtype") == "/Widget"]
+        ordre = [str(w.get("/T")) for w in widgets]
+        self.assertLess(ordre.index("employeur_2"),ordre.index("employeur_1"))
 
     def test_longue_fiche(self):
         # 84 périodes distinctes d'un mois, pour forcer la pagination.
         dates = [f"{2010+i//12:04d}-{i%12+1:02d}-01" for i in range(85)]
-        noms = [f"Employeur {i:03d}" for i in range(84)]
+        noms = [""]*84
         pdf = self.exporter(employeur=noms,debut=dates[:-1],fin=dates[1:])
         self.assertGreater(len(pdf.pages),2)
         texts = [p.extract_text() for p in pdf.pages]
         self.assertIn("Conditions et hypothèses",texts[-1])
         self.assertTrue(all("Conditions et hypothèses" not in t for t in texts[:-1]))
         fiche = "\n".join(texts[:-1])
-        for nom in noms:
-            self.assertIn(nom,fiche)
+        for i in range(1,85):
+            self.assertEqual(pdf.get_fields()[f"employeur_{i}"]["/V"],f"Période {i}")
         self.assertIn("13/10",fiche)
 
     def test_validation_et_bouton(self):
@@ -88,23 +88,24 @@ class ExportPdfTests(unittest.TestCase):
         self.assertNotIn(">Imprimer</button>",r.text)
 
     def test_texte_echappe(self):
-        pdf = self.exporter(nom="A <b> & B")
-        self.assertEqual(pdf.get_fields()["nom"]["/V"], "A <b> & B")
+        r = self.client.post("/imprimer",data={**self.donnees,"nom":"A <b> & B"})
+        self.assertEqual(r.status_code,422)
+        self.assertNotIn("A <b> & B",r.text)
 
     def test_champ_nom_modifiable(self):
         for statut, sg in (("FONCTIONNAIRE", "B1_ADMIN"), ("EMPLOYE", "E_B1_ADMIN")):
-            for nom in ("", "Élodie Müller"):
+            for nom in ("",):
                 with self.subTest(statut=statut, nom=nom):
                     pdf = self.exporter(statut=statut, sous_groupe_id=sg, nom=nom)
                     champs = pdf.get_fields()
-                    self.assertEqual(set(champs), {"nom"})
+                    self.assertEqual(set(champs), {"nom","employeur_1","employeur_2"})
                     self.assertEqual(champs["nom"]["/FT"], "/Tx")
                     self.assertEqual(champs["nom"]["/V"], nom)
                     self.assertFalse(int(champs["nom"].get("/Ff",0)) & 1)
                     widgets = [a.get_object() for a in pdf.pages[0]["/Annots"]
                                if a.get_object().get("/Subtype") == "/Widget"]
-                    self.assertEqual(len(widgets), 1)
-                    widget = widgets[0]
+                    self.assertEqual(len(widgets), 3)
+                    widget = next(w for w in widgets if w.get("/T")=="nom")
                     self.assertTrue(int(widget["/F"]) & 4)
                     self.assertIn("/N",widget["/AP"])
                     self.assertTrue(all(not any(a.get_object().get("/Subtype") == "/Widget"
