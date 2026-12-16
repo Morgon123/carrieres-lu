@@ -76,20 +76,20 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path dist/CarrieresLU -DestinationPath packages/CarrieresLU-Desktop-0.2.2-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Desktop-0.2.2-windows-x64.zip
+          Compress-Archive -Path dist/CarrieresLU -DestinationPath packages/CarrieresLU-Desktop-0.3-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Desktop-0.3-windows-x64.zip
           $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
           "$hash  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - name: Archive Linux
         if: runner.os == 'Linux'
         run: |
           mkdir -p packages
-          tar -C dist -czf packages/CarrieresLU-Desktop-0.2.2-linux-x64.tar.gz CarrieresLU
+          tar -C dist -czf packages/CarrieresLU-Desktop-0.3-linux-x64.tar.gz CarrieresLU
           cd packages
-          sha256sum CarrieresLU-Desktop-0.2.2-linux-x64.tar.gz > CarrieresLU-Desktop-0.2.2-linux-x64.tar.gz.sha256
+          sha256sum CarrieresLU-Desktop-0.3-linux-x64.tar.gz > CarrieresLU-Desktop-0.3-linux-x64.tar.gz.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Desktop-0.2.2-${{ matrix.plateforme }}
+          name: CarrieresLU-Desktop-0.3-${{ matrix.plateforme }}
           path: packages/*
           if-no-files-found: error
           compression-level: 0
