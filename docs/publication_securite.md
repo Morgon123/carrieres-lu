@@ -185,6 +185,14 @@ Décision du 16.12.2026 : moteur serveur conservé, noms et employeurs exclusive
 
 Les tests Python (106) ont réussi sur la branche de fonctionnalité. Les premiers tests Chromium avec interception simulée ont révélé un refus 403 du formulaire natif sans JS (Origin null, Sec-Fetch-Site absent dans la requête simulée). Le test a été migré vers Uvicorn local réel et contrôle des requêtes sortantes. La validation des téléchargements personnalisés et du conteneur doit être confirmée sur le commit candidat. Les nouvelles bibliothèques et leurs composants embarqués doivent être évalués avant publication. Ne pas promouvoir vers la branche de développement Railway tant que les tests fonctionnels ne sont pas concluants ; ne jamais lever le verrou public à cette étape.
 
+### Étapes 14–15 : intégration, validation Railway et revue des dépendances
+
+Le [CI 49747702396](https://github.com/Morgon123/carrieres-lu/actions/runs/49747702396) a validé 106 tests, les téléchargements personnalisés en Chromium avec absence des identifiants dans les POST, ainsi que les conteneurs standard, restreint et non configuré. RAM du conteneur restreint : 54,25 Mio après essai (ni pic, ni mesure Railway). La branche phase-1-public-security a été avancée sans réécriture vers 57a094a ; le [CI 49748067585](https://github.com/Morgon123/carrieres-lu/actions/runs/49748067585) est également réussi. Main et release/0.1 restent inchangés.
+
+Le 16.12.2026, le propriétaire a confirmé sept vérifications sur Railway privé : champs nom/employeur, affichage des résultats, PDF personnalisé, champ nom PDF éditable, Excel personnalisé, effacement des identifiants, maintien des libellés après une erreur de validation. Ces vérifications fonctionnelles complètent les tests réseau automatisés ; elles ne constituent pas une mesure de charge ou une validation du proxy Railway.
+
+La [revue des dépendances](revue_dependances.md) confronte les 13 CVE Debian distinctes (49 HIGH, zéro CRITICAL) aux avis du Debian Security Tracker et examine les bibliothèques JavaScript. Les vulnérabilités recensées de fflate sont corrigées dans la version épinglée 0.8.4 ; les versions effectivement incorporées dans le bundle pdf-lib et leurs licences restent à confirmer. Un contrôle npm complémentaire du graphe déclaré, sans installation de code ni scripts npm, est ajouté au CI. Le scanner Debian reste bloquant sans exception. Tester une image minimale séparément, sans masquer les résultats. Les mesures Railway de ressources et de proxy et la notice finale restent nécessaires. Le verrou public est fermé.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
