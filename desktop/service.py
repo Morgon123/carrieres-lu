@@ -1,5 +1,5 @@
-"""Adaptateur local : aucune dépendance HTTP, aucun serveur, aucune persistance."""
-from dataclasses import dataclass
+"""Adaptateur de calcul local : indépendant de Qt, de SQLite et du web."""
+from dataclasses import dataclass, asdict
 from datetime import date
 import re
 from app.engine.calcul import Dossier, ErreurCalcul, Periode, Referentiel, calculer
@@ -36,7 +36,7 @@ def groupes_statut(ref):
 
 
 def valeurs_initiales():
-    return dict(statut="FONCTIONNAIRE", nom="", naissance="", nomination_provisoire="",
+    return dict(statut="FONCTIONNAIRE", matricule="", nom="", prenom="", naissance="", nomination_provisoire="",
                 groupe="", sous_groupe_id="", duree_service="24", reduction="0",
                 examen="", examen_non_reussi=False, examen_2="", formation_12="",
                 formation_30="", periodes=[])
@@ -46,6 +46,33 @@ def texte_local(s):
     if len(s) > 200 or re.search(r"[\x00-\x1f\x7f-\x9f\ufffe\uffff]", s):
         raise ErreurCalcul("Libellé invalide : 200 caractères maximum, sans caractères de contrôle.")
     return s.strip()
+
+
+def identite_valide(v):
+    matricule = v["matricule"]
+    if not isinstance(matricule, str) or not re.fullmatch(r"[0-9]{13}", matricule):
+        raise ErreurCalcul("Matricule : exactement 13 chiffres obligatoires.")
+    nom, prenom = texte_local(v["nom"]), texte_local(v["prenom"])
+    if not nom or not prenom or len(nom)>100 or len(prenom)>100 or len(nom)+len(prenom)>199:
+        raise ErreurCalcul("Nom et prénom obligatoires (100 caractères maximum chacun, 199 au total).")
+    return matricule, nom, prenom
+
+
+def date_fr(d):
+    return f"{d.day:02d}-{d.month:02d}-{d.year:04d}"
+
+
+def resultat_serialise(r):
+    # JSON typé par les champs du Resultat, aucune désérialisation exécutable.
+    def convertir(x):
+        if isinstance(x, date):
+            return x.isoformat()
+        if isinstance(x, dict):
+            return {k: convertir(v) for k,v in x.items()}
+        if isinstance(x, (tuple,list)):
+            return [convertir(v) for v in x]
+        return x
+    return convertir(asdict(r))
 
 
 @dataclass(frozen=True)
@@ -74,6 +101,27 @@ class Simulation:
     def fin(self):
         return libelles_fin(FINS, self.dossier.est_employe)[self.resultat.motif_fin]
 
+    def fiche(self):
+        from app.bases_legales import NOTE_BASES
+        d, r = self.dossier, self.resultat
+        t = termes(d.est_employe, d.sous_groupe_id)
+        texte = ["Conditions et hypothèses", *self.hypotheses(), t["reference_55"],
+                 "Autres accessoires exclus.", "", "Bases légales", NOTE_BASES]
+        for rubrique in self.bases():
+            texte.append(rubrique.titre)
+            for reference in rubrique.references:
+                texte.append(f"{reference.libelle} — {reference.url}")
+            if rubrique.note:
+                texte.append(rubrique.note)
+        return dict(format=1,
+                    resume=f"{d.nom} — {t['fiche']}\n{t['debut']} : {date_fr(r.nomination_definitive)}  |  "
+                    f"Bonification : {r.bonification_mois//12} a. {r.bonification_mois%12} m.  |  "
+                    f"Départ fictif : {date_fr(r.debut_fictif)}\n{self.fin()}",
+                    retenues=[[p.periode.employeur, date_fr(p.periode.debut), date_fr(p.debut_retenu),
+                               date_fr(p.periode.fin), date_fr(p.fin_retenu), p.mois//12, p.mois%12] for p in r.periodes],
+                    lignes=list(self.lignes()), conditions="\n".join(texte), fichier=t["fichier"])
+
+
     def exporter(self, format):
         fins = libelles_fin(FINS, self.dossier.est_employe)
         if format == "pdf":
@@ -85,6 +133,7 @@ class Simulation:
 
 def simuler(v, ref):
     v = dict(v)
+    _, nom, prenom = identite_valide(v)
     if len(v["periodes"]) > 100:
         raise ErreurCalcul("100 périodes au maximum.")
     if v["statut"] == "EMPLOYE" and v["sous_groupe_id"].endswith("_ENSEIGNEMENT"):
@@ -95,7 +144,7 @@ def simuler(v, ref):
         raise ErreurCalcul("\n".join(m for messages in erreurs.values() for m in messages))
     def jour(valeur):
         return date.fromisoformat(valeur) if valeur else None
-    d = Dossier(nom=texte_local(v["nom"]) or "Simulation sans nom",
+    d = Dossier(nom=f"{prenom} {nom}",
                 naissance=jour(v["naissance"]), nomination_provisoire=jour(v["nomination_provisoire"]),
                 sous_groupe_id=v["sous_groupe_id"], duree_service=int(v["duree_service"]),
                 reduction=int(v["reduction"] or "0"), examen=jour(v["examen"]),
