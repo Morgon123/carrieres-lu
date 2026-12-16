@@ -41,6 +41,10 @@ jobs:
             ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --input /scan/image.tar --scanners vuln \
             --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
+      - name: Vérifier les correctifs publiés directement dans Alpine SecDB
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -i --read-only --cap-drop=ALL --security-opt=no-new-privileges carrieres-lu:audit python - < scripts/verifier_secdb_alpine.py
   navigateur:
     runs-on: ubuntu-latest
     timeout-minutes: 5
