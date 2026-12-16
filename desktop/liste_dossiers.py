@@ -1,5 +1,6 @@
 """Liste des dossiers et révisions locales. Aucun SQL dans les widgets."""
 from PySide6.QtCore import Qt
+from desktop.widgets import afficher_iso
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QLineEdit,
     QLabel, QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
     QComboBox, QPushButton)
@@ -22,8 +23,8 @@ class ListeDossiers(QWidget):
         l.addLayout(f)
         self.compteur = QLabel("")
         l.addWidget(self.compteur)
-        self.table = QTableWidget(0,4)
-        self.table.setHorizontalHeaderLabels(["Matricule","Nom","Prénom","Révisions"])
+        self.table = QTableWidget(0,5)
+        self.table.setHorizontalHeaderLabels(["Matricule","Nom","Prénom","Date de naissance","Révisions"])
         self.table.setAlternatingRowColors(True)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -34,9 +35,9 @@ class ListeDossiers(QWidget):
         l.addWidget(self.table,1)
         row = QHBoxLayout()
         row.addStretch()
-        self.btn_ouvrir = QPushButton("Ouvrir")
+        self.btn_ouvrir = QPushButton("Ouvrir la personne")
         self.btn_ouvrir.setObjectName("primaire")
-        self.btn_supprimer = QPushButton("Supprimer le dossier")
+        self.btn_supprimer = QPushButton("Supprimer la personne")
         row.addWidget(self.btn_ouvrir)
         row.addWidget(self.btn_supprimer)
         l.addLayout(row)
@@ -61,8 +62,8 @@ class ListeDossiers(QWidget):
                 self.table.setRowCount(min(500,len(lignes)))
                 self.table.clearSelection()
                 for i,r in enumerate(lignes[:500]):
-                    for j,k in enumerate(("matricule","nom","prenom","nombre")):
-                        self.table.setItem(i,j,QTableWidgetItem(str(r[k])))
+                    for j,k in enumerate(("matricule","nom","prenom","naissance","nombre")):
+                        self.table.setItem(i,j,QTableWidgetItem(afficher_iso(r[k]) if k=="naissance" else str(r[k])))
                     if r["matricule"] == courant:
                         self.table.selectRow(i)
             finally:
