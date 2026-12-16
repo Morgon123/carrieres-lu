@@ -83,6 +83,21 @@ def recette(destination):
                 assert w.champs["prenom"].text()=="Élodie"
                 assert w.pdf_btn.isEnabled()
                 assert w.archive["pdf"].startswith(b"%PDF-")
+                assert "href=" in w.conditions.toHtml()
+                w.reduction.setValue(3)
+                w.calculer()
+                with patch.object(w,"choisir_enregistrement",return_value="nouvelle"):
+                    w.enregistrer()
+                rev2 = w.revision_ouverte
+                assert rev2 != rev
+                w.reduction.setValue(6)
+                w.calculer()
+                with patch.object(w,"choisir_enregistrement",return_value="remplacer"):
+                    w.enregistrer()
+                assert w.revision_ouverte == rev2
+                assert base.ouvrir(v["matricule"],rev2)["entrees"]["reduction"] == "6"
+                base.supprimer_revision(v["matricule"],rev)
+                assert len(base.revisions(v["matricule"])) == 1
                 w.champs["nom"].setText("Autre simulation")
                 assert not w.pdf_btn.isEnabled() and w.simulation is None
             w.effacer()
