@@ -63,14 +63,14 @@ jobs:
           set -eu
           # Image de test dérivée du runtime exact ; aucune dépendance de
           # test ajoutée à l'image de production.
-          docker build --target base -t carrieres-lu:unit-base .
+          docker build --target build -t carrieres-lu:unit-builder .
           docker build -f - -t carrieres-lu:unit-alpine . <<'EOF'
-          FROM carrieres-lu:unit-base AS test-deps
+          FROM carrieres-lu:unit-builder AS test-deps
           USER root
           COPY requirements-dev.txt /tmp/requirements-dev.txt
           RUN sed '/^-r /d; /^playwright==/d; /^greenlet==/d' /tmp/requirements-dev.txt > /tmp/requirements-unit.txt \
               && pip install --no-cache-dir --no-deps --only-binary=:all: --target /opt/testsite -r /tmp/requirements-unit.txt \
-              && PYTHONPATH=/opt/testsite pip check \
+              && PYTHONPATH=/opt/site:/opt/testsite pip check \
               && chmod -R a-w /opt/testsite \
               && rm /tmp/requirements-dev.txt /tmp/requirements-unit.txt
           FROM carrieres-lu:test
