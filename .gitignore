@@ -9,3 +9,8 @@ dossiers/
 
 # Bundles npm vérifiés et générés à la construction
 app/static/vendor/
+
+# Construction desktop locale
+build/
+dist/
+*.spec
