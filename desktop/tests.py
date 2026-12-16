@@ -8,6 +8,8 @@ import unittest
 from unittest.mock import patch
 
 from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog
+from PySide6.QtTest import QTest
+from desktop.widgets import ChampDate, afficher_iso, iso_saisie, style_application
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
@@ -43,7 +45,8 @@ class ServiceTests(unittest.TestCase):
                 self.assertTrue(list(s.lignes()))
                 self.assertTrue(s.bases())
                 pdf = PdfReader(BytesIO(s.exporter("pdf")))
-                self.assertEqual(pdf.get_fields()["nom"]["/V"], "Élodie Exemple")
+                self.assertFalse(pdf.get_fields())
+                self.assertIn("Élodie Exemple", pdf.pages[0].extract_text())
                 self.assertIn("Employeur fictif 1", " ".join(p.extract_text() for p in pdf.pages))
                 self.assertTrue(all("Projet privé indépendant" in " ".join(p.extract_text().split()) for p in pdf.pages))
                 wb = load_workbook(BytesIO(s.exporter("xlsx")))
@@ -82,6 +85,7 @@ class InterfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+        style_application(cls.app)
 
     def test_parcours_et_effacement(self):
         w = Fenetre()
@@ -89,14 +93,15 @@ class InterfaceTests(unittest.TestCase):
             self.assertFalse(w.pdf_btn.isEnabled())
             v = donnees()
             for k, champ in w.champs.items():
-                champ.setText(v[k])
+                champ.setText(afficher_iso(v[k]) if isinstance(champ, ChampDate) else v[k])
             w.groupe.setCurrentIndex(w.groupe.findData("B1"))
             w.sous_groupe.setCurrentIndex(w.sous_groupe.findData("B1_ADMIN"))
             for p in v["periodes"]:
                 w.ajouter_periode()
                 i=w.periodes.rowCount()-1
-                for j,k in enumerate(("employeur","debut","fin")):
-                    w.periodes.setItem(i,j,QTableWidgetItem(p[k]))
+                w.periodes.setItem(i,0,QTableWidgetItem(p["employeur"]))
+                for j,k in ((1,"debut"),(2,"fin")):
+                    w.periodes.cellWidget(i,j).setText(afficher_iso(p[k]))
             with patch.object(w,"message",side_effect=AssertionError("Message inattendu")):
                 w.calculer()
                 self.assertTrue(w.pdf_btn.isEnabled())
