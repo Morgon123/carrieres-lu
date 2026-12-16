@@ -22,7 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install --only-binary=:all: -r requirements-desktop.txt pypdf==6.21.4
+      - run: |
+          python -m pip install --only-binary=:all: -r requirements-desktop.txt pypdf==6.21.4
       - run: python -m pip check
       - run: python -m unittest desktop.tests -v
       - name: Audit des dépendances Python déclarées
