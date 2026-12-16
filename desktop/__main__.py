@@ -7,14 +7,14 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QFormLayout,
     QGroupBox, QLabel, QLineEdit, QComboBox, QSpinBox, QCheckBox, QPushButton,
     QTabWidget, QScrollArea, QTableWidget, QTableWidgetItem, QHeaderView,
-    QAbstractItemView, QPlainTextEdit, QMessageBox, QFileDialog,
+    QAbstractItemView, QPlainTextEdit, QMessageBox, QFileDialog, QInputDialog,
 )
 from app.engine.calcul import Referentiel, ErreurCalcul, ajouter_mois
 from app.validation_formulaire import erreurs_formulaire
 from app.terminologie import termes, AVERTISSEMENT, cycle_management_public
 from app.bases_legales import NOTE_BASES
 from desktop.service import groupes_statut, valeurs_initiales, simuler, identite_valide, resultat_serialise
-from desktop.base_dossiers import BaseDossiers, ErreurBase
+from desktop.base_dossiers import BaseDossiers, ErreurBase, IDENTITE, identite_personne
 from desktop.liste_dossiers import ListeDossiers
 from desktop.widgets import afficher_iso
 from desktop.widgets import ChampDate, style_application
@@ -35,10 +35,11 @@ class Fenetre(QMainWindow):
         self.revision_ouverte = None
         self.archive = None
         self.etat_initial = None
+        self.sections_carriere = []
         self.ref = Referentiel()
         self.groupes = groupes_statut(self.ref)
         self.simulation = None
-        self.setWindowTitle("Carrières LU Desktop — prototype 0.2.2")
+        self.setWindowTitle("Carrières LU Desktop — prototype 0.3")
         self.resize(1120, 800)
         central = QWidget()
         self.setCentralWidget(central)
@@ -59,6 +60,8 @@ class Fenetre(QMainWindow):
         barre.addWidget(QLabel("Révision :"))
         self.revisions = QComboBox()
         self.revisions.setMinimumContentsLength(26)
+        self.revisions.setMaximumWidth(460)
+        self.revisions.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.revisions.currentIndexChanged.connect(self.changer_revision)
         barre.addWidget(self.revisions)
         layout.addLayout(barre)
@@ -97,7 +100,11 @@ class Fenetre(QMainWindow):
 
     def creer_menus(self):
         menu = self.menuBar().addMenu("Dossier et révisions")
-        self.sauver_btn = menu.addAction("Enregistrer…")
+        self.personne_action = menu.addAction("Enregistrer la personne")
+        self.personne_action.setShortcut("Ctrl+Shift+S")
+        self.personne_action.triggered.connect(self.enregistrer_personne)
+        menu.addSeparator()
+        self.sauver_btn = menu.addAction("Enregistrer la carrière…")
         self.sauver_btn.setShortcut("Ctrl+S")
         self.sauver_btn.triggered.connect(self.enregistrer)
         self.charger_action = menu.addAction("Ouvrir un dossier…")
@@ -105,6 +112,8 @@ class Fenetre(QMainWindow):
         self.charger_action.triggered.connect(lambda: self.onglets.setCurrentWidget(self.liste))
         self.recharger_action = menu.addAction("Recharger la révision sélectionnée")
         self.recharger_action.triggered.connect(self.recharger_revision)
+        self.renommer_action = menu.addAction("Modifier la description de la révision…")
+        self.renommer_action.triggered.connect(self.renommer_revision)
         menu.addSeparator()
         self.supprimer_revision_action = menu.addAction("Supprimer la révision sélectionnée…")
         self.supprimer_revision_action.triggered.connect(self.supprimer_revision_active)
@@ -124,22 +133,105 @@ class Fenetre(QMainWindow):
                 self.identite_active.setText("Nouveau dossier")
             else:
                 for r in self.base.revisions(self.dossier_ouvert):
-                    self.revisions.addItem(f"Révision {r['id']} — {r['cree_utc'][:16].replace('T',' ')} UTC",r["id"])
+                    libelle = f"R{r['numero']}" + (" — " + r["description"] if r["description"] else "")
+                    libelle += f"  ({r['modifie_utc'][:16].replace('T',' ')} UTC)"
+                    self.revisions.addItem(libelle,r["id"])
+                    self.revisions.setItemData(self.revisions.count()-1,
+                        f"Créée : {r['cree_utc']}\nModifiée : {r['modifie_utc']}",Qt.ItemDataRole.ToolTipRole)
+                if self.revisions.count()==0:
+                    self.revisions.addItem("Aucune carrière enregistrée",None)
                 self.revisions.setCurrentIndex(self.revisions.findData(self.revision_ouverte))
                 v = self.valeurs()
                 self.identite_active.setText(f"{v['nom']} {v['prenom']} — {self.dossier_ouvert}" +
                     ("  •  Modifications en cours" if self.etat_initial is not None and v != self.etat_initial else ""))
-            self.revisions.setEnabled(self.dossier_ouvert is not None and self.revisions.count()>0)
+            self.revisions.setEnabled(self.revision_ouverte is not None)
         ouvert = self.revision_ouverte is not None
         self.recharger_action.setEnabled(ouvert)
-        self.supprimer_revision_action.setEnabled(ouvert and self.revisions.count()>1)
+        self.supprimer_revision_action.setEnabled(ouvert)
+        self.renommer_action.setEnabled(ouvert)
+        self.actualiser_etat_personne()
         self.supprimer_dossier_action.setEnabled(self.dossier_ouvert is not None)
+
+    def actualiser_etat_personne(self):
+        ouverte = self.dossier_ouvert is not None
+        self.personne_btn.setEnabled(not ouverte)
+        self.personne_action.setEnabled(not ouverte)
+        self.calculer_btn.setEnabled(ouverte)
+        for cle in IDENTITE:
+            self.champs[cle].setReadOnly(ouverte)
+        for section in self.sections_carriere:
+            section.setEnabled(ouverte)
+
+    def appliquer_identite(self,p):
+        for cle in IDENTITE:
+            w = self.champs[cle]
+            w.setText(afficher_iso(p[cle]) if isinstance(w,ChampDate) else p[cle])
+
+    def enregistrer_personne(self):
+        if self.dossier_ouvert is not None:
+            return
+        try:
+            p = self.base.creer_personne(self.valeurs())
+            self.appliquer_identite(p)
+            self.dossier_ouvert = p["matricule"]
+            self.revision_ouverte = None
+            self.etat_initial = dict(valeurs_initiales(), **p)
+            self.liste.actualiser()
+            self.actualiser_revisions()
+            self.actualiser_saisie()
+            self.statusBar().showMessage("Personne enregistrée. Renseignez maintenant sa carrière.",6000)
+        except (ErreurBase,ErreurCalcul) as exc:
+            self.message("Enregistrement de la personne impossible",str(exc))
+        except Exception:
+            self.message("Enregistrement de la personne impossible","La base locale n’a pas pu être mise à jour.")
+
+    def ouvrir_personne_sans_carriere(self,matricule,*,confirmer=True):
+        if confirmer and not self.confirme_perte():
+            return
+        p = self.base.personne(matricule)
+        self.effacer()
+        self.appliquer_identite(p)
+        self.dossier_ouvert = matricule
+        self.etat_initial = self.valeurs()
+        self.actualiser_revisions()
+        self.actualiser_saisie()
+        self.statusBar().showMessage("Personne chargée — aucune carrière enregistrée.")
+
+    def numero_revision(self, matricule=None, revision=None):
+        matricule = matricule if matricule is not None else self.dossier_ouvert
+        revision = revision if revision is not None else self.revision_ouverte
+        return next((r["numero"] for r in self.base.revisions(matricule) if r["id"]==revision),"—")
+
+    def demander_description(self, choix):
+        description = ""
+        if choix=="remplacer":
+            description = next((r["description"] for r in self.base.revisions(self.dossier_ouvert)
+                                if r["id"]==self.revision_ouverte),"")
+        texte, ok = QInputDialog.getText(self,"Description de la révision",
+                      "Description (facultative, 200 caractères maximum) :",text=description)
+        return texte if ok else None
+
+    def renommer_revision(self):
+        if self.revision_ouverte is None:
+            return
+        try:
+            description = self.demander_description("remplacer")
+            if description is None:
+                return
+            self.base.renommer_revision(self.dossier_ouvert,self.revision_ouverte,description)
+            self.actualiser_revisions()
+        except ErreurBase as exc:
+            self.message("Description invalide",str(exc))
+        except Exception:
+            self.message("Modification impossible","La base locale n’a pas pu être mise à jour.")
 
     def charger_personne(self, matricule):
         try:
             revisions = self.base.revisions(matricule)
             if revisions:
                 self.ouvrir_dossier(matricule,revisions[0]["id"],onglet=0)
+            else:
+                self.ouvrir_personne_sans_carriere(matricule)
         except Exception:
             self.message("Ouverture impossible", "Impossible de lire les révisions du dossier.")
 
@@ -181,7 +273,7 @@ class Fenetre(QMainWindow):
         v.setSpacing(8)
         scroll.setWidget(contenu)
         self.onglets.addTab(scroll, "Situation individuelle")
-        identite = QGroupBox("Situation individuelle")
+        identite = QGroupBox("Personne")
         f = QFormLayout(identite)
         matricule = self.champ_texte("matricule")
         matricule.setPlaceholderText("13 chiffres")
@@ -190,6 +282,13 @@ class Fenetre(QMainWindow):
         f.addRow("Nom *", self.champ_texte("nom"))
         f.addRow("Prénom *", self.champ_texte("prenom"))
         f.addRow("Date de naissance *", self.champ_texte("naissance", True))
+        self.personne_btn = QPushButton("Enregistrer la personne")
+        self.personne_btn.clicked.connect(self.enregistrer_personne)
+        f.addRow("",self.personne_btn)
+        v.addWidget(identite)
+        classement = QGroupBox("Situation administrative")
+        f = QFormLayout(classement)
+        self.sections_carriere.append(classement)
         self.statut = QComboBox()
         self.statut.setMaximumWidth(400)
         self.statut.addItem("Fonctionnaire communal", "FONCTIONNAIRE")
@@ -203,8 +302,9 @@ class Fenetre(QMainWindow):
         self.label_sous = QLabel("Sous-groupe de traitement *")
         f.addRow(self.label_groupe, self.groupe)
         f.addRow(self.label_sous, self.sous_groupe)
-        v.addWidget(identite)
+        v.addWidget(classement)
         stage = QGroupBox("Service provisoire / Période d'initiation")
+        self.sections_carriere.append(stage)
         f = QFormLayout(stage)
         self.label_entree = QLabel("Nomination provisoire *")
         f.addRow(self.label_entree, self.champ_texte("nomination_provisoire", True))
@@ -220,6 +320,7 @@ class Fenetre(QMainWindow):
         f.addRow("Réduction (mois)", self.reduction)
         v.addWidget(stage)
         box = QGroupBox("Bonification d'ancienneté — périodes antérieures")
+        self.sections_carriere.append(box)
         lay = QVBoxLayout(box)
         aide_dates = QLabel("Dates : JJ-MM-AAAA (ex. 01012020 devient 01-01-2020). La période automatique ci-dessous est incluse dans la bonification.")
         aide_dates.setWordWrap(True)
@@ -250,6 +351,7 @@ class Fenetre(QMainWindow):
         lay.addWidget(self.periode_auto)
         v.addWidget(box)
         exam = QGroupBox("Examens et formations")
+        self.sections_carriere.append(exam)
         f = QFormLayout(exam)
         self.label_examen = QLabel("Examen de promotion")
         f.addRow(self.label_examen, self.champ_texte("examen", True))
@@ -431,7 +533,8 @@ class Fenetre(QMainWindow):
     def effacer(self):
         self.dossier_ouvert = None
         self.revision_ouverte = None
-        self.champs["matricule"].setReadOnly(False)
+        for cle in IDENTITE:
+            self.champs[cle].setReadOnly(False)
         for w in self.champs.values():
             w.clear()
         self.periodes.setRowCount(0)
@@ -469,6 +572,21 @@ class Fenetre(QMainWindow):
         box.exec()
 
     def calculer(self):
+        if self.dossier_ouvert is None:
+            self.message("Personne non enregistrée","Enregistrez d’abord la personne.")
+            return
+        try:
+            p = self.base.personne(self.dossier_ouvert)
+            if identite_personne(self.valeurs()) != p:
+                if QMessageBox.question(self,"Identité historique",
+                    "Cette révision contient une ancienne identité. Utiliser les données de la personne enregistrée pour le nouveau calcul ?",
+                    QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                    QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+                    return
+                self.appliquer_identite(p)
+        except (ErreurBase,ErreurCalcul) as exc:
+            self.message("Calcul impossible",str(exc))
+            return
         self.invalider()
         try:
             s = simuler(self.valeurs(), self.ref)
@@ -512,7 +630,7 @@ class Fenetre(QMainWindow):
             return "nouvelle"
         box = QMessageBox(self)
         box.setWindowTitle("Enregistrer la carrière")
-        box.setText(f"Révision {self.revision_ouverte} ouverte. Choisissez le mode d’enregistrement.")
+        box.setText(f"R{self.numero_revision()} ouverte. Choisissez le mode d’enregistrement.")
         box.setInformativeText("Écraser remplace définitivement le contenu de cette révision. Les autres révisions sont conservées.")
         nouvelle = box.addButton("Nouvelle révision", QMessageBox.ButtonRole.AcceptRole)
         remplacer = box.addButton("Écraser la révision", QMessageBox.ButtonRole.DestructiveRole)
@@ -528,6 +646,9 @@ class Fenetre(QMainWindow):
         choix = self.choisir_enregistrement()
         if choix is None:
             return
+        description = self.demander_description(choix)
+        if description is None:
+            return
         try:
             v = self.valeurs()
             identite_valide(v)
@@ -535,15 +656,16 @@ class Fenetre(QMainWindow):
             revision = self.base.enregistrer(v, s.fiche(), resultat_serialise(s.resultat),
                     s.exporter("pdf"), s.exporter("xlsx"),
                     dossier_ouvert=self.dossier_ouvert, parent_id=self.revision_ouverte,
-                    remplacer_id=self.revision_ouverte if choix == "remplacer" else None)
+                    remplacer_id=self.revision_ouverte if choix == "remplacer" else None,description=description)
             self.dossier_ouvert = v["matricule"]
             self.revision_ouverte = revision
-            self.champs["matricule"].setReadOnly(True)
+            for cle in IDENTITE:
+                self.champs[cle].setReadOnly(True)
             self.etat_initial = self.valeurs()
             self.sauver_btn.setEnabled(False)
             self.liste.actualiser()
             self.actualiser_revisions()
-            self.statusBar().showMessage(f"Révision {revision} remplacée." if choix == "remplacer" else f"Dossier enregistré — révision {revision}.", 6000)
+            self.statusBar().showMessage(f"R{self.numero_revision()} remplacée." if choix == "remplacer" else f"Carrière enregistrée — R{self.numero_revision()}.", 6000)
         except (ErreurBase, ErreurCalcul) as exc:
             self.message("Enregistrement impossible", str(exc))
         except Exception:
@@ -574,19 +696,21 @@ class Fenetre(QMainWindow):
             self.restaurer_entrees(archive["entrees"])
             self.dossier_ouvert = matricule
             self.revision_ouverte = revision
-            self.champs["matricule"].setReadOnly(True)
+            for cle in IDENTITE:
+                self.champs[cle].setReadOnly(True)
             self.archive = archive
             self.afficher_fiche(archive["fiche"])
             self.sauver_btn.setEnabled(False)
             self.etat_initial = self.valeurs()
             self.actualiser_revisions()
             self.onglets.setCurrentIndex(onglet)
-            self.statusBar().showMessage(f"Révision {revision} chargée sans recalcul.")
+            self.statusBar().showMessage(f"R{self.numero_revision()} chargée sans recalcul.")
         except Exception:
             self.message("Ouverture impossible", "La révision locale ne peut pas être ouverte.")
 
     def supprimer_revision(self, matricule, revision):
-        texte = f"Supprimer définitivement la révision {revision} ? Les autres révisions seront conservées."
+        numero = self.numero_revision(matricule,revision)
+        texte = f"Supprimer définitivement R{numero} ? La personne et les autres révisions seront conservées."
         if self.dossier_ouvert == matricule and self.revision_ouverte == revision and self.valeurs() != self.etat_initial:
             texte += "\nLes modifications non enregistrées de la fiche ouverte seront également abandonnées."
         if QMessageBox.question(self, "Supprimer la révision", texte,
@@ -598,10 +722,13 @@ class Fenetre(QMainWindow):
             if self.dossier_ouvert == matricule and self.revision_ouverte == revision:
                 onglet = self.onglets.currentIndex()
                 restantes = self.base.revisions(matricule)
-                self.ouvrir_dossier(matricule,restantes[0]["id"],onglet=onglet,confirmer=False)
+                if restantes:
+                    self.ouvrir_dossier(matricule,restantes[0]["id"],onglet=onglet,confirmer=False)
+                else:
+                    self.ouvrir_personne_sans_carriere(matricule,confirmer=False)
             self.liste.actualiser()
             self.actualiser_revisions()
-            self.statusBar().showMessage(f"Révision {revision} supprimée.", 6000)
+            self.statusBar().showMessage(f"R{numero} supprimée.", 6000)
         except ErreurBase as exc:
             self.message("Suppression impossible", str(exc))
         except Exception:
