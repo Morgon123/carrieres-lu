@@ -133,7 +133,7 @@ class EmployesTests(unittest.TestCase):
 
     def test_interface_et_exports(self):
         client=TestClient(app)
-        data=dict(statut="EMPLOYE",nom="Exercice employé",naissance="1980-06-15",
+        data=dict(statut="EMPLOYE",nom="",naissance="1980-06-15",
             nomination_provisoire="2023-01-01",groupe="B1",sous_groupe_id="E_B1_ADMIN",
             duree_service="24",reduction="0",examen="2031-02-01")
         html=client.post("/calculer",data=data)
@@ -173,7 +173,7 @@ class EmployesTests(unittest.TestCase):
         self.assertIn(AVERTISSEMENT,client.get("/").text)
         for statut,sg in [("FONCTIONNAIRE","B1_ADMIN"),("EMPLOYE","E_B1_ADMIN")]:
             with self.subTest(statut=statut):
-                data=dict(statut=statut,nom="Cas fictif",naissance="1990-06-15",
+                data=dict(statut=statut,nom="",naissance="1990-06-15",
                           nomination_provisoire="2023-01-01",groupe="B1",sous_groupe_id=sg,
                           duree_service="24",reduction="0")
                 html=client.post("/calculer",data=data)
