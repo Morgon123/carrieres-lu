@@ -11,6 +11,8 @@ RUN apt-get update \
     && useradd --system --gid carrieres --no-create-home carrieres \
     && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 COPY app ./app
+COPY scripts/preparer_exports_locaux.py ./scripts/preparer_exports_locaux.py
+RUN python scripts/preparer_exports_locaux.py && rm -rf scripts
 COPY data ./data
 RUN chmod -R a-w /app
 USER carrieres
