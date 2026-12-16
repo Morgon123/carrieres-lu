@@ -19,7 +19,9 @@ def recette(destination):
     destination.mkdir(parents=True, exist_ok=False)
     app = QApplication([])
     style_application(app)
-    w = Fenetre()
+    from desktop.base_dossiers import BaseDossiers
+    base = BaseDossiers(destination / "recette.sqlite3")
+    w = Fenetre(base)
     def message(titre, texte):
         raise AssertionError(titre + " : " + texte)
     w.message = message
@@ -29,7 +31,7 @@ def recette(destination):
                                        ("EMPLOYE", "E_B1_ADMIN", "employe")):
                 w.effacer()
                 v = dict(valeurs_initiales(), statut=statut, groupe="B1", sous_groupe_id=sg,
-                         nom="Élodie Exemple", naissance="1990-07-26",
+                         matricule="0000000000001" if statut=="FONCTIONNAIRE" else "0000000000002", nom="Exemple", prenom="Élodie", naissance="1990-07-26",
                          nomination_provisoire="2022-01-01", examen="2039-11-19",
                          periodes=[dict(employeur="Employeur fictif 1", debut="2015-08-15", fin="2020-05-31"),
                                    dict(employeur="Employeur fictif 2", debut="2020-06-01", fin="2021-12-31")])
@@ -70,6 +72,17 @@ def recette(destination):
                 assert wb.active["B15"].value == "Employeur fictif 1"
                 wb.close()
                 assert (destination / (suffixe + ".pdf")).read_bytes().startswith(b"%PDF-")
+                w.enregistrer()
+                rev = w.revision_ouverte
+                assert w.champs["matricule"].isReadOnly()
+                assert len(base.chercher(matricule=v["matricule"],nom="EXEM",prenom="elodie"))==1
+                w.effacer()
+                with patch("desktop.__main__.simuler",side_effect=AssertionError("Recalcul implicite interdit")):
+                    w.ouvrir_dossier(v["matricule"], rev)
+                assert w.archive is not None
+                assert w.champs["prenom"].text()=="Élodie"
+                assert w.pdf_btn.isEnabled()
+                assert w.archive["pdf"].startswith(b"%PDF-")
                 w.champs["nom"].setText("Autre simulation")
                 assert not w.pdf_btn.isEnabled() and w.simulation is None
             w.effacer()
@@ -82,3 +95,4 @@ def recette(destination):
         return 0
     finally:
         w.close()
+        base.fermer()
