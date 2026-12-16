@@ -1,6 +1,19 @@
 # Carrières LU
 
-**Version de développement après 0.1 — préparation de la publication.** La référence stable est la branche [`release/0.1`](https://github.com/Morgon123/carrieres-lu/tree/release/0.1), commit `89f06dca`. Le déploiement privé actuel reste sur `main`. Voir [versionnement, retour arrière et phase 1 sécurité](docs/publication_securite.md). Le mode public est volontairement désactivé à ce stade.
+**Version 0.2 — référence stable pour la préparation d'une bêta fermée (16 décembre 2026).** Branche [release/0.2](https://github.com/Morgon123/carrieres-lu/tree/release/0.2), code testé au commit `7905f0b1c3bf9f9ce12521267b8e68a9210e1985`. Ne pas modifier cette branche après le gel ; toute correction doit être développée et testée séparément. La version historique [release/0.1](https://github.com/Morgon123/carrieres-lu/tree/release/0.1) et main restent inchangés. Le verrou de publication publique est fermé. Le gel du code n'autorise pas à lui seul l'envoi d'invitations : voir les contrôles du [plan de bêta fermée](docs/beta_fermee.md).
+
+## Notes de version 0.2
+
+- Moteur statutaire de la version 0.1 conservé ; règles au 01.08.2026, indépendamment des dates saisies.
+- Noms et employeurs facultatifs conservés dans le navigateur ; exports génériques produits en mémoire, personnalisation PDF/Excel locale, champs PDF modifiables. Secours sans JavaScript sans identifiants.
+- Protection des formulaires et des exports, accès privé par authentification HTTP Basic, limites globales de ressources et de requêtes, refus par défaut ; quota par client préparé mais désactivé tant que le proxy n'est pas validé.
+- Runtime Alpine 3.25 / Python 3.14.11, Expat 2.11.0, utilisateur non-root, outils de packaging Python absents du runtime, image de base épinglée.
+- Avertissement non officiel, conditions d'utilisation françaises, information de confidentialité provisoire et modèle de notice publique configurable, sans coordonnées réelles dans Git.
+- Tests et audit du code gelé : [109 tests et Chromium, conteneurs standard et restreint](https://github.com/Morgon123/carrieres-lu/actions/runs/49761171335), [Python, npm, Trivy et SecDB](https://github.com/Morgon123/carrieres-lu/actions/runs/49761171572). Résultat Trivy 0 HIGH / 0 CRITICAL ; SecDB : 200 comparaisons, aucun correctif publié manquant détecté. Image 38 489 466 octets, RAM après test restreint 56,9 Mio (instantané CI, ni pic ni mesure Railway).
+
+### Limites et statut
+
+Ce gel est une référence de code pour tests privés, pas une certification de sécurité ou de conformité ni une validation métier exhaustive. L'ultime essai fonctionnel Railway de la notice configurable, les mesures réelles de charge, les vérifications des journaux, les risques résiduels (BusyBox/SQLite, composants natifs et bundles JS, couverture Alpine 3.25), l'information des testeurs et les garanties d'hébergement demeurent à vérifier avant invitations. La validation du proxy et la notice publique définitive restent nécessaires avant toute ouverture publique. Railway Hobby est retenu provisoirement ; le choix de l'hébergeur et du domaine définitifs est reporté. Le code est figé, mais les reconstructions de l'image peuvent différer (mises à jour APK et résolution des wheels) ; refaire les audits lors d'un redéploiement et conserver si possible le déploiement/image effectivement validé.
 
 Application web d’établissement et de simulation des carrières des fonctionnaires et employés communaux au Luxembourg.
 
@@ -18,14 +31,14 @@ La première version couvre les fonctionnaires communaux et les employés commun
 - Pas de stockage permanent des données personnelles par défaut.
 
 ## Exécution du moteur (prototype)
-Python 3.10+; aucune dépendance externe pour le moteur. Tests exécutés sur Python 3.12 via GitHub Actions.
+Le moteur seul ne nécessite pas de dépendance externe. Le CI exécute la suite sur Python 3.12 et dans le runtime Alpine/Python 3.14.11.
 
 ```bash
 python -m unittest discover -s tests -v
 python -m examples.demo
 ```
 
-Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont distincts dans le moteur, mais réunis dans un seul tableau de la fiche de traitement, sans ligne de nomination provisoire et avec les colonnes Date et Échéance. L'export Excel est disponible depuis la fiche de traitement. Il reprend le résultat affiché et les hypothèses, sans conserver de fichier sur le serveur. Le supplément à 55 ans est le seul accessoire inclus. Résultat CI moteur + interface : [21 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49257778687).
+Le moteur est accessible via `app.engine.calcul.calculer(Dossier(...))`. La computation fictive et le développement de carrière sont distincts dans le moteur, mais réunis dans un seul tableau de la fiche de traitement, sans ligne de nomination provisoire et avec les colonnes Date et Échéance. L'export Excel est disponible depuis la fiche de traitement. Il reprend le résultat affiché et les hypothèses, sans conserver de fichier sur le serveur. Le supplément à 55 ans est le seul accessoire inclus. Résultat CI de la version 0.2 : [109 tests réussis](https://github.com/Morgon123/carrieres-lu/actions/runs/49761171335).
 
 ## Bases légales dans les fiches
 
@@ -57,16 +70,17 @@ Sous Linux/macOS :
 
 Ouvrir http://127.0.0.1:8000. Pour les tests de l'interface, installer requirements-dev.txt avant d'exécuter unittest. L'interface utilise FastAPI, Jinja2 et JavaScript natif (pas de CDN). Le prototype ne conserve aucun dossier. Les noms et employeurs facultatifs restent dans le navigateur ; les modèles PDF/XLSX génériques sont générés en mémoire sur le serveur et personnalisés localement. Les deux bundles JavaScript sont servis localement et préparés à partir d'archives npm épinglées SHA-512. Voir [identifiants locaux](docs/identifiants_locaux.md). La page /confidentialite présente une information provisoire pour les tests, pas une notice RGPD définitive. Le lancement Python local est libre par défaut (uniquement sur la boucle locale) ; le conteneur exige des identifiants en mode privé, même hors Railway. Cette protection simple ne remplace pas une validation de sécurité et de conformité. Tester uniquement avec des données fictives.
 
-## Déploiement Railway
+## Déploiement Railway — bêta fermée 0.2
 
-1. Créer un projet Railway à partir du dépôt GitHub et de la branche main. Le Dockerfile à la racine contient la commande de démarrage; laisser le Start Command vide.
-2. Dans Variables du service, définir CARRIERES_USER (identifiant choisi) et CARRIERES_PASSWORD (mot de passe fort, unique, jamais commité). Railway fournit PORT automatiquement. Si les identifiants manquent, l'application hébergée refuse l'accès.
-3. Dans Settings / Deploy, configurer Healthcheck Path : /health. Déployer les modifications.
-4. Dans Settings / Networking / Public Networking, générer un domaine HTTPS. Ouvrir le domaine et s'authentifier avec les identifiants choisis. Ne pas utiliser HTTP sans TLS.
+Ne pas modifier le service historique sur main ni le service development. Préparer un service/environnement distinct uniquement si le budget le permet et si l'exploitant souhaite lancer la bêta.
 
-Le Dockerfile utilise Python 3.12 et un utilisateur non-root. Aucun service de base de données ni volume n'est nécessaire. L'authentification HTTP Basic est destinée au prototype de test, pas à un déploiement administratif; utiliser uniquement des dossiers fictifs ou anonymisés. Railway peut facturer les ressources consommées.
+1. Associer le dépôt GitHub à la branche `release/0.2`, conserver le Dockerfile racine et laisser Start Command vide. Vérifier le commit affiché.
+2. Variables du service uniquement : `CARRIERES_MODE=private`, `CARRIERES_PROXY=off`, `CARRIERES_USER` et `CARRIERES_PASSWORD` uniques et robustes, `CARRIERES_PRIVACY_EMAIL` avec l'adresse dédiée. Railway fournit PORT automatiquement. Ne pas définir CARRIERES_PRIVACY_APPROVED=yes ni le mode public-beta.
+3. Une seule réplique, région européenne confirmée, healthcheck /health, domaine HTTPS Railway dédié ; aucun proxy TCP, base de données ou volume. Vérifier les limites de ressources et le budget ; 256 Mio et 1 vCPU sont le point de départ proposé.
+4. Avant de transmettre les identifiants, réaliser les contrôles du [plan de bêta fermée](docs/beta_fermee.md) et de la [procédure Railway](docs/verification_railway.md). Informer les testeurs selon les traitements effectifs et n'utiliser que des données fictives ou effectivement anonymisées. Ne pas partager les identifiants Railway/GitHub.
+5. Pour revenir en arrière, redéployer le dernier déploiement validé dans le service concerné ou sélectionner le commit gelé correspondant. Ne pas forcer une réécriture de main ou d'une branche de release. Si nécessaire, fermer l'accès et révoquer les identifiants. La version 0.1 demeure disponible pour les usages privés de test historiques.
 
-Les dépendances Python et l'image Docker sont désormais verrouillées. Le workflow Audit de sécurité contrôle les dépendances et l'image construite ; consulter ses résultats avant toute promotion vers la production. Voir [publication_securite.md](docs/publication_securite.md).
+Les dépendances Python et les archives JavaScript sont épinglées ; les workflows vérifient les dépendances et l'image construite. La version publique de la notice ne peut être activée sans configuration et approbation ; le verrou source reste fermé. Les variables de notice sont documentées dans le [dossier RGPD](docs/dossier_rgpd_hebergement.md).
 
 ## Documentation
 - [Architecture et feuille de route](docs/architecture.md)
