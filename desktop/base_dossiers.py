@@ -143,7 +143,7 @@ class BaseDossiers:
                     "SELECT 1 FROM revisions WHERE matricule=? AND id=?", (matricule,parent_id)).fetchone():
                 raise ErreurBase("La révision d'origine n'existe plus.")
             contenu = (datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                       "web-0.2/desktop-0.2.1", "2026-08-01", hash_catalogue(),
+                       "web-0.2/desktop-0.2.2", "2026-08-01", hash_catalogue(),
                        j_entrees,j_fiche,j_resultat,pdf,xlsx)
             if remplacer_id is not None:
                 if dossier_ouvert != matricule or remplacer_id != parent_id:
