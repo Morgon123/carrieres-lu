@@ -213,6 +213,10 @@ Les textes et exports ont été validés sur feature/conditions-utilisation : [t
 
 Les conditions et avertissements validés ont été intégrés à phase-1-public-security (2de5c42). Le [dossier RGPD et hébergement](dossier_rgpd_hebergement.md) rassemble les vérifications du DPA, des transferts et sous-traitants, des journaux, un projet de demande de renseignements à Railway, un registre préparatoire et des procédures pour les droits et incidents. Les durées de visibilité des journaux ne sont pas assimilées à des délais garantis d'effacement. La demande n'a pas été envoyée ; les réponses propres au compte, le forfait, la région et les coordonnées publiques du responsable restent à confirmer. Les coordonnées ne doivent pas être commises dans le dépôt. La notice provisoire reste en place ; aucun changement de mode, de proxy ou de verrou public.
 
+### Étape 23 : forfait Hobby et notice configurable
+
+L'exploitant a choisi le forfait Hobby, prévoit de créer une adresse dédiée et n'a pas encore choisi le domaine public. Le [dossier RGPD](dossier_rgpd_hebergement.md#6-choix-de-lexploitant-et-préparation-de-la-notice) détaille les variables d'exécution, le contact à créer et les confirmations attendues de Railway. Sept jours de visibilité des journaux Hobby ne constituent pas une garantie d'effacement. La notice publique préparée et son aperçu privé sont distincts de l'information provisoire. Le mode public exige en plus des autres contrôles une notice complète et explicitement approuvée ; aucune valeur d'environnement ne permet de lever le verrou source. Les tests de la bêta remplacent le verrou uniquement en mémoire lors des essais. Aucun contact réel ni changement Railway ; la branche feature/notice-configurable reste à valider avant promotion. L'approbation de la notice et l'ouverture restent deux décisions distinctes.
+
 ### Étapes à réaliser avant toute ouverture
 
 1. Configurer et tester la limitation par client au proxy de confiance ; vérifier les délais et limites de connexion au niveau du proxy, la consommation de ressources et les exports simultanés sur Railway. Ne pas faire confiance à une adresse IP fournie librement par le client.
