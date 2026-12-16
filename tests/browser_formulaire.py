@@ -237,6 +237,11 @@ def navigateur():
         expect(page.locator('#table-bonification [data-periode="Période 2"]')).to_have_text("LOCAL-ANCIEN <test>")
         expect(page.locator('#table-bonification [data-periode="Période 1"]')).to_have_text("LOCAL-RECENT & État")
         assert page.evaluate("localStorage.length + sessionStorage.length")==0
+        expect(page.locator("main > .avertissement")).to_be_visible()
+        expect(page.locator("#resultats .print-only")).to_be_hidden()
+        page.emulate_media(media="print")
+        expect(page.locator("#resultats .print-only")).to_be_visible()
+        page.emulate_media(media="screen")
         for bouton in ("Exporter vers PDF","Exporter vers Excel"):
             with page.expect_download(timeout=20000) as ev:
                 page.get_by_role("button",name=bouton).click()
@@ -248,12 +253,16 @@ def navigateur():
                 assert champs["employeur_1"]["/V"]=="LOCAL-RECENT & État"
                 assert champs["employeur_2"]["/V"]=="LOCAL-ANCIEN <test>"
                 assert not int(champs["nom"].get("/Ff",0)) & 1
+                assert all("Projet privé indépendant, non officiel." in " ".join(p.extract_text().split()) for p in pdf.pages)
             else:
                 wb=load_workbook(BytesIO(chemin.read_bytes()))
                 assert wb.active["I3"].value=="LOCAL-NOM Élodie <script>"
                 assert wb.active["B15"].value=="LOCAL-ANCIEN <test>"
                 assert wb.active["B16"].value=="LOCAL-RECENT & État"
                 assert wb.active["B17"].value=="Service provisoire"
+                for sheet in wb:
+                    assert "SIMULATION NON OFFICIELLE" in sheet["B2"].value
+                    assert "Simulation non officielle" in sheet.oddFooter.center.text
                 wb.close()
         expect(page.locator("main")).to_have_attribute("aria-busy","false")
         page.get_by_role("button",name="Effacer les identifiants locaux").click()
