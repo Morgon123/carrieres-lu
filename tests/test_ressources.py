@@ -12,7 +12,7 @@ from app.ressources import Budget, GardeRessources
 from app import main
 
 
-DONNEES = dict(nom="Cas fictif", naissance="1990-06-15",
+DONNEES = dict(nom="", naissance="1990-06-15",
                nomination_provisoire="2023-01-01", groupe="B1",
                sous_groupe_id="B1_ADMIN", duree_service="24", reduction="0")
 PRIVE = {"CARRIERES_MODE":"private", "CARRIERES_USER":"test",
