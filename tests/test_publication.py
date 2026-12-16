@@ -97,3 +97,30 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(r.headers["retry-after"],"5")
         finally:
             garde.executeur.shutdown()
+
+    def test_apercu_prive_et_configuration_notice(self):
+        env = dict(ENV, CARRIERES_MODE="private", CARRIERES_PROXY="off",
+                   CARRIERES_USER="test", CARRIERES_PASSWORD="fictif",
+                   CARRIERES_PRIVACY_APPROVED="no")
+        with patch.dict(os.environ,env,clear=True):
+            c = TestClient(main.app)
+            self.assertEqual(c.get("/confidentialite").status_code,401)
+            auth = ("test","fictif")
+            r=c.get("/confidentialite",auth=auth)
+            self.assertIn("Information provisoire",r.text)
+            self.assertNotIn("contact@example.test",r.text)
+            os.environ["CARRIERES_PRIVACY_PREVIEW"]="yes"
+            r=c.get("/confidentialite",auth=auth)
+            self.assertEqual(r.status_code,200)
+            self.assertIn("Aperçu privé",r.text)
+            self.assertIn("contact@example.test",r.text)
+            self.assertIn("Responsable fictif",r.text)
+            self.assertEqual(r.headers["cache-control"],"no-store")
+            self.assertFalse(publication.configuration_publique_valide())
+            for valeur in ("invalid", "contact@example.test?subject=foo", "a\nb@example.test"):
+                with patch.dict(os.environ,{"CARRIERES_PRIVACY_EMAIL":valeur}):
+                    self.assertIn("Information provisoire",c.get("/confidentialite",auth=auth).text)
+            with patch.dict(os.environ,{"CARRIERES_PRIVACY_CONTROLLER":"<script>alert(1)</script>"}):
+                r=c.get("/confidentialite",auth=auth)
+                self.assertIn("Information provisoire",r.text)
+                self.assertNotIn("<script>alert(1)</script>",r.text)
