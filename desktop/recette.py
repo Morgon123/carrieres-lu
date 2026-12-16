@@ -11,12 +11,14 @@ def recette(destination):
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     from PySide6.QtWidgets import QApplication, QTableWidgetItem, QFileDialog
     from desktop.__main__ import Fenetre
+    from desktop.widgets import ChampDate, afficher_iso, style_application
     from desktop.service import simuler, valeurs_initiales
     from app.engine.calcul import Referentiel
     from openpyxl import load_workbook
     # Utiliser un dossier neuf ; ne pas écraser de documents de l'utilisateur.
     destination.mkdir(parents=True, exist_ok=False)
     app = QApplication([])
+    style_application(app)
     w = Fenetre()
     def message(titre, texte):
         raise AssertionError(titre + " : " + texte)
@@ -35,12 +37,21 @@ def recette(destination):
                 w.groupe.setCurrentIndex(w.groupe.findData("B1"))
                 w.sous_groupe.setCurrentIndex(w.sous_groupe.findData(sg))
                 for k, champ in w.champs.items():
-                    champ.setText(v[k])
+                    champ.setText(afficher_iso(v[k]) if isinstance(champ, ChampDate) else v[k])
                 for p in v["periodes"]:
                     w.ajouter_periode()
                     i = w.periodes.rowCount()-1
-                    for j,k in enumerate(("employeur","debut","fin")):
-                        w.periodes.setItem(i,j,QTableWidgetItem(p[k]))
+                    w.periodes.setItem(i,0,QTableWidgetItem(p["employeur"]))
+                    for j,k in ((1,"debut"),(2,"fin")):
+                        w.periodes.cellWidget(i,j).setText(afficher_iso(p[k]))
+                w.champs["nomination_provisoire"].setText("01012022")
+                assert w.champs["nomination_provisoire"].text() == "01-01-2022"
+                assert "01-01-2024" in w.periode_auto.text()
+                w.champs["nomination_provisoire"].setText("31022022")
+                assert w.champs["nomination_provisoire"].property("invalide")
+                assert "Fin : —" in w.periode_auto.text()
+                w.champs["nomination_provisoire"].setText("01012022")
+                assert not w.champs["nomination_provisoire"].property("invalide")
                 w.calculer()
                 assert w.simulation is not None
                 assert w.pdf_btn.isEnabled() and w.xlsx_btn.isEnabled()
