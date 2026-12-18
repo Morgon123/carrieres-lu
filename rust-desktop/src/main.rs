@@ -1221,12 +1221,12 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     }
     std::fs::create_dir_all(out)?;
     let mut initial = State::new(Db::open(Path::new(":memory:"))?)?;
-    let ui = App::new()?;
+    let ui = App::new().map_err(renderer_startup)?;
     initial.reset(&ui)?;
     let state = Rc::new(RefCell::new(initial));
     connect(&ui, state.clone());
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
-    ui.show()?;
+    ui.show().map_err(renderer_startup)?;
     // Real UI field properties and save actions, not just the standalone validator.
     let mut v = demo();
     state.borrow_mut().set_input(&ui, &v);
@@ -1539,14 +1539,101 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         slint::Timer::single_shot(std::time::Duration::from_millis(400), || {
             let _ = slint::quit_event_loop();
         });
-        slint::run_event_loop()?;
+        window_event_loop(&ui)?;
     }
+    std::fs::write(
+        out.join("RENDERER.txt"),
+        format!(
+            "Rendu : {}\n",
+            std::env::var("SLINT_BACKEND").unwrap_or_else(|_| if headless {
+                "headless-software".into()
+            } else {
+                "auto".into()
+            })
+        ),
+    )?;
     std::fs::write(
         out.join("SUCCES.txt"),
         "Interface Slint, calcul, SQLite, PDF et Excel : OK\nDialogue modal, navigation bloquée, annulations et révisions : OK\n",
     )?;
     Ok(())
 }
+// Slint initializes OpenGL when the native window is shown, after backend
+// selection has become immutable. Retry only a failed renderer startup in a
+// new process; never restart an app that has reached interactive use.
+const RENDERER_STARTUP_EXIT: i32 = 86;
+#[derive(Debug)]
+struct RendererStartupError(String);
+impl std::fmt::Display for RendererStartupError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Initialisation graphique : {}", self.0)
+    }
+}
+impl std::error::Error for RendererStartupError {}
+fn renderer_startup(e: slint::PlatformError) -> anyhow::Error {
+    RendererStartupError(e.to_string()).into()
+}
+// Winit can defer native window creation until the event loop starts.
+// A first-frame callback distinguishes that failure from a later runtime error.
+fn window_event_loop(ui: &App) -> Result<()> {
+    let gpu_attempt = std::env::var("CARRIERES_RENDERER_ATTEMPT").as_deref() == Ok("gpu");
+    if !gpu_attempt {
+        slint::run_event_loop()?;
+        return Ok(());
+    }
+    let rendered = Rc::new(std::cell::Cell::new(false));
+    let ready = rendered.clone();
+    ui.window()
+        .set_rendering_notifier(move |state, _| {
+            if matches!(state, slint::RenderingState::AfterRendering) {
+                ready.set(true);
+            }
+        })
+        .map_err(|e| RendererStartupError(e.to_string()))?;
+    match slint::run_event_loop() {
+        Ok(()) => Ok(()),
+        Err(e) if !rendered.get() => Err(renderer_startup(e)),
+        Err(e) => Err(e.into()),
+    }
+}
+
+#[cfg(windows)]
+fn supervise_renderer() -> Result<Option<i32>> {
+    use std::process::Command;
+    // Explicit overrides are respected. Headless tests install their own backend.
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if std::env::var_os("CARRIERES_RENDERER_ATTEMPT").is_some()
+        || std::env::var_os("SLINT_BACKEND").is_some()
+        || args.first().is_some_and(|x| x == "--headless-test")
+    {
+        return Ok(None);
+    }
+    let exe = std::env::current_exe()?;
+    let launch = |backend: &str, attempt: &str| -> Result<i32> {
+        Ok(Command::new(&exe)
+            .args(&args)
+            .env("SLINT_BACKEND", backend)
+            .env("CARRIERES_RENDERER_ATTEMPT", attempt)
+            .status()?
+            .code()
+            .unwrap_or(1))
+    };
+    let code = launch("winit-femtovg", "gpu")?;
+    if code != RENDERER_STARTUP_EXIT {
+        return Ok(Some(code));
+    }
+    let code = launch("winit-software", "software")?;
+    if code == 0 && args.first().is_some_and(|x| x == "--self-test") {
+        if let Some(out) = args.get(1) {
+            std::fs::write(
+                Path::new(out).join("RENDERER.txt"),
+                "FemtoVG indisponible : bascule automatique vers le rendu logiciel réussie.\n",
+            )?;
+        }
+    }
+    Ok(Some(code))
+}
+
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args
@@ -1566,16 +1653,31 @@ fn run() -> Result<()> {
     } else {
         default_db()?
     };
-    let ui = App::new()?;
+    let ui = App::new().map_err(renderer_startup)?;
     let mut state = State::new(Db::open(&path)?)?;
     state.reset(&ui)?;
     state.search(&ui)?;
     connect(&ui, Rc::new(RefCell::new(state)));
-    ui.run()?;
+    ui.show().map_err(renderer_startup)?;
+    window_event_loop(&ui)?;
     Ok(())
 }
+fn run_entry() -> Result<()> {
+    #[cfg(windows)]
+    if let Some(code) = supervise_renderer()? {
+        std::process::exit(code);
+    }
+    run()
+}
 fn main() {
-    if let Err(e) = run() {
+    if let Err(e) = run_entry() {
+        // This special code is emitted before user interaction, only to the
+        // supervising parent. No error popup or database reset on GPU fallback.
+        if std::env::var("CARRIERES_RENDERER_ATTEMPT").as_deref() == Ok("gpu")
+            && e.downcast_ref::<RendererStartupError>().is_some()
+        {
+            std::process::exit(RENDERER_STARTUP_EXIT);
+        }
         if std::env::args_os().any(|a| a == "--self-test" || a == "--headless-test") {
             eprintln!("{e:#}");
             if let Some(out) = std::env::args_os().nth(2) {

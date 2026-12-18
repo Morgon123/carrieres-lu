@@ -43,6 +43,15 @@ jobs:
       - name: Regression et persistance
         working-directory: rust-desktop
         run: cargo test --locked --test parity -- --nocapture
+      - name: Vérification précoce du démarrage graphique
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'carrieres-rust-debug-recette'
+          $exe = Join-Path $PWD 'rust-desktop/target/debug/carrieres-lu-rust.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Démarrage graphique échoué : $($p.ExitCode)" }
+          Get-Content "$out/RENDERER.txt" -ErrorAction Stop
+          Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
       - name: Construction release Windows
         working-directory: rust-desktop
         run: cargo build --locked --release --bin carrieres-lu-rust
@@ -62,6 +71,7 @@ jobs:
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
           Get-Content "$out/DIALOGUES.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
+          Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Recette avec rendu logiciel forcé (secours)
         shell: pwsh
         run: |
@@ -72,6 +82,7 @@ jobs:
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Recette logicielle échouée : $($p.ExitCode)" }
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
+          Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Vérification des exports indépendants
         shell: bash
         run: python rust-desktop/scripts/verify_exports.py
