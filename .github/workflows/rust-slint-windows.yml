@@ -1,0 +1,78 @@
+name: Rust Slint — Windows x64
+on:
+  push:
+    branches: ['experiment/rust-slint']
+    paths:
+      - 'rust-desktop/**'
+      - 'docs/rust-desktop.md'
+      - 'app/**'
+      - 'desktop/service.py'
+      - 'data/**'
+      - '.github/workflows/rust-slint-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Oracle Python (tests only)
+        shell: pwsh
+        run: |
+          python -m pip install --only-binary=:all: openpyxl==3.1.5 reportlab==4.5.1 pypdf==6.21.4
+          python rust-desktop/scripts/oracle.py "$env:RUNNER_TEMP/oracle.json"
+          "CARRIERES_ORACLE=$env:RUNNER_TEMP/oracle.json" >> $env:GITHUB_ENV
+          "CARRIERES_TEST_EXPORT=$env:RUNNER_TEMP/test-exports" >> $env:GITHUB_ENV
+      - name: Toolchain Rust stable MSVC
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable-x86_64-pc-windows-msvc
+          rustc --version
+      - name: Regression et persistance
+        working-directory: rust-desktop
+        run: cargo test --locked --test parity -- --nocapture
+      - name: Construction release Windows
+        working-directory: rust-desktop
+        run: cargo build --locked --release --bin carrieres-lu-rust
+      - name: Recette exécutable autonome (hors dépôt)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'carrieres-rust-recette'
+          $package = Join-Path $env:RUNNER_TEMP 'carrieres-rust'
+          New-Item -ItemType Directory -Force $package | Out-Null
+          Copy-Item rust-desktop/target/release/carrieres-lu-rust.exe "$package/CarrieresLU-Rust.exe"
+          Copy-Item docs/rust-desktop.md "$package/LISEZ-MOI.md"
+          Set-Location $env:RUNNER_TEMP
+          Remove-Item Env:PYTHONPATH -ErrorAction SilentlyContinue
+          $exe = Join-Path $package 'CarrieresLU-Rust.exe'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
+          if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Recette échouée : $($p.ExitCode)" }
+          Get-Content "$out/SUCCES.txt" -ErrorAction Stop
+      - name: Vérification des exports indépendants
+        shell: bash
+        run: python rust-desktop/scripts/verify_exports.py
+      - name: Archive autonome et somme SHA256
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force packages | Out-Null
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1-windows-x64.zip
+          "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarrieresLU-Rust-Slint-0.1-windows-x64
+          path: packages/*
+          if-no-files-found: error
+          retention-days: 30

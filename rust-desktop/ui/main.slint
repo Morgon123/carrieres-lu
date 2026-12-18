@@ -1,0 +1,238 @@
+import { Button, LineEdit, ComboBox, CheckBox, ScrollView } from "std-widgets.slint";
+
+export struct PeriodRow { employer: string, start-date: string, end-date: string }
+export struct TableRow { a: string, b: string, c: string, d: string, e: string, f: string, g: string, strong: bool }
+export struct ConditionRow { text: string, url: string, heading: bool, muted: bool }
+export struct PersonRow { matricule: string, name: string, first: string, birth: string, count: string }
+
+component Heading inherits Text { font-size: 15px; font-weight: 700; color: #18374c; }
+component Label inherits Text { font-size: 12px; color: #233b4b; vertical-alignment: center; }
+component Cell inherits Text { font-size: 13px; color: #233b4b; vertical-alignment: center; wrap: word-wrap; }
+component Field inherits HorizontalLayout {
+    in property <string> label;
+    in-out property <string> value;
+    in property <bool> locked;
+    in property <bool> date-field;
+    callback edited(string);
+    spacing: 10px;
+    Label { text: root.label; width: 215px; }
+    LineEdit { text <=> root.value; read-only: root.locked; placeholder-text: root.date-field ? "JJ-MM-AAAA" : ""; font-size: 12px; height: 32px; width: root.date-field ? 180px : 320px; edited(t) => { root.edited(t); } }
+    Rectangle { horizontal-stretch: 1; }
+}
+component DataRow inherits Rectangle {
+    in property <TableRow> data;
+    in property <bool> retained;
+    in property <bool> header;
+    in property <bool> alternate;
+    background: header ? #dce7ef : (alternate ? #f3f6f8 : #ffffff);
+    min-height: 34px; vertical-stretch: 0;
+    HorizontalLayout {
+        padding: 5px; spacing: 7px;
+        Cell { text: root.data.a; width: root.retained ? 150px : 96px; font-weight: root.header || root.data.strong ? 700 : 400; }
+        Cell { text: root.data.b; width: root.retained ? 99px : 62px; font-weight: root.header || root.data.strong ? 700 : 400; }
+        Cell { text: root.data.c; width: 99px; font-weight: root.header || root.data.strong ? 700 : 400; }
+        Cell { text: root.data.d; width: root.retained ? 99px : 65px; font-weight: root.header || root.data.strong ? 700 : 400; }
+        Cell { text: root.data.e; width: root.retained ? 99px : 65px; font-weight: root.header || root.data.strong ? 700 : 400; }
+        Cell { text: root.data.f; width: root.retained ? 60px : 340px; horizontal-stretch: root.retained ? 0 : 1; font-weight: root.header || root.data.strong ? 700 : 400; }
+        if root.retained: Cell { text: root.data.g; width: 55px; font-weight: root.header || root.data.strong ? 700 : 400; }
+    }
+}
+export component App inherits Window {
+    title: "Carrières LU — Rust / Slint 0.1 expérimental";
+    preferred-width: 1120px; preferred-height: 800px;
+    min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
+    in-out property <int> tab: 0;
+    in-out property <string> matricule;
+    in-out property <string> surname;
+    in-out property <string> firstname;
+    in-out property <string> birth;
+    in-out property <int> status-index: 0;
+    in-out property <int> group-index: 0;
+    in-out property <int> subgroup-index: 0;
+    in-out property <int> duration-index: 0;
+    in-out property <string> reduction: "0";
+    in-out property <string> entry-date;
+    in-out property <string> exam;
+    in-out property <bool> exam-failed;
+    in-out property <string> exam2;
+    in-out property <string> training12;
+    in-out property <string> training30;
+    in property <bool> saved-person;
+    in property <bool> has-revision;
+    in property <bool> can-save;
+    in property <bool> can-export;
+    in property <bool> teaching;
+    in property <bool> transport;
+    in property <bool> management;
+    in property <[string]> groups;
+    in property <[string]> subgroups;
+    in property <[PeriodRow]> periods;
+    in property <[string]> revisions;
+    in-out property <int> revision-index;
+    in property <string> active: "Nouveau dossier";
+    in property <string> revision-dates;
+    in property <string> auto-preview;
+    in property <string> status-message;
+    in property <string> error-message;
+    in property <string> resume: "Aucun calcul.";
+    in property <[TableRow]> retained;
+    in property <[TableRow]> results;
+    in property <[ConditionRow]> conditions;
+    in property <[PersonRow]> people;
+    in-out property <string> search-m;
+    in-out property <string> search-n;
+    in-out property <string> search-p;
+    in-out property <string> dialog-mode;
+    in-out property <string> description;
+    callback action(string);
+    callback changed();
+    callback status-changed(int);
+    callback group-changed(int);
+    callback subgroup-changed(int);
+    callback revision-changed(int);
+    callback period-changed(int,int,string);
+    callback period-remove(int);
+    callback person-open(string);
+    callback person-delete(string);
+    callback open-link(string);
+    callback format-date(string) -> string;
+    callback search();
+    MenuBar {
+        Menu { title: "Dossier et révisions";
+            MenuItem { title: "Enregistrer la personne"; enabled: !root.saved-person; activated => { root.action("save-person"); } }
+            MenuItem { title: "Enregistrer la carrière…"; enabled: root.can-save; activated => { root.action("save-dialog"); } }
+            MenuItem { title: "Ouvrir un dossier…"; activated => { root.tab = 3; root.search(); } }
+            MenuItem { title: "Recharger la révision sélectionnée"; enabled: root.has-revision; activated => { root.action("reload"); } }
+            MenuItem { title: "Modifier la description…"; enabled: root.has-revision; activated => { root.action("rename-dialog"); } }
+            MenuSeparator {}
+            MenuItem { title: "Supprimer la révision sélectionnée…"; enabled: root.has-revision; activated => { root.action("delete-revision"); } }
+            MenuItem { title: "Supprimer le dossier ouvert…"; enabled: root.saved-person; activated => { root.action("delete-person"); } }
+        }
+        Menu { title: "Exporter";
+            MenuItem { title: "Exporter vers Excel…"; enabled: root.can-export; activated => { root.action("xlsx"); } }
+            MenuItem { title: "Exporter vers PDF…"; enabled: root.can-export; activated => { root.action("pdf"); } }
+        }
+    }
+    VerticalLayout {
+        padding: 12px; spacing: 8px;
+        Text { text: "Carrières LU  |  Édition locale"; font-size: 22px; font-weight: 700; color: #17364b; }
+        Rectangle { background: #fdf0ee; border-width: 1px; border-color: #e3b2ac; height: 54px; vertical-stretch: 0;
+            Text { x: 8px; y: 5px; width: parent.width - 16px; height: parent.height - 10px; wrap: word-wrap; text: "Projet privé indépendant, non officiel. Simulation, formation et test uniquement. Règles au 1er août 2026, quelles que soient les dates saisies. Résultats indicatifs, sans valeur de décision administrative ; vérification requise. Calcul et export sur cet appareil."; color: #8b2525; font-size: 12px; vertical-alignment: center; }
+        }
+        HorizontalLayout { spacing: 8px;
+            Text { text: root.active; color: #17364b; font-size: 14px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+            Label { text: "Révision :"; }
+            ComboBox { model: root.revisions; current-index <=> root.revision-index; enabled: root.has-revision; width: 410px; selected => { root.revision-changed(self.current-index); } }
+        }
+        if root.has-revision: Label { text: root.revision-dates; horizontal-alignment: right; }
+        HorizontalLayout { spacing: 4px;
+            for name[i] in ["Situation individuelle","Résultat","Conditions et bases légales","Dossiers enregistrés"]: Rectangle {
+                height: 34px; background: root.tab == i ? #205c76 : #e1e9ee; border-radius: 4px;
+                Text { text: name; font-size: 13px; font-weight: 600; color: root.tab == i ? white : #17364b; horizontal-alignment: center; vertical-alignment: center; }
+                TouchArea { clicked => { root.tab = i; if i == 3 { root.search(); } } }
+            }
+        }
+        Rectangle { background: white; border-width: 1px; border-color: #cbd6dd; vertical-stretch: 1; clip: true;
+            if root.tab == 0: ScrollView {
+                viewport-width: self.visible-width;
+                viewport-height: form.preferred-height;
+                form := VerticalLayout {
+                    width: parent.width - 12px; padding: 12px; spacing: 6px;
+                    Heading { text: "Personne"; }
+                    Field { label: "Matricule * (13 chiffres)"; value <=> root.matricule; locked: root.saved-person; edited => { root.changed(); } }
+                    Field { label: "Nom *"; value <=> root.surname; locked: root.saved-person; edited => { root.changed(); } }
+                    Field { label: "Prénom *"; value <=> root.firstname; locked: root.saved-person; edited => { root.changed(); } }
+                    Field { label: "Date de naissance *"; value <=> root.birth; date-field: true; locked: root.saved-person; edited(t) => { root.birth = root.format-date(t); root.changed(); } }
+                    HorizontalLayout { Rectangle { width: 215px; } Button { text: "Enregistrer la personne"; enabled: !root.saved-person; clicked => { root.action("save-person"); } } Rectangle { horizontal-stretch: 1; } }
+                    Rectangle { height: 1px; background: #d6e0e6; }
+                    Heading { text: "Situation administrative"; }
+                    HorizontalLayout { spacing: 10px; Label { text: "Statut"; width: 215px; } ComboBox { model: ["Fonctionnaire communal", "Employé communal"]; enabled: root.saved-person; current-index <=> root.status-index; width: 320px; selected => { root.status-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
+                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Groupe d’indemnité *" : "Groupe de traitement *"; width: 215px; } ComboBox { model: root.groups; enabled: root.saved-person; current-index <=> root.group-index; selected => { root.group-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
+                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Sous-groupe d’indemnité *" : "Sous-groupe de traitement *"; width: 215px; } ComboBox { model: root.subgroups; enabled: root.saved-person; current-index <=> root.subgroup-index; width: 420px; selected => { root.subgroup-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
+                    Rectangle { height: 1px; background: #d6e0e6; }
+                    Heading { text: root.status-index == 1 ? "Période d’initiation" : "Service provisoire"; }
+                    Field { label: root.status-index == 1 ? "Engagement *" : "Nomination provisoire *"; value <=> root.entry-date; date-field: true; locked: !root.saved-person; edited(t) => { root.entry-date = root.format-date(t); root.changed(); } }
+                    HorizontalLayout { spacing: 10px; Label { text: "Durée normale (mois)"; width: 215px; } ComboBox { model: ["24","36"]; enabled: root.saved-person && root.status-index == 0; current-index <=> root.duration-index; selected => { root.changed(); } } Rectangle { horizontal-stretch: 1; } }
+                    Field { label: "Réduction (0 à 12 mois)"; value <=> root.reduction; locked: !root.saved-person; edited => { root.changed(); } }
+                    Rectangle { height: 1px; background: #d6e0e6; }
+                    Heading { text: "Bonification d’ancienneté — périodes antérieures"; }
+                    Label { text: "JJ-MM-AAAA — 01012020 devient 01-01-2020. La période automatique est incluse."; }
+                    HorizontalLayout { spacing: 6px; Label { text: "Employeur (facultatif)"; horizontal-stretch: 1; } Label { text: "Début *"; width: 180px; } Label { text: "Fin *"; width: 180px; } Rectangle { width: 95px; } }
+                    for p[i] in root.periods: HorizontalLayout {
+                        spacing: 6px;
+                        LineEdit { text: p.employer; read-only: !root.saved-person; edited(t) => { root.period-changed(i,0,t); } }
+                        LineEdit { text: p.start-date; width: 180px; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,1,self.text); } }
+                        LineEdit { text: p.end-date; width: 180px; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,2,self.text); } }
+                        Button { text: "Supprimer"; width: 95px; enabled: root.saved-person; clicked => { root.period-remove(i); } }
+                    }
+                    HorizontalLayout { Button { text: "Ajouter une période"; enabled: root.saved-person && root.periods.length < 100; clicked => { root.action("add-period"); } } Rectangle { horizontal-stretch: 1; } }
+                    Text { text: root.auto-preview; font-size: 12px; color: #205c76; wrap: word-wrap; }
+                    Rectangle { height: 1px; background: #d6e0e6; }
+                    Heading { text: "Examens et formations"; }
+                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; date-field: true; locked: !root.saved-person || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed(); } }
+                    HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.saved-person && !(root.status-index == 1 && root.teaching); toggled => { if self.checked { root.exam = ""; } root.changed(); } } Rectangle { horizontal-stretch: 1; } }
+                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; date-field: true; locked: !root.saved-person || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed(); } }
+                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; date-field: true; locked: !root.saved-person; edited(t) => { root.training12 = root.format-date(t); root.changed(); } }
+                    Field { label: "Formation 30 jours"; value <=> root.training30; date-field: true; locked: !root.saved-person; edited(t) => { root.training30 = root.format-date(t); root.changed(); } }
+                    Text { font-size: 12px; color: #526474; wrap: word-wrap; text: "Date vide : condition présumée remplie à la première date utile, sauf deuxième examen des agents de transport."; }
+                }
+            }
+            if root.tab == 1: VerticalLayout { padding: 12px; spacing: 5px;
+                Text { text: root.resume; color: #17364b; font-size: 14px; wrap: word-wrap; font-weight: 600; }
+                Heading { text: "Périodes computables"; }
+                DataRow { header: true; retained: true; data: { a:"Employeur",b:"Début",c:"Début retenu",d:"Fin",e:"Fin retenue",f:"Années",g:"Mois",strong:true }; }
+                ScrollView { height: min(152px, max(38px, root.retained.length * 38px)); vertical-stretch: 0; viewport-width: self.visible-width; viewport-height: root.retained.length * 38px; VerticalLayout { width: parent.width; for row[i] in root.retained: DataRow { height: 38px; data: row; retained: true; alternate: mod(i,2) == 1; } } }
+                Heading { text: "Carrière"; }
+                DataRow { header: true; data: { a:"Date",b:"Gr./Éch.",c:"Échéance",d:"Points",e:"Primes",f:"Remarques",g:"",strong:true }; }
+                ScrollView { viewport-width: self.visible-width; viewport-height: career-table.preferred-height; career-table := VerticalLayout { width: parent.width; for row[i] in root.results: DataRow { min-height: 42px; data: row; alternate: mod(i,2) == 1; } } }
+            }
+            if root.tab == 2: ScrollView { viewport-width: self.visible-width; viewport-height: legal-layout.preferred-height;
+                legal-layout := VerticalLayout { width: parent.width - 12px; padding: 14px; spacing: 8px;
+                    for row in root.conditions: Rectangle {
+                        min-height: note.preferred-height + 4px;
+                        note := Text { x: 0px; width: parent.width; wrap: word-wrap; text: row.text; font-size: row.heading ? 16px : 13px; font-weight: row.heading ? 700 : 400; color: row.url != "" ? #205c76 : (row.muted ? #526474 : #17364b); }
+                        if row.url != "": TouchArea { mouse-cursor: pointer; clicked => { root.open-link(row.url); } }
+                    }
+                }
+            }
+            if root.tab == 3: VerticalLayout { padding: 12px; spacing: 8px;
+                Heading { text: "Dossiers enregistrés"; }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search(); } }
+                    LineEdit { text <=> root.search-n; placeholder-text: "Nom"; edited => { root.search(); } }
+                    LineEdit { text <=> root.search-p; placeholder-text: "Prénom"; edited => { root.search(); } }
+                    Button { text: "Rechercher"; clicked => { root.search(); } }
+                }
+                HorizontalLayout { spacing: 8px; Label { text: "Matricule"; width: 145px; } Label { text: "Nom"; } Label { text: "Prénom"; } Label { text: "Naissance"; width: 120px; } Label { text: "Révisions"; width: 65px; } Rectangle { width: 180px; } }
+                ScrollView { viewport-width: self.visible-width; viewport-height: root.people.length * 42px;
+                    VerticalLayout { width: parent.width - 12px; for p[i] in root.people: Rectangle { height: 42px; background: mod(i,2)==0 ? #f3f6f8 : white;
+                        HorizontalLayout { padding: 4px; spacing: 8px;
+                            Cell { text: p.matricule; width: 145px; } Cell { text: p.name; } Cell { text: p.first; } Cell { text: p.birth; width: 120px; } Cell { text: p.count; width: 65px; }
+                            Button { text: "Ouvrir"; width: 80px; clicked => { root.person-open(p.matricule); } }
+                            Button { text: "Supprimer"; width: 92px; clicked => { root.person-delete(p.matricule); } }
+                        }
+                    } }
+                }
+            }
+        }
+        if root.dialog-mode != "": Rectangle { background: #e7eef3; border-width: 1px; border-color: #a7b9c5; height: 84px; vertical-stretch: 0;
+            VerticalLayout { padding: 8px; spacing: 5px;
+                Label { text: root.dialog-mode == "rename" ? "Modifier la description de la révision" : "Enregistrer la carrière — description facultative"; }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.description; placeholder-text: "Description (200 caractères maximum)"; }
+                    if root.dialog-mode == "save": Button { text: "Nouvelle révision"; clicked => { root.action("save-new"); } }
+                    if root.dialog-mode == "save" && root.has-revision: Button { text: "Remplacer la révision"; clicked => { root.action("save-overwrite"); } }
+                    if root.dialog-mode == "rename": Button { text: "Modifier"; clicked => { root.action("rename"); } }
+                    Button { text: "Annuler"; clicked => { root.dialog-mode = ""; } }
+                }
+            }
+        }
+        HorizontalLayout { spacing: 8px;
+            Button { text: "Nouveau dossier"; clicked => { root.action("new"); } }
+            Button { text: "Calculer la carrière"; enabled: root.saved-person; clicked => { root.action("calculate"); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        if root.error-message != "": Text { text: root.error-message; font-size: 12px; color: #8b2525; wrap: word-wrap; }
+        Label { text: root.status-message == "" ? "Enregistrement local explicite — base non chiffrée. Données fictives uniquement pour ce prototype." : root.status-message; }
+    }
+}
