@@ -64,6 +64,13 @@ fn table_row(l: &[String], strong: bool) -> TableRow {
         strong,
     }
 }
+fn period_row(p: &PeriodInput) -> PeriodRow {
+    PeriodRow {
+        employer: ss(&p.employeur),
+        start_date: ss(&p.debut),
+        end_date: ss(&p.fin),
+    }
+}
 fn conditions_rows(f: &Fiche) -> Vec<ConditionRow> {
     let mut out = vec![];
     let mut add = |t: &str, u: &str, head: bool, muted: bool| {
@@ -280,6 +287,7 @@ struct State {
     revision: Option<i64>,
     revisions: Vec<Revision>,
     periods: Vec<PeriodInput>,
+    period_rows: Rc<VecModel<PeriodRow>>,
     period_errors: Rc<VecModel<PeriodError>>,
     require_person: bool,
     require_career: bool,
@@ -299,6 +307,7 @@ impl State {
             revision: None,
             revisions: vec![],
             periods: vec![],
+            period_rows: Rc::new(VecModel::default()),
             period_errors: Rc::new(VecModel::default()),
             require_person: false,
             require_career: false,
@@ -414,16 +423,10 @@ impl State {
             self.periods.len()
         ]));
         ui.set_period_errors(ModelRc::from(self.period_errors.clone()));
-        ui.set_periods(model(
-            self.periods
-                .iter()
-                .map(|p| PeriodRow {
-                    employer: ss(&p.employeur),
-                    start_date: ss(&p.debut),
-                    end_date: ss(&p.fin),
-                })
-                .collect(),
+        self.period_rows = Rc::new(VecModel::from(
+            self.periods.iter().map(period_row).collect::<Vec<_>>(),
         ));
+        ui.set_periods(ModelRc::from(self.period_rows.clone()));
     }
     fn set_input(&mut self, ui: &App, v: &Input) {
         self.require_person = false;
@@ -1075,6 +1078,12 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
                 1 => p.debut = value.to_string(),
                 _ => p.fin = value.to_string(),
             };
+            // Store the changed row in the persistent model, so tab changes do not
+            // recreate an input with an old value. Never replace the whole model.
+            let row = period_row(p);
+            if s.period_rows.row_data(i as usize).as_ref() != Some(&row) {
+                s.period_rows.set_row_data(i as usize, row);
+            }
             s.changed(&u);
         }
         Ok(())
@@ -1356,6 +1365,12 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         "Correction de la date d’entrée et recalcul des dépendances"
     );
     ui.invoke_period_changed(1, 1, "01-01-1993".into());
+    ui.set_tab(2);
+    ui.set_tab(0);
+    ensure!(
+        ui.get_periods().row_data(1).unwrap().start_date == "01-01-1993",
+        "Date saisie conservée au changement d’onglet"
+    );
     ensure!(
         ui.get_period_errors().row_data(0).unwrap().end.is_empty()
             && ui.get_period_errors().row_data(1).unwrap().start.is_empty(),
