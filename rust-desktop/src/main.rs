@@ -7,7 +7,7 @@ use carrieres_lu_rust::{
     presentation::{self, Fiche},
 };
 use rfd::{FileDialog, MessageDialog};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -132,6 +132,127 @@ fn clear_result(ui: &App) {
     ui.set_can_save(false);
     ui.set_can_export(false);
 }
+// Validation is field-addressed, not a list of unrelated errors in the footer.
+// Required fields are highlighted on submission; an empty optional date is valid.
+fn checked_date(s: &str, required: bool, error: &mut SharedString) -> Option<Date> {
+    if s.is_empty() {
+        if required {
+            *error = ss("Date obligatoire.");
+        }
+        return None;
+    }
+    match parse_date(s) {
+        Ok(d) => Some(d),
+        Err(_) => {
+            *error = ss("Date complète et valide requise (JJ-MM-AAAA).");
+            None
+        }
+    }
+}
+fn date_validation(
+    v: &Input,
+    require_person: bool,
+    require_career: bool,
+) -> (DateErrors, Vec<PeriodError>) {
+    use chrono::Datelike;
+    let mut e = DateErrors::default();
+    let birth = checked_date(&v.naissance, require_person, &mut e.birth);
+    let entry = checked_date(v.nomination_provisoire.trim(), require_career, &mut e.entry);
+    let exam = checked_date(v.examen.trim(), false, &mut e.exam);
+    let exam2 = checked_date(v.examen_2.trim(), false, &mut e.exam2);
+    let training12 = checked_date(v.formation_12.trim(), false, &mut e.training12);
+    let training30 = checked_date(v.formation_30.trim(), false, &mut e.training30);
+    if let Some(d) = entry {
+        if d.day() != 1 {
+            e.entry = ss("La date doit être le premier du mois.");
+        } else if birth.is_some_and(|b| d <= b) {
+            e.entry = ss("Date strictement postérieure à la naissance.");
+        }
+    }
+    let reduction = if v.reduction.is_empty() {
+        Some(0)
+    } else {
+        v.reduction.parse::<i32>().ok().filter(|n| {
+            (0..=12).contains(n)
+                && v.reduction.len() <= 3
+                && v.reduction.bytes().all(|b| b.is_ascii_digit())
+        })
+    };
+    if reduction.is_none() {
+        e.reduction = ss("Un entier de 0 à 12 mois est requis.");
+    }
+    if let (Some(entry), Some(reduction)) = (entry, reduction) {
+        if e.entry.is_empty() {
+            match add_months(
+                entry,
+                v.duree_service.parse::<i32>().unwrap_or(24) - reduction,
+            ) {
+                Ok(def) => {
+                    for (date, error) in [
+                        (exam, &mut e.exam),
+                        (exam2, &mut e.exam2),
+                        (training12, &mut e.training12),
+                        (training30, &mut e.training30),
+                    ] {
+                        if date.is_some_and(|d| d <= def) {
+                            *error = ss("Date strictement postérieure au début de carrière.");
+                        }
+                    }
+                }
+                Err(_) => e.entry = ss("Le début de carrière dépasse les limites du calcul."),
+            }
+        }
+    }
+    if exam.is_some() && v.examen_non_reussi {
+        e.exam = ss("Date incompatible avec un examen non réussi.");
+    }
+    if exam2.is_some() && v.sous_groupe_id != "C2bis_TRANSPORT" {
+        e.exam2 = ss("Deuxième examen réservé aux agents de transport.");
+    } else if e.exam2.is_empty() && matches!((exam,exam2),(Some(a),Some(b)) if b<=a) {
+        e.exam2 = ss("Date strictement postérieure au premier examen.");
+    }
+    if e.training30.is_empty() && matches!((training12,training30),(Some(a),Some(b)) if b<=a) {
+        e.training30 = ss("Date strictement postérieure aux 12 jours.");
+    }
+    let mut periods = vec![PeriodError::default(); v.periodes.len()];
+    let mut ranges = Vec::with_capacity(periods.len());
+    for (i, p) in v.periodes.iter().enumerate() {
+        let pe = &mut periods[i];
+        let a = checked_date(&p.debut, require_career, &mut pe.start);
+        let b = checked_date(&p.fin, require_career, &mut pe.end);
+        if a.is_some_and(|x| birth.is_some_and(|y| x <= y)) {
+            pe.start = ss("Après la naissance.");
+        } else if a.is_some_and(|x| entry.is_some_and(|y| x >= y)) {
+            pe.start = ss("Avant la date d’entrée.");
+        }
+        if b.is_some_and(|x| entry.is_some_and(|y| x >= y)) {
+            pe.end = ss("Avant la date d’entrée.");
+        } else if matches!((a,b),(Some(a),Some(b)) if b<a) {
+            pe.end = ss("Fin antérieure au début.");
+        }
+        if let (Some(a), Some(b)) = (a, b) {
+            if a < b && pe.start.is_empty() && pe.end.is_empty() {
+                ranges.push((a, b, i));
+            }
+        }
+    }
+    ranges.sort_unstable();
+    let mut latest: Option<(Date, usize)> = None;
+    for (a, b, i) in ranges {
+        if let Some((end, j)) = latest {
+            if a < end {
+                // Both rows are identified; the later start overlaps the earlier end.
+                periods[i].start = ss(format!("Chevauchement : période {}.", j + 1));
+                periods[j].end = ss(format!("Chevauchement : période {}.", i + 1));
+            }
+        }
+        if latest.is_none_or(|(end, _)| b > end) {
+            latest = Some((b, i));
+        }
+    }
+    (e, periods)
+}
+
 // A modal confirmation is a deferred operation, never a native nested event loop.
 #[derive(Clone, Debug)]
 enum Pending {
@@ -159,6 +280,9 @@ struct State {
     revision: Option<i64>,
     revisions: Vec<Revision>,
     periods: Vec<PeriodInput>,
+    period_errors: Rc<VecModel<PeriodError>>,
+    require_person: bool,
+    require_career: bool,
     group_ids: Vec<String>,
     sub_ids: Vec<String>,
     archive: Option<Archive>,
@@ -175,6 +299,9 @@ impl State {
             revision: None,
             revisions: vec![],
             periods: vec![],
+            period_errors: Rc::new(VecModel::default()),
+            require_person: false,
+            require_career: false,
             group_ids: vec![],
             sub_ids: vec![],
             archive: None,
@@ -281,7 +408,12 @@ impl State {
             ui.set_exam2("".into());
         }
     }
-    fn set_periods(&self, ui: &App) {
+    fn set_periods(&mut self, ui: &App) {
+        self.period_errors = Rc::new(VecModel::from(vec![
+            PeriodError::default();
+            self.periods.len()
+        ]));
+        ui.set_period_errors(ModelRc::from(self.period_errors.clone()));
         ui.set_periods(model(
             self.periods
                 .iter()
@@ -294,6 +426,9 @@ impl State {
         ));
     }
     fn set_input(&mut self, ui: &App, v: &Input) {
+        self.require_person = false;
+        self.require_career = false;
+        ui.set_date_errors(DateErrors::default());
         ui.set_matricule(ss(&v.matricule));
         ui.set_surname(ss(&v.nom));
         ui.set_firstname(ss(&v.prenom));
@@ -322,22 +457,27 @@ impl State {
         self.preview(ui);
     }
     fn preview(&self, ui: &App) {
-        let v = self.input(ui);
-        let label = if v.statut == "EMPLOYE" {
+        let employee = ui.get_status_index() == 1;
+        let label = if employee {
             "Période d’initiation"
         } else {
             "Service provisoire"
         };
         let calc = (|| -> Result<String> {
-            let e = parse_date(&v.nomination_provisoire)?;
-            let reduction = if v.reduction.is_empty() {
+            let e = parse_date(ui.get_entry_date().as_str())?;
+            let reduction_text = ui.get_reduction();
+            let reduction = if reduction_text.is_empty() {
                 0
             } else {
-                v.reduction.parse::<i32>()?
+                reduction_text.parse::<i32>()?
             };
             ensure!((0..=12).contains(&reduction), "Réduction invalide");
-            let n = v.duree_service.parse::<i32>()? - reduction;
-            ensure!(n >= 12 && n <= 36, "Réduction invalide");
+            let normal = if !employee && ui.get_duration_index() == 1 {
+                36
+            } else {
+                24
+            };
+            let n = normal - reduction;
             let end = add_months(e, n)?;
             Ok(format!(
                 "{label} (automatique)  |  Début : {}  |  Fin : {}  |  {} a. {} m.",
@@ -347,9 +487,12 @@ impl State {
                 n % 12
             ))
         })();
-        ui.set_auto_preview(ss(calc.unwrap_or_else(|_| {
+        let preview = ss(calc.unwrap_or_else(|_| {
             format!("{label} (automatique)  |  Renseignez une date d’entrée valide.")
-        })));
+        }));
+        if ui.get_auto_preview() != preview {
+            ui.set_auto_preview(preview);
+        }
     }
     fn refresh_active(&self, ui: &App) {
         ui.set_saved_person(self.active.is_some());
@@ -421,6 +564,10 @@ impl State {
         Ok(())
     }
     fn search(&self, ui: &App) -> Result<()> {
+        // The list is refreshed on entry to the tab, not on unrelated saves or startup.
+        if ui.get_tab() != 3 {
+            return Ok(());
+        }
         let people = self.db.search(
             ui.get_search_m().as_str(),
             ui.get_search_n().as_str(),
@@ -440,9 +587,23 @@ impl State {
         ));
         Ok(())
     }
-    fn live_validation(&self, ui: &App) {
-        use chrono::Datelike;
+    fn live_validation(&self, ui: &App) -> bool {
         let v = self.input(ui);
+        let (dates, periods) = date_validation(&v, self.require_person, self.require_career);
+        let valid = dates == DateErrors::default()
+            && periods
+                .iter()
+                .all(|p| p.start.is_empty() && p.end.is_empty());
+        // Updating only the changed error rows keeps the bonification inputs mounted
+        // and does not reset their cursor or selection during typing.
+        if ui.get_date_errors() != dates {
+            ui.set_date_errors(dates);
+        }
+        for (i, error) in periods.into_iter().enumerate() {
+            if self.period_errors.row_data(i).as_ref() != Some(&error) {
+                self.period_errors.set_row_data(i, error);
+            }
+        }
         let mut errors = Vec::<String>::new();
         if !v.matricule.is_empty()
             && (v.matricule.len() != 13 || !v.matricule.bytes().all(|c| c.is_ascii_digit()))
@@ -455,109 +616,26 @@ impl State {
         {
             errors.push("Nom et prénom : 100 caractères chacun, 199 au total.".into());
         }
-        let mut date = |s: &str, label: &str| -> Option<Date> {
-            if s.is_empty() {
-                return None;
-            }
-            match parse_date(s) {
-                Ok(d) => Some(d),
-                Err(_) => {
-                    errors.push(format!("{label} : date complète et valide requise."));
-                    None
-                }
-            }
-        };
-        let birth = date(&v.naissance, "Date de naissance");
-        let entry = date(&v.nomination_provisoire, "Date d’entrée");
-        let exam = date(&v.examen, "Examen");
-        let exam2 = date(&v.examen_2, "Deuxième examen");
-        let training12 = date(&v.formation_12, "Formation 12 jours");
-        let training30 = date(&v.formation_30, "Formation 30 jours");
-        let mut periods = vec![];
         for (i, p) in v.periodes.iter().enumerate() {
-            let a = date(&p.debut, &format!("Période {} — début", i + 1));
-            let b = date(&p.fin, &format!("Période {} — fin", i + 1));
-            periods.push((a, b, i + 1));
-        }
-        if entry.is_some_and(|d| d.day() != 1 || birth.is_some_and(|b| d <= b)) {
-            errors.push(
-                "La date d’entrée doit être le premier du mois et postérieure à la naissance."
-                    .into(),
-            );
-        }
-        let reduction = if v.reduction.is_empty() {
-            Some(0)
-        } else {
-            v.reduction
-                .parse::<i32>()
-                .ok()
-                .filter(|n| (0..=12).contains(n) && v.reduction.bytes().all(|b| b.is_ascii_digit()))
-        };
-        if reduction.is_none() {
-            errors.push("Réduction : un entier de 0 à 12 mois.".into());
-        }
-        if let Some(def) = entry.and_then(|e| {
-            add_months(
-                e,
-                v.duree_service.parse::<i32>().unwrap_or(24) - reduction.unwrap_or(0),
-            )
-            .ok()
-        }) {
-            for (s, x) in [
-                ("Examen", exam),
-                ("Deuxième examen", exam2),
-                ("Formation 12 jours", training12),
-                ("Formation 30 jours", training30),
-            ] {
-                if x.is_some_and(|d| d <= def) {
-                    errors.push(format!(
-                        "{s} : date strictement postérieure au début de carrière."
-                    ));
-                }
+            if !text_valid(&p.employeur, 200) {
+                errors.push(format!("Période {} : employeur invalide.", i + 1));
             }
         }
-        if matches!((exam,exam2),(Some(a),Some(b)) if b<=a) {
-            errors.push("Deuxième examen postérieur au premier.".into());
-        }
-        if matches!((training12,training30),(Some(a),Some(b)) if b<=a) {
-            errors.push("Formation 30 jours postérieure aux 12 jours.".into());
-        }
-        let mut ranges = vec![];
-        for (a, b, i) in periods {
-            if a.is_some_and(|x| birth.is_some_and(|y| x <= y) || entry.is_some_and(|y| x >= y))
-                || b.is_some_and(|x| entry.is_some_and(|y| x >= y))
-                || matches!((a,b),(Some(a),Some(b)) if b<a)
-            {
-                errors.push(format!("Période {i} : dates invalides."));
-            }
-            if let (Some(a), Some(b)) = (a, b) {
-                if a < b {
-                    ranges.push((a, b, i));
-                }
-            }
-        }
-        ranges.sort();
-        let mut end = None;
-        for (a, b, i) in ranges {
-            if end.is_some_and(|e| a < e) {
-                errors.push(format!("Période {i} : chevauchement."));
-            }
-            end = Some(end.map_or(b, |e: Date| e.max(b)));
-        }
-        let total = errors.len();
-        let mut message = errors.into_iter().take(3).collect::<Vec<_>>().join("\n");
-        if total > 3 {
-            message.push_str(&format!("\n… {} autre(s) erreur(s).", total - 3));
-        }
-        ui.set_error_message(ss(message));
+        ui.set_error_message(ss(errors.join("\n")));
+        valid
     }
     fn changed(&mut self, ui: &App) {
-        self.archive = None;
+        // Invalidate a result only once instead of recreating three empty UI
+        // models and rebuilding the active-dossier label on every keystroke.
+        if self.archive.take().is_some() {
+            clear_result(ui);
+        }
         self.fresh = false;
-        self.dirty = true;
-        clear_result(ui);
+        if !self.dirty {
+            self.dirty = true;
+            self.refresh_active(ui);
+        }
         self.preview(ui);
-        self.refresh_active(ui);
         self.live_validation(ui);
     }
     fn show_dialog(&mut self, ui: &App, mode: &str) {
@@ -707,6 +785,15 @@ impl State {
             .ok_or_else(|| anyhow!("Enregistrez d’abord la personne."))?;
         let p = self.db.person(&m)?;
         let mut v = self.input(ui);
+        // A birth error is field-specific even when person() would fail first.
+        self.require_person = true;
+        self.require_career = true;
+        self.live_validation(ui);
+        if !ui.get_date_errors().birth.is_empty() {
+            ui.set_tab(0);
+            ui.set_status_message(ss("Corrigez les champs signalés."));
+            return Ok(());
+        }
         if v.person()? != p {
             if !accepted {
                 self.ask(
@@ -720,6 +807,13 @@ impl State {
             }
             v.set_person(&p);
             self.set_input(ui, &v);
+            self.require_person = true;
+            self.require_career = true;
+        }
+        if !self.live_validation(ui) {
+            ui.set_tab(0);
+            ui.set_status_message(ss("Corrigez les champs signalés."));
+            return Ok(());
         }
         let (input, d, result, fiche) = presentation::simulate(&v, &self.rf)?;
         let pdf = exports::pdf(&d, &result, &fiche, &self.rf)?;
@@ -827,6 +921,13 @@ impl State {
             "new" => self.request_navigation(ui, Pending::New)?,
             "save-person" => {
                 ensure!(self.active.is_none(), "Personne déjà enregistrée.");
+                self.require_person = true;
+                self.live_validation(ui);
+                if !ui.get_date_errors().birth.is_empty() {
+                    ui.set_tab(0);
+                    ui.set_status_message(ss("Corrigez les champs signalés."));
+                    return Ok(());
+                }
                 let p = self.db.create_person(&self.input(ui))?;
                 let mut v = self.input(ui);
                 v.set_person(&p);
@@ -1004,7 +1105,33 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
         }
         Ok(())
     });
-    handler!(on_search, |s, u| { s.search(&u) });
+    let search_timer = Rc::new(slint::Timer::default());
+    let timer = search_timer.clone();
+    handler!(on_search, |s, u| {
+        timer.stop();
+        s.search(&u)
+    });
+    let weak = ui.as_weak();
+    let search_state = state.clone();
+    ui.on_search_edited(move || {
+        let weak = weak.clone();
+        let state = search_state.clone();
+        search_timer.start(
+            slint::TimerMode::SingleShot,
+            std::time::Duration::from_millis(180),
+            move || {
+                if let Some(u) = weak.upgrade() {
+                    if u.get_tab() == 3 && u.get_dialog_mode().is_empty() {
+                        if let Ok(s) = state.try_borrow() {
+                            if let Err(e) = s.search(&u) {
+                                error(&u, e);
+                            }
+                        }
+                    }
+                }
+            },
+        );
+    });
     handler!(on_person_open, |s, u, m| {
         s.request_navigation(&u, Pending::OpenPerson(m.to_string()))
     });
@@ -1091,7 +1218,27 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     connect(&ui, state.clone());
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     ui.show()?;
+    // Real UI field properties and save actions, not just the standalone validator.
     let mut v = demo();
+    state.borrow_mut().set_input(&ui, &v);
+    ui.set_birth("31-02-1970".into());
+    ui.invoke_changed();
+    ensure!(
+        !ui.get_date_errors().birth.is_empty() && ui.get_error_message().is_empty(),
+        "Date de naissance : erreur locale, pas dans le pied de page"
+    );
+    ui.invoke_action("save-person".into());
+    ensure!(!ui.get_saved_person(), "Personne invalide non enregistrée");
+    if headless {
+        snapshot(&ui, &out.join("validation-naissance.ppm"))?;
+    }
+    ui.set_birth("17-03-1970".into());
+    ui.invoke_changed();
+    ensure!(
+        ui.get_date_errors().birth.is_empty(),
+        "Correction immédiate de la naissance"
+    );
+    state.borrow_mut().reset(&ui)?;
     for i in 0..2 {
         if i == 1 {
             v.statut = "EMPLOYE".into();
@@ -1135,11 +1282,124 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         }
         ui.invoke_action("new".into());
     }
+    ui.set_tab(3);
+    ui.set_search_m("0000000000002".into());
+    ui.invoke_search();
+    ensure!(
+        ui.get_people().row_count() == 1
+            && ui.get_people().row_data(0).unwrap().matricule == "0000000000002",
+        "Recherche immédiate par matricule"
+    );
+    ui.set_search_m("".into());
+    ui.invoke_search();
+    ensure!(
+        ui.get_people().row_count() == 2,
+        "Liste des personnes actualisée"
+    );
     ui.invoke_person_open("0000000000001".into());
     ensure!(
         ui.get_saved_person() && ui.get_has_revision() && ui.get_can_export(),
         "Ouverture de la personne"
     );
+    // The loaded person remains selected while date mistakes are corrected.
+    let saved_id = state.borrow().revision.unwrap();
+    let mut invalid = demo();
+    invalid.nomination_provisoire = "1998-09-02".into();
+    invalid.examen = "1999-01-01".into();
+    invalid.formation_12 = "2021-01-01".into();
+    invalid.formation_30 = "2020-01-01".into();
+    invalid.periodes = vec![
+        PeriodInput {
+            employeur: "Période fictive A".into(),
+            debut: "1991-01-01".into(),
+            fin: "1993-01-01".into(),
+        },
+        PeriodInput {
+            employeur: "Période fictive B".into(),
+            debut: "1992-01-01".into(),
+            fin: "1994-01-01".into(),
+        },
+        PeriodInput {
+            employeur: "".into(),
+            debut: "1960-01-01".into(),
+            fin: "1999-01-01".into(),
+        },
+        PeriodInput {
+            employeur: "".into(),
+            debut: "1995-01-01".into(),
+            fin: "".into(),
+        },
+    ];
+    state.borrow_mut().set_input(&ui, &invalid);
+    ui.invoke_changed();
+    ensure!(
+        !ui.get_date_errors().entry.is_empty() && !ui.get_date_errors().training30.is_empty(),
+        "Erreurs sur les dates concernées"
+    );
+    ui.invoke_action("calculate".into());
+    ensure!(
+        !ui.get_can_save() && ui.get_tab() == 0 && ui.get_error_message().is_empty(),
+        "Calcul bloqué sans erreur de date dans le pied de page"
+    );
+    ensure!(
+        !ui.get_period_errors().row_data(0).unwrap().end.is_empty()
+            && !ui.get_period_errors().row_data(1).unwrap().start.is_empty()
+            && !ui.get_period_errors().row_data(2).unwrap().start.is_empty()
+            && !ui.get_period_errors().row_data(2).unwrap().end.is_empty()
+            && !ui.get_period_errors().row_data(3).unwrap().end.is_empty(),
+        "Chevauchement, bornes et date manquante sur les lignes concernées"
+    );
+    ui.set_entry_date("01-09-1998".into());
+    ui.invoke_changed();
+    ensure!(
+        ui.get_date_errors().entry.is_empty() && !ui.get_date_errors().exam.is_empty(),
+        "Correction de la date d’entrée et recalcul des dépendances"
+    );
+    ui.invoke_period_changed(1, 1, "01-01-1993".into());
+    ensure!(
+        ui.get_period_errors().row_data(0).unwrap().end.is_empty()
+            && ui.get_period_errors().row_data(1).unwrap().start.is_empty(),
+        "Correction du chevauchement sur les deux lignes"
+    );
+    ui.invoke_period_remove(2);
+    ensure!(
+        ui.get_period_errors().row_count() == 3
+            && !ui.get_period_errors().row_data(2).unwrap().end.is_empty(),
+        "Erreurs réindexées après suppression d’une période"
+    );
+    if headless {
+        snapshot(&ui, &out.join("validation-entree.ppm"))?;
+    }
+    // Use 100 rows to exercise the edit path without a hardware-dependent timing assertion.
+    let mut many = demo();
+    many.periodes = (0..100)
+        .map(|_| PeriodInput {
+            employeur: String::new(),
+            debut: String::new(),
+            fin: String::new(),
+        })
+        .collect();
+    state.borrow_mut().set_input(&ui, &many);
+    ui.invoke_changed();
+    let rows_model = ui.get_periods();
+    let errors_model = ui.get_period_errors();
+    let results_model = ui.get_results();
+    let start = std::time::Instant::now();
+    for i in 0..100 {
+        ui.invoke_period_changed(i, 1, "01-01-1990".into());
+    }
+    let elapsed = start.elapsed();
+    ensure!(
+        ui.get_periods() == rows_model
+            && ui.get_period_errors() == errors_model
+            && ui.get_results() == results_model,
+        "Modèles stables pendant la saisie"
+    );
+    std::fs::write(out.join("VALIDATION.txt"),
+        format!("Validation locale : dates, dépendances, périodes, chevauchements, corrections et blocage de sauvegarde/calcul : OK\n100 modifications avec 100 périodes : {:.1} ms (callbacks uniquement, sans temps de rendu)\n", elapsed.as_secs_f64()*1000.0))?;
+    state
+        .borrow_mut()
+        .load_revision(&ui, "0000000000001", saved_id, 0)?;
     // Regression: opening another dossier while the save popup is visible,
     // cancelling the save, and navigating with unsaved changes must never crash
     // or accidentally save to the wrong matricule.

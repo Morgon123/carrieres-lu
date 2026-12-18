@@ -1,5 +1,7 @@
-import { Button, LineEdit, ComboBox, CheckBox, ScrollView } from "std-widgets.slint";
+import { Button, LineEdit, ComboBox, CheckBox, ScrollView, ListView } from "std-widgets.slint";
 
+export struct DateErrors { birth: string, entry: string, reduction: string, exam: string, exam2: string, training12: string, training30: string }
+export struct PeriodError { start: string, end: string }
 export struct PeriodRow { employer: string, start-date: string, end-date: string }
 export struct TableRow { a: string, b: string, c: string, d: string, e: string, f: string, g: string, strong: bool }
 export struct ConditionRow { text: string, url: string, heading: bool, muted: bool }
@@ -8,16 +10,18 @@ export struct PersonRow { matricule: string, name: string, first: string, birth:
 component Heading inherits Text { font-size: 15px; font-weight: 700; color: #18374c; }
 component Label inherits Text { font-size: 12px; color: #233b4b; vertical-alignment: center; }
 component Cell inherits Text { font-size: 13px; color: #233b4b; vertical-alignment: center; wrap: word-wrap; }
+component ValidationText inherits Text { font-size: 12px; color: #a22525; wrap: word-wrap; vertical-alignment: center; }
 component Field inherits HorizontalLayout {
     in property <string> label;
     in-out property <string> value;
     in property <bool> locked;
     in property <bool> date-field;
+    in property <string> error;
     callback edited(string);
     spacing: 10px;
     Label { text: root.label; width: 215px; }
     LineEdit { text <=> root.value; read-only: root.locked; placeholder-text: root.date-field ? "JJ-MM-AAAA" : ""; font-size: 12px; height: 32px; width: root.date-field ? 180px : 320px; edited(t) => { root.edited(t); } }
-    Rectangle { horizontal-stretch: 1; }
+    ValidationText { text: root.error; horizontal-stretch: 1; }
 }
 component DataRow inherits Rectangle {
     in property <TableRow> data;
@@ -38,7 +42,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.1.1 expérimental";
+    title: "Carrières LU — Rust / Slint 0.1.2 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -67,6 +71,8 @@ export component App inherits Window {
     in property <[string]> groups;
     in property <[string]> subgroups;
     in property <[PeriodRow]> periods;
+    in property <DateErrors> date-errors;
+    in property <[PeriodError]> period-errors;
     in property <[string]> revisions;
     in-out property <int> revision-index;
     in property <string> active: "Nouveau dossier";
@@ -104,6 +110,7 @@ export component App inherits Window {
     callback open-link(string);
     callback format-date(string) -> string;
     callback search();
+    callback search-edited();
     MenuBar {
         Menu { title: "Dossier et révisions"; enabled: root.dialog-mode == "";
             MenuItem { title: "Enregistrer la personne"; enabled: !root.saved-person; activated => { root.action("save-person"); } }
@@ -149,7 +156,7 @@ export component App inherits Window {
                     Field { label: "Matricule * (13 chiffres)"; value <=> root.matricule; locked: root.saved-person; edited => { root.changed(); } }
                     Field { label: "Nom *"; value <=> root.surname; locked: root.saved-person; edited => { root.changed(); } }
                     Field { label: "Prénom *"; value <=> root.firstname; locked: root.saved-person; edited => { root.changed(); } }
-                    Field { label: "Date de naissance *"; value <=> root.birth; date-field: true; locked: root.saved-person; edited(t) => { root.birth = root.format-date(t); root.changed(); } }
+                    Field { label: "Date de naissance *"; value <=> root.birth; error: root.date-errors.birth; date-field: true; locked: root.saved-person; edited(t) => { root.birth = root.format-date(t); root.changed(); } }
                     HorizontalLayout { Rectangle { width: 215px; } Button { text: "Enregistrer la personne"; enabled: !root.saved-person; clicked => { root.action("save-person"); } } Rectangle { horizontal-stretch: 1; } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: "Situation administrative"; }
@@ -158,29 +165,43 @@ export component App inherits Window {
                     HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Sous-groupe d’indemnité *" : "Sous-groupe de traitement *"; width: 215px; } ComboBox { model: root.subgroups; enabled: root.saved-person; current-index <=> root.subgroup-index; width: 420px; selected => { root.subgroup-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: root.status-index == 1 ? "Période d’initiation" : "Service provisoire"; }
-                    Field { label: root.status-index == 1 ? "Engagement *" : "Nomination provisoire *"; value <=> root.entry-date; date-field: true; locked: !root.saved-person; edited(t) => { root.entry-date = root.format-date(t); root.changed(); } }
+                    Field { label: root.status-index == 1 ? "Engagement *" : "Nomination provisoire *"; value <=> root.entry-date; error: root.date-errors.entry; date-field: true; locked: !root.saved-person; edited(t) => { root.entry-date = root.format-date(t); root.changed(); } }
                     HorizontalLayout { spacing: 10px; Label { text: "Durée normale (mois)"; width: 215px; } ComboBox { model: ["24","36"]; enabled: root.saved-person && root.status-index == 0; current-index <=> root.duration-index; selected => { root.changed(); } } Rectangle { horizontal-stretch: 1; } }
-                    Field { label: "Réduction (0 à 12 mois)"; value <=> root.reduction; locked: !root.saved-person; edited => { root.changed(); } }
+                    Field { label: "Réduction (0 à 12 mois)"; value <=> root.reduction; error: root.date-errors.reduction; locked: !root.saved-person; edited => { root.changed(); } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: "Bonification d’ancienneté — périodes antérieures"; }
                     Label { text: "JJ-MM-AAAA — 01012020 devient 01-01-2020. La période automatique est incluse."; }
                     HorizontalLayout { spacing: 6px; Label { text: "Employeur (facultatif)"; horizontal-stretch: 1; } Label { text: "Début *"; width: 180px; } Label { text: "Fin *"; width: 180px; } Rectangle { width: 95px; } }
                     for p[i] in root.periods: HorizontalLayout {
                         spacing: 6px;
-                        LineEdit { text: p.employer; read-only: !root.saved-person; edited(t) => { root.period-changed(i,0,t); } }
-                        LineEdit { text: p.start-date; width: 180px; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,1,self.text); } }
-                        LineEdit { text: p.end-date; width: 180px; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,2,self.text); } }
-                        Button { text: "Supprimer"; width: 95px; enabled: root.saved-person; clicked => { root.period-remove(i); } }
+                        VerticalLayout {
+                            alignment: start;
+                            LineEdit { text: p.employer; height: 34px; read-only: !root.saved-person; edited(t) => { root.period-changed(i,0,t); } }
+                        }
+                        VerticalLayout {
+                            width: 180px; spacing: 3px; alignment: start;
+                            LineEdit { text: p.start-date; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,1,self.text); } }
+                            if root.period-errors[i].start != "": ValidationText { text: root.period-errors[i].start; }
+                        }
+                        VerticalLayout {
+                            width: 180px; spacing: 3px; alignment: start;
+                            LineEdit { text: p.end-date; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,2,self.text); } }
+                            if root.period-errors[i].end != "": ValidationText { text: root.period-errors[i].end; }
+                        }
+                        VerticalLayout {
+                            width: 95px; alignment: start;
+                            Button { text: "Supprimer"; height: 34px; enabled: root.saved-person; clicked => { root.period-remove(i); } }
+                        }
                     }
                     HorizontalLayout { Button { text: "Ajouter une période"; enabled: root.saved-person && root.periods.length < 100; clicked => { root.action("add-period"); } } Rectangle { horizontal-stretch: 1; } }
                     Text { text: root.auto-preview; font-size: 12px; color: #205c76; wrap: word-wrap; }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: "Examens et formations"; }
-                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; date-field: true; locked: !root.saved-person || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed(); } }
+                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; error: root.date-errors.exam; date-field: true; locked: !root.saved-person || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed(); } }
                     HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.saved-person && !(root.status-index == 1 && root.teaching); toggled => { if self.checked { root.exam = ""; } root.changed(); } } Rectangle { horizontal-stretch: 1; } }
-                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; date-field: true; locked: !root.saved-person || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed(); } }
-                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; date-field: true; locked: !root.saved-person; edited(t) => { root.training12 = root.format-date(t); root.changed(); } }
-                    Field { label: "Formation 30 jours"; value <=> root.training30; date-field: true; locked: !root.saved-person; edited(t) => { root.training30 = root.format-date(t); root.changed(); } }
+                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; error: root.date-errors.exam2; date-field: true; locked: !root.saved-person || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed(); } }
+                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; error: root.date-errors.training12; date-field: true; locked: !root.saved-person; edited(t) => { root.training12 = root.format-date(t); root.changed(); } }
+                    Field { label: "Formation 30 jours"; value <=> root.training30; error: root.date-errors.training30; date-field: true; locked: !root.saved-person; edited(t) => { root.training30 = root.format-date(t); root.changed(); } }
                     Text { font-size: 12px; color: #526474; wrap: word-wrap; text: "Date vide : condition présumée remplie à la première date utile, sauf deuxième examen des agents de transport."; }
                 }
             }
@@ -205,20 +226,20 @@ export component App inherits Window {
             if root.tab == 3: VerticalLayout { padding: 12px; spacing: 8px;
                 Heading { text: "Dossiers enregistrés"; }
                 HorizontalLayout { spacing: 8px;
-                    LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search(); } }
-                    LineEdit { text <=> root.search-n; placeholder-text: "Nom"; edited => { root.search(); } }
-                    LineEdit { text <=> root.search-p; placeholder-text: "Prénom"; edited => { root.search(); } }
+                    LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search-edited(); } }
+                    LineEdit { text <=> root.search-n; placeholder-text: "Nom"; edited => { root.search-edited(); } }
+                    LineEdit { text <=> root.search-p; placeholder-text: "Prénom"; edited => { root.search-edited(); } }
                     Button { text: "Rechercher"; clicked => { root.search(); } }
                 }
                 HorizontalLayout { spacing: 8px; Label { text: "Matricule"; width: 145px; } Label { text: "Nom"; } Label { text: "Prénom"; } Label { text: "Naissance"; width: 120px; } Label { text: "Révisions"; width: 65px; } Rectangle { width: 180px; } }
-                ScrollView { viewport-width: self.visible-width; viewport-height: root.people.length * 42px;
-                    VerticalLayout { width: parent.width - 12px; for p[i] in root.people: Rectangle { height: 42px; background: mod(i,2)==0 ? #f3f6f8 : white;
+                ListView { viewport-width: self.visible-width;
+                    for p[i] in root.people: Rectangle { width: parent.width - 12px; height: 42px; background: mod(i,2)==0 ? #f3f6f8 : white;
                         HorizontalLayout { padding: 4px; spacing: 8px;
                             Cell { text: p.matricule; width: 145px; } Cell { text: p.name; } Cell { text: p.first; } Cell { text: p.birth; width: 120px; } Cell { text: p.count; width: 65px; }
                             Button { text: "Ouvrir"; width: 80px; clicked => { root.person-open(p.matricule); } }
                             Button { text: "Supprimer"; width: 92px; clicked => { root.person-delete(p.matricule); } }
                         }
-                    } }
+                    }
                 }
             }
         }

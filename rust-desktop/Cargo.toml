@@ -1,6 +1,6 @@
 [package]
 name = "carrieres-lu-rust"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 
 [dependencies]
@@ -17,6 +17,10 @@ rfd = "0.15"
 rust_xlsxwriter = "0.90"
 url = "2"
 open = "5"
+
+# On Windows prefer GPU rendering; retain the software renderer as fallback.
+[target.'cfg(windows)'.dependencies]
+slint = { version = "=1.12.1", default-features = false, features = ["renderer-femtovg"] }
 
 [build-dependencies]
 slint-build = "=1.12.1"
