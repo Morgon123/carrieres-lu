@@ -6,7 +6,7 @@ use carrieres_lu_rust::{
     exports,
     presentation::{self, Fiche},
 };
-use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult};
+use rfd::{FileDialog, MessageDialog};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::{
     cell::RefCell,
@@ -34,16 +34,13 @@ fn digits_date(s: &str) -> String {
         s.to_owned()
     }
 }
-fn confirm(title: &str, msg: &str) -> bool {
-    MessageDialog::new()
-        .set_title(title)
-        .set_description(msg)
-        .set_buttons(MessageButtons::YesNo)
-        .show()
-        == MessageDialogResult::Yes
-}
 fn error(ui: &App, e: impl std::fmt::Display) {
-    ui.set_error_message(ss(format!("{e}")));
+    let message = ss(format!("{e}"));
+    if ui.get_dialog_mode().is_empty() {
+        ui.set_error_message(message);
+    } else {
+        ui.set_dialog_error(message);
+    }
 }
 fn status(ui: &App, s: &str) {
     ui.set_status_message(ss(s));
@@ -135,6 +132,26 @@ fn clear_result(ui: &App) {
     ui.set_can_save(false);
     ui.set_can_export(false);
 }
+// A modal confirmation is a deferred operation, never a native nested event loop.
+#[derive(Clone, Debug)]
+enum Pending {
+    New,
+    OpenPerson(String),
+    LoadRevision {
+        matricule: String,
+        id: i64,
+        tab: i32,
+    },
+    Close,
+    DeleteRevision {
+        matricule: String,
+        id: i64,
+        tab: i32,
+    },
+    DeletePerson(String),
+    Overwrite,
+    UseCurrentIdentity,
+}
 struct State {
     db: Db,
     rf: Ref,
@@ -147,6 +164,7 @@ struct State {
     archive: Option<Archive>,
     fresh: bool,
     dirty: bool,
+    pending: Option<Pending>,
 }
 impl State {
     fn new(db: Db) -> Result<Self> {
@@ -162,6 +180,7 @@ impl State {
             archive: None,
             fresh: false,
             dirty: false,
+            pending: None,
         })
     }
     fn input(&self, ui: &App) -> Input {
@@ -540,14 +559,93 @@ impl State {
         self.preview(ui);
         self.refresh_active(ui);
         self.live_validation(ui);
-        ui.set_dialog_mode("".into());
     }
-    fn discard(&self) -> bool {
-        !self.dirty
-            || confirm(
-                "Dossier non enregistré",
-                "Abandonner les modifications non enregistrées ?",
-            )
+    fn show_dialog(&mut self, ui: &App, mode: &str) {
+        let was_closed = ui.get_dialog_mode().is_empty();
+        ui.set_dialog_error("".into());
+        ui.set_dialog_mode(ss(mode));
+        if was_closed {
+            ui.invoke_show_modal();
+        }
+    }
+    fn close_dialog(&mut self, ui: &App) {
+        self.pending = None;
+        if !ui.get_dialog_mode().is_empty() {
+            ui.set_dialog_mode("".into());
+            ui.invoke_close_modal();
+        }
+        ui.set_dialog_error("".into());
+    }
+    fn ask(&mut self, ui: &App, pending: Pending, title: &str, message: &str, label: &str) {
+        self.pending = Some(pending);
+        ui.set_dialog_title(ss(title));
+        ui.set_dialog_message(ss(message));
+        ui.set_dialog_confirm_label(ss(label));
+        self.show_dialog(ui, "confirm");
+    }
+    fn request_navigation(&mut self, ui: &App, pending: Pending) -> Result<()> {
+        // A selected ComboBox index can change before its callback runs.
+        // Restore the actual revision while waiting for confirmation.
+        if matches!(pending, Pending::LoadRevision { .. }) {
+            self.refresh_revisions(ui)?;
+        }
+        if self.dirty {
+            self.ask(ui,pending,"Dossier non enregistré","Abandonner les modifications non enregistrées ? Les révisions déjà enregistrées seront conservées.","Abandonner");
+            Ok(())
+        } else {
+            self.execute_pending(ui, pending)
+        }
+    }
+    fn execute_pending(&mut self, ui: &App, p: Pending) -> Result<()> {
+        match p {
+            Pending::New => self.reset(ui)?,
+            Pending::OpenPerson(m) => self.open_person(ui, &m, 0)?,
+            Pending::LoadRevision { matricule, id, tab } => {
+                self.load_revision(ui, &matricule, id, tab)?
+            }
+            Pending::Close => ui.hide()?,
+            Pending::DeleteRevision { matricule, id, tab } => {
+                self.db.delete_revision(&matricule, id)?;
+                self.open_person(ui, &matricule, tab)?;
+                self.search(ui)?;
+                status(ui, "Révision supprimée.");
+            }
+            Pending::DeletePerson(m) => {
+                self.db.delete_person(&m)?;
+                if self.active.as_deref() == Some(m.as_str()) {
+                    self.reset(ui)?;
+                }
+                self.search(ui)?;
+                status(ui, "Dossier supprimé.");
+            }
+            Pending::Overwrite => self.save(ui, true)?,
+            Pending::UseCurrentIdentity => self.calculate_with_identity(ui, true)?,
+        }
+        Ok(())
+    }
+    fn request_delete_person(&mut self, ui: &App, m: &str) {
+        self.ask(ui,Pending::DeletePerson(m.into()),"Supprimer le dossier","Supprimer le dossier et toutes ses révisions ? Les fichiers exportés et sauvegardes ne sont pas supprimés.","Supprimer");
+    }
+    fn cancel_dialog(&mut self, ui: &App) {
+        if matches!(self.pending, Some(Pending::Overwrite)) {
+            self.pending = None;
+            self.show_dialog(ui, "save");
+        } else {
+            self.close_dialog(ui);
+        }
+    }
+    fn confirm_dialog(&mut self, ui: &App) -> Result<()> {
+        let Some(p) = self.pending.take() else {
+            self.close_dialog(ui);
+            return Ok(());
+        };
+        // Keep the save popup available if overwrite fails validation.
+        if matches!(p, Pending::Overwrite) {
+            self.show_dialog(ui, "save");
+        } else {
+            self.close_dialog(ui);
+        }
+        self.execute_pending(ui, p)
     }
     fn reset(&mut self, ui: &App) -> Result<()> {
         self.active = None;
@@ -557,7 +655,7 @@ impl State {
         self.dirty = false;
         self.set_input(ui, &Input::default());
         ui.set_tab(0);
-        ui.set_dialog_mode("".into());
+        self.close_dialog(ui);
         clear_result(ui);
         self.refresh_revisions(ui)?;
         status(ui, "");
@@ -594,12 +692,15 @@ impl State {
         self.dirty = false;
         ui.set_can_save(false);
         ui.set_tab(tab);
-        ui.set_dialog_mode("".into());
+        self.close_dialog(ui);
         self.refresh_revisions(ui)?;
         status(ui, "Révision chargée sans recalcul.");
         Ok(())
     }
     fn calculate(&mut self, ui: &App) -> Result<()> {
+        self.calculate_with_identity(ui, false)
+    }
+    fn calculate_with_identity(&mut self, ui: &App, accepted: bool) -> Result<()> {
         let m = self
             .active
             .clone()
@@ -607,10 +708,14 @@ impl State {
         let p = self.db.person(&m)?;
         let mut v = self.input(ui);
         if v.person()? != p {
-            if !confirm(
-                "Identité historique",
-                "Utiliser les données de la personne enregistrée pour le nouveau calcul ?",
-            ) {
+            if !accepted {
+                self.ask(
+                    ui,
+                    Pending::UseCurrentIdentity,
+                    "Identité historique",
+                    "Utiliser les données de la personne enregistrée pour le nouveau calcul ?",
+                    "Utiliser l’identité actuelle",
+                );
                 return Ok(());
             }
             v.set_person(&p);
@@ -637,14 +742,6 @@ impl State {
     }
     fn save(&mut self, ui: &App, overwrite: bool) -> Result<()> {
         ensure!(self.fresh, "Effectuez d'abord un calcul.");
-        if overwrite
-            && !confirm(
-                "Remplacer la révision",
-                "Remplacer définitivement le contenu de la révision ouverte ?",
-            )
-        {
-            return Ok(());
-        }
         let m = self
             .active
             .as_deref()
@@ -664,14 +761,10 @@ impl State {
         self.fresh = false;
         self.dirty = false;
         ui.set_can_save(false);
-        ui.set_dialog_mode("".into());
+        self.close_dialog(ui);
         self.refresh_revisions(ui)?;
         self.search(ui)?;
         status(ui, "Carrière enregistrée.");
-        Ok(())
-    }
-    fn remove_person(&mut self, ui: &App, m: &str) -> Result<()> {
-        if confirm("Supprimer le dossier","Supprimer le dossier et toutes ses révisions ? Les fichiers exportés et sauvegardes ne sont pas supprimés."){self.db.delete_person(m)?;if self.active.as_deref()==Some(m){self.reset(ui)?;}self.search(ui)?;status(ui,"Dossier supprimé.");}
         Ok(())
     }
     fn export(&self, ui: &App, format: &str) -> Result<()> {
@@ -697,12 +790,41 @@ impl State {
         Ok(())
     }
     fn action(&mut self, ui: &App, cmd: &str) -> Result<()> {
-        match cmd {
-            "new" => {
-                if self.discard() {
-                    self.reset(ui)?;
+        // Ignore all background actions while a popup is active, including stale
+        // native menu events and callbacks queued before it appeared.
+        let mode = ui.get_dialog_mode();
+        if !mode.is_empty() {
+            return match (mode.as_str(), cmd) {
+                (_, "dialog-cancel") => {
+                    self.cancel_dialog(ui);
+                    Ok(())
                 }
-            }
+                ("confirm", "dialog-confirm") => self.confirm_dialog(ui),
+                ("save", "save-new") => self.save(ui, false),
+                ("save", "save-overwrite") if self.revision.is_some() => {
+                    self.ask(
+                        ui,
+                        Pending::Overwrite,
+                        "Remplacer la révision",
+                        "Remplacer définitivement le contenu de la révision ouverte ?",
+                        "Remplacer",
+                    );
+                    Ok(())
+                }
+                ("rename", "rename") => {
+                    if let (Some(m), Some(id)) = (&self.active, self.revision) {
+                        self.db.rename(m, id, ui.get_description().as_str())?;
+                        self.close_dialog(ui);
+                        self.refresh_revisions(ui)?;
+                        status(ui, "Description modifiée.");
+                    }
+                    Ok(())
+                }
+                _ => Ok(()),
+            };
+        }
+        match cmd {
+            "new" => self.request_navigation(ui, Pending::New)?,
             "save-person" => {
                 ensure!(self.active.is_none(), "Personne déjà enregistrée.");
                 let p = self.db.create_person(&self.input(ui))?;
@@ -729,41 +851,36 @@ impl State {
             }
             "save-dialog" => {
                 if self.fresh {
-                    ui.set_dialog_mode("save".into());
                     ui.set_description("".into());
+                    self.show_dialog(ui, "save");
                 }
             }
-            "save-new" => self.save(ui, false)?,
-            "save-overwrite" => self.save(ui, true)?,
             "rename-dialog" => {
                 if let Some(r) = self.revisions.iter().find(|r| Some(r.id) == self.revision) {
                     ui.set_description(ss(&r.description));
-                    ui.set_dialog_mode("rename".into());
-                }
-            }
-            "rename" => {
-                if let (Some(m), Some(id)) = (&self.active, self.revision) {
-                    self.db.rename(m, id, ui.get_description().as_str())?;
-                    ui.set_dialog_mode("".into());
-                    self.refresh_revisions(ui)?;
-                    status(ui, "Description modifiée.");
+                    self.show_dialog(ui, "rename");
                 }
             }
             "reload" => {
-                if self.discard() {
-                    if let (Some(m), Some(id)) = (self.active.clone(), self.revision) {
-                        self.load_revision(ui, &m, id, ui.get_tab())?;
-                    }
+                if let (Some(m), Some(id)) = (self.active.clone(), self.revision) {
+                    self.request_navigation(
+                        ui,
+                        Pending::LoadRevision {
+                            matricule: m,
+                            id,
+                            tab: ui.get_tab(),
+                        },
+                    )?;
                 }
             }
             "delete-revision" => {
                 if let (Some(m), Some(id)) = (self.active.clone(), self.revision) {
-                    if confirm("Supprimer la révision","Supprimer définitivement la révision ? La personne et les autres révisions seront conservées. Les modifications non enregistrées seront abandonnées."){self.db.delete_revision(&m,id)?;self.open_person(ui,&m,ui.get_tab())?;self.search(ui)?;status(ui,"Révision supprimée.");}
+                    self.ask(ui,Pending::DeleteRevision{matricule:m,id,tab:ui.get_tab()},"Supprimer la révision","Supprimer définitivement la révision ? La personne et les autres révisions seront conservées. Les modifications non enregistrées seront abandonnées.","Supprimer");
                 }
             }
             "delete-person" => {
                 if let Some(m) = self.active.clone() {
-                    self.remove_person(ui, &m)?;
+                    self.request_delete_person(ui, &m);
                 }
             }
             "pdf" | "xlsx" => self.export(ui, cmd)?,
@@ -808,7 +925,23 @@ fn default_db() -> Result<PathBuf> {
     Ok(root.join("Carrieres LU Rust").join("dossiers.sqlite3"))
 }
 fn connect(ui: &App, state: Rc<RefCell<State>>) {
-    macro_rules! handler{($name:ident, |$s:ident,$u:ident $(,$arg:ident)*| $body:block)=>{{let state=state.clone();let weak=ui.as_weak();ui.$name(move |$($arg),*|{if let Some($u)=weak.upgrade(){#[allow(unused_mut)] let mut $s=state.borrow_mut();let result=(||->Result<()> {$body})();if let Err(e)=result{error(&$u,e);}}});}}}
+    macro_rules! handler {
+        ($name:ident, |$s:ident,$u:ident $(,$arg:ident)*| $body:block) => {{
+            let state=state.clone();
+            let weak=ui.as_weak();
+            ui.$name(move |$($arg),*| {
+                if let Some($u)=weak.upgrade() {
+                    // Native focus/menu events may be reentrant. Never panic on a
+                    // RefCell borrow or allow unrelated commands to change the active dossier.
+                    if stringify!($name)!="on_action" && !$u.get_dialog_mode().is_empty() {return;}
+                    #[allow(unused_mut)]
+                    let Ok(mut $s)=state.try_borrow_mut() else {return;};
+                    let result=(||->Result<()> {$body})();
+                    if let Err(e)=result {error(&$u,e);}
+                }
+            });
+        }}
+    }
     handler!(on_action, |s, u, cmd| { s.action(&u, cmd.as_str()) });
     handler!(on_changed, |s, u| {
         s.changed(&u);
@@ -857,12 +990,15 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
         if let Some(r) = s.revisions.get(i as usize) {
             let id = r.id;
             if Some(id) != s.revision {
-                if s.discard() {
-                    if let Some(m) = s.active.clone() {
-                        s.load_revision(&u, &m, id, u.get_tab())?;
-                    }
-                } else {
-                    s.refresh_revisions(&u)?;
+                if let Some(m) = s.active.clone() {
+                    s.request_navigation(
+                        &u,
+                        Pending::LoadRevision {
+                            matricule: m,
+                            id,
+                            tab: u.get_tab(),
+                        },
+                    )?;
                 }
             }
         }
@@ -870,25 +1006,45 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
     });
     handler!(on_search, |s, u| { s.search(&u) });
     handler!(on_person_open, |s, u, m| {
-        if s.discard() {
-            s.open_person(&u, m.as_str(), 0)?;
-        }
-        Ok(())
+        s.request_navigation(&u, Pending::OpenPerson(m.to_string()))
     });
     handler!(on_person_delete, |s, u, m| {
-        s.remove_person(&u, m.as_str())
+        s.request_delete_person(&u, m.as_str());
+        Ok(())
     });
+    let weak = ui.as_weak();
     ui.on_open_link(move |s| {
-        if presentation::legal_url(s.as_str()) {
+        if weak
+            .upgrade()
+            .is_some_and(|u| u.get_dialog_mode().is_empty())
+            && presentation::legal_url(s.as_str())
+        {
             let _ = open::that(s.as_str());
         }
     });
     ui.on_format_date(|s| ss(digits_date(s.as_str())));
+    let weak = ui.as_weak();
     ui.window().on_close_requested(move || {
-        if state.borrow().discard() {
-            slint::CloseRequestResponse::HideWindow
-        } else {
+        let Some(u) = weak.upgrade() else {
+            return slint::CloseRequestResponse::HideWindow;
+        };
+        let Ok(mut s) = state.try_borrow_mut() else {
+            return slint::CloseRequestResponse::KeepWindowShown;
+        };
+        if !u.get_dialog_mode().is_empty() {
+            return slint::CloseRequestResponse::KeepWindowShown;
+        }
+        if s.dirty {
+            s.ask(
+                &u,
+                Pending::Close,
+                "Dossier non enregistré",
+                "Abandonner les modifications non enregistrées et fermer l’application ?",
+                "Fermer sans enregistrer",
+            );
             slint::CloseRequestResponse::KeepWindowShown
+        } else {
+            slint::CloseRequestResponse::HideWindow
         }
     });
 }
@@ -984,6 +1140,126 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         ui.get_saved_person() && ui.get_has_revision() && ui.get_can_export(),
         "Ouverture de la personne"
     );
+    // Regression: opening another dossier while the save popup is visible,
+    // cancelling the save, and navigating with unsaved changes must never crash
+    // or accidentally save to the wrong matricule.
+    let first = "0000000000001";
+    let second = "0000000000002";
+    ui.invoke_action("calculate".into());
+    ensure!(ui.get_can_save(), "Recalcul avant dialogue");
+    ui.invoke_action("save-dialog".into());
+    ensure!(
+        ui.get_dialog_mode() == "save" && ui.get_description().is_empty(),
+        "Dialogue de sauvegarde"
+    );
+    if headless {
+        snapshot(&ui, &out.join("revision-popup.ppm"))?;
+    }
+    ui.invoke_person_open(second.into());
+    ui.invoke_action("new".into());
+    ui.invoke_action("delete-person".into());
+    ensure!(
+        ui.get_dialog_mode() == "save" && state.borrow().active.as_deref() == Some(first),
+        "Navigation interdite pendant le dialogue"
+    );
+    ui.invoke_action("dialog-cancel".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty() && ui.get_can_save(),
+        "Annulation conserve le calcul"
+    );
+    ui.invoke_person_open(second.into());
+    ensure!(
+        ui.get_dialog_mode() == "confirm" && state.borrow().active.as_deref() == Some(first),
+        "Confirmation de perte"
+    );
+    if headless {
+        snapshot(&ui, &out.join("discard-popup.ppm"))?;
+    }
+    ui.invoke_action("dialog-cancel".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty()
+            && ui.get_can_save()
+            && state.borrow().active.as_deref() == Some(first),
+        "Annulation changement de personne"
+    );
+    ui.invoke_person_open(second.into());
+    ui.invoke_action("dialog-confirm".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty() && state.borrow().active.as_deref() == Some(second),
+        "Changement de personne confirmé"
+    );
+    ensure!(
+        state.borrow().db.revisions(first)?.len() == 1
+            && state.borrow().db.revisions(second)?.len() == 1,
+        "Aucune révision créée par annulation"
+    );
+    ui.invoke_person_open(first.into());
+    ui.invoke_action("calculate".into());
+    ui.invoke_action("save-dialog".into());
+    ui.invoke_action("save-new".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty() && !ui.get_can_save(),
+        "Description vide autorisée"
+    );
+    {
+        let s = state.borrow();
+        let revs = s.db.revisions(first)?;
+        ensure!(
+            revs.len() == 2 && revs[0].numero == 2 && revs[0].description.is_empty(),
+            "Nouvelle révision sans description"
+        );
+    }
+    ui.invoke_action("calculate".into());
+    ui.invoke_action("save-dialog".into());
+    ui.set_description("Révision remplacée".into());
+    ui.invoke_action("save-overwrite".into());
+    ensure!(
+        ui.get_dialog_mode() == "confirm",
+        "Confirmation remplacement"
+    );
+    ui.invoke_action("dialog-cancel".into());
+    ensure!(
+        ui.get_dialog_mode() == "save" && ui.get_description() == "Révision remplacée",
+        "Annulation conserve description"
+    );
+    ui.invoke_action("save-overwrite".into());
+    ui.invoke_action("dialog-confirm".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty()
+            && state.borrow().db.revisions(first)?[0].description == "Révision remplacée"
+            && state.borrow().db.revisions(first)?.len() == 2,
+        "Remplacement confirmé"
+    );
+    ui.invoke_action("rename-dialog".into());
+    ui.set_description("Nom modifié".into());
+    ui.invoke_action("rename".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty()
+            && state.borrow().db.revisions(first)?[0].description == "Nom modifié",
+        "Description modifiée"
+    );
+    // Selecting an older revision while dirty must prompt, restore the selector on
+    // cancel, and only load the requested revision after confirmation.
+    ui.invoke_action("calculate".into());
+    ui.set_revision_index(1);
+    ui.invoke_revision_changed(1);
+    ensure!(
+        ui.get_dialog_mode() == "confirm" && ui.get_revision_index() == 0,
+        "Sélecteur stable pendant confirmation"
+    );
+    ui.invoke_action("dialog-cancel".into());
+    ensure!(
+        ui.get_can_save() && ui.get_revision_index() == 0,
+        "Sélecteur stable après annulation"
+    );
+    ui.set_revision_index(1);
+    ui.invoke_revision_changed(1);
+    ui.invoke_action("dialog-confirm".into());
+    ensure!(
+        ui.get_dialog_mode().is_empty() && ui.get_revision_index() == 1 && !ui.get_can_save(),
+        "Révision antérieure chargée"
+    );
+    std::fs::write(out.join("DIALOGUES.txt"),"Dialogue modal, navigation bloquée, annulations, révisions et changement de personne : OK\n")?;
     if !headless {
         slint::Timer::single_shot(std::time::Duration::from_millis(400), || {
             let _ = slint::quit_event_loop();
@@ -992,7 +1268,7 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     }
     std::fs::write(
         out.join("SUCCES.txt"),
-        "Interface Slint, calcul, SQLite, PDF et Excel : OK\n",
+        "Interface Slint, calcul, SQLite, PDF et Excel : OK\nDialogue modal, navigation bloquée, annulations et révisions : OK\n",
     )?;
     Ok(())
 }

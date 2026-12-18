@@ -1,4 +1,4 @@
-# Carrières LU — Rust / Slint, prototype 0.1
+# Carrières LU — Rust / Slint, prototype 0.1.1
 
 Branche expérimentale indépendante de desktop 0.3 (commit fb3fb1a44a58c0a678879015ef0ef52fa1e8d1fe).
 Le moteur, l'interface Slint, la persistance SQLite et les exports s'exécutent en Rust ; Python n'est utilisé que comme oracle de regression au moment des tests. Aucune connexion au web n'est requise pour le calcul ou les exports.
@@ -14,6 +14,8 @@ Le prototype crée sa propre base dans `%LOCALAPPDATA%/Carrieres LU Rust/dossier
 ## Fonctionnalités
 
 Personne enregistrée avant calcul ; recherche littérale par matricule, nom et prénom ; révisions numérotées par personne, sans réutilisation après suppression ; sélection de la dernière révision par défaut ; création, remplacement, description, suppression et rechargement ; calcul avec périodes, examens, formations et supplément à 55 ans ; conditions et bases légales cliquables ; export PDF fixe et XLSX avec feuille Conditions. Les exports Rust ont une mise en page propre, non identique aux modèles Qt, et le PDF emploie les polices Helvetica standard (WinAnsi ; certains caractères hors de cette gamme sont remplacés).
+
+La version 0.1.1 présente les choix de sauvegarde et les confirmations dans une fenêtre modale centrée. La description reste facultative ; Annuler conserve le résultat non enregistré. Tant que la fenêtre est ouverte, la navigation et les actions sur les autres dossiers sont bloquées. Le format de la base reste inchangé.
 
 ## Construction et tests
 

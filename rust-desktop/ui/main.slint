@@ -38,7 +38,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.1 expérimental";
+    title: "Carrières LU — Rust / Slint 0.1.1 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -84,6 +84,13 @@ export component App inherits Window {
     in-out property <string> search-p;
     in-out property <string> dialog-mode;
     in-out property <string> description;
+    in property <string> dialog-title;
+    in property <string> dialog-message;
+    in property <string> dialog-confirm-label;
+    in property <string> dialog-error;
+    public function show-modal() { revision-popup.show(); }
+    public function close-modal() { revision-popup.close(); }
+
     callback action(string);
     callback changed();
     callback status-changed(int);
@@ -98,17 +105,17 @@ export component App inherits Window {
     callback format-date(string) -> string;
     callback search();
     MenuBar {
-        Menu { title: "Dossier et révisions";
+        Menu { title: "Dossier et révisions"; enabled: root.dialog-mode == "";
             MenuItem { title: "Enregistrer la personne"; enabled: !root.saved-person; activated => { root.action("save-person"); } }
             MenuItem { title: "Enregistrer la carrière…"; enabled: root.can-save; activated => { root.action("save-dialog"); } }
-            MenuItem { title: "Ouvrir un dossier…"; activated => { root.tab = 3; root.search(); } }
+            MenuItem { title: "Ouvrir un dossier…"; activated => { if root.dialog-mode == "" { root.tab = 3; root.search(); } } }
             MenuItem { title: "Recharger la révision sélectionnée"; enabled: root.has-revision; activated => { root.action("reload"); } }
             MenuItem { title: "Modifier la description…"; enabled: root.has-revision; activated => { root.action("rename-dialog"); } }
             MenuSeparator {}
             MenuItem { title: "Supprimer la révision sélectionnée…"; enabled: root.has-revision; activated => { root.action("delete-revision"); } }
             MenuItem { title: "Supprimer le dossier ouvert…"; enabled: root.saved-person; activated => { root.action("delete-person"); } }
         }
-        Menu { title: "Exporter";
+        Menu { title: "Exporter"; enabled: root.dialog-mode == "";
             MenuItem { title: "Exporter vers Excel…"; enabled: root.can-export; activated => { root.action("xlsx"); } }
             MenuItem { title: "Exporter vers PDF…"; enabled: root.can-export; activated => { root.action("pdf"); } }
         }
@@ -215,18 +222,6 @@ export component App inherits Window {
                 }
             }
         }
-        if root.dialog-mode != "": Rectangle { background: #e7eef3; border-width: 1px; border-color: #a7b9c5; height: 84px; vertical-stretch: 0;
-            VerticalLayout { padding: 8px; spacing: 5px;
-                Label { text: root.dialog-mode == "rename" ? "Modifier la description de la révision" : "Enregistrer la carrière — description facultative"; }
-                HorizontalLayout { spacing: 8px;
-                    LineEdit { text <=> root.description; placeholder-text: "Description (200 caractères maximum)"; }
-                    if root.dialog-mode == "save": Button { text: "Nouvelle révision"; clicked => { root.action("save-new"); } }
-                    if root.dialog-mode == "save" && root.has-revision: Button { text: "Remplacer la révision"; clicked => { root.action("save-overwrite"); } }
-                    if root.dialog-mode == "rename": Button { text: "Modifier"; clicked => { root.action("rename"); } }
-                    Button { text: "Annuler"; clicked => { root.dialog-mode = ""; } }
-                }
-            }
-        }
         HorizontalLayout { spacing: 8px;
             Button { text: "Nouveau dossier"; clicked => { root.action("new"); } }
             Button { text: "Calculer la carrière"; enabled: root.saved-person; clicked => { root.action("calculate"); } }
@@ -234,5 +229,53 @@ export component App inherits Window {
         }
         if root.error-message != "": Text { text: root.error-message; font-size: 12px; color: #8b2525; wrap: word-wrap; }
         Label { text: root.status-message == "" ? "Enregistrement local explicite — base non chiffrée. Données fictives uniquement pour ce prototype." : root.status-message; }
+    }
+
+    revision-popup := PopupWindow {
+        width: min(660px, root.width - 40px);
+        height: 264px;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        close-policy: PopupClosePolicy.no-auto-close;
+        forward-focus: popup-focus;
+
+        popup-focus := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.action("dialog-cancel");
+                    return accept;
+                }
+                return reject;
+            }
+            Rectangle {
+                width: parent.width; height: parent.height;
+                background: #ffffff; border-width: 1px; border-color: #8398a7; border-radius: 8px;
+                VerticalLayout {
+                    padding: 18px; spacing: 10px;
+                    Text {
+                        text: root.dialog-mode == "confirm" ? root.dialog-title : root.dialog-mode == "rename" ? "Modifier la description de la révision" : "Enregistrer la carrière";
+                        color: #17364b; font-size: 19px; font-weight: 700;
+                    }
+                    Text {
+                        text: root.dialog-mode == "confirm" ? root.dialog-message : root.dialog-mode == "rename" ? "Modifiez la description (200 caractères maximum)." : "Créez une nouvelle révision ou remplacez la révision ouverte. La description est facultative.";
+                        color: #233b4b; font-size: 13px; wrap: word-wrap;
+                    }
+                    if root.dialog-mode == "save" || root.dialog-mode == "rename": LineEdit {
+                        text <=> root.description; placeholder-text: "Description (facultative)"; height: 34px;
+                        accepted => { if root.dialog-mode == "save" { root.action("save-new"); } else { root.action("rename"); } }
+                    }
+                    if root.dialog-error != "": Text { text: root.dialog-error; color: #8b2525; font-size: 12px; wrap: word-wrap; }
+                    Rectangle { vertical-stretch: 1; }
+                    HorizontalLayout { spacing: 8px;
+                        Rectangle { horizontal-stretch: 1; }
+                        Button { text: "Annuler"; clicked => { root.action("dialog-cancel"); } }
+                        if root.dialog-mode == "save" && root.has-revision: Button { text: "Remplacer la révision"; clicked => { root.action("save-overwrite"); } }
+                        if root.dialog-mode == "save": Button { text: "Nouvelle révision"; clicked => { root.action("save-new"); } }
+                        if root.dialog-mode == "rename": Button { text: "Modifier"; clicked => { root.action("rename"); } }
+                        if root.dialog-mode == "confirm": Button { text: root.dialog-confirm-label; clicked => { root.action("dialog-confirm"); } }
+                    }
+                }
+            }
+        }
     }
 }

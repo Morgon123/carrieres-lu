@@ -60,6 +60,7 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Recette échouée : $($p.ExitCode)" }
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
+          Get-Content "$out/DIALOGUES.txt" -ErrorAction Stop
       - name: Vérification des exports indépendants
         shell: bash
         run: python rust-desktop/scripts/verify_exports.py
@@ -67,12 +68,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1-windows-x64.zip
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1.1-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1.1-windows-x64.zip
           "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.1-windows-x64
+          name: CarrieresLU-Rust-Slint-0.1.1-windows-x64
           path: packages/*
           if-no-files-found: error
           retention-days: 30
