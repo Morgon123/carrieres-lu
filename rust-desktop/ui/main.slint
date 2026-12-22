@@ -53,7 +53,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.1.3 expérimental";
+    title: "Carrières LU — Rust / Slint 0.2.0 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -124,8 +124,30 @@ export component App inherits Window {
     callback format-date(string) -> string;
     callback search();
     callback search-edited();
+    in-out property <string> page: "home";
+    in property <bool> quick;
+    in property <bool> vault-exists;
+    in property <bool> unlocked;
+    in property <bool> can-print;
+    in-out property <string> credential;
+    in-out property <string> password;
+    in-out property <string> repeated;
+    in-out property <bool> reveal;
+    in-out property <bool> acknowledged;
+    in-out property <bool> by-key;
+    in property <string> recovery;
+    in property <string> security-error;
+    in property <string> notice;
+    in property <string> strength;
+    in-out property <int> timeout-index: 3;
+    callback security(string);
+    callback password-edited();
+    private property <bool> working: root.page == "" && (root.quick || root.unlocked);
+    private property <bool> career-enabled: root.quick || root.saved-person;
+    private property <bool> new-password: root.page == "setup" || root.page == "change" || root.page == "recover";
+    private property <bool> needs-secret: (root.page == "home" && root.vault-exists) || root.page == "change" || root.page == "recover" || root.page == "renew" || root.page == "restore";
     MenuBar {
-        Menu { title: "Dossier et révisions"; enabled: root.dialog-mode == "";
+        Menu { title: "Dossier et révisions"; enabled: root.working && root.unlocked && root.dialog-mode == "";
             MenuItem { title: "Nouveau dossier"; activated => { root.action("new"); } }
             MenuItem { title: "Enregistrer la personne"; enabled: !root.saved-person; activated => { root.action("save-person"); } }
             MenuItem { title: "Enregistrer la carrière…"; enabled: root.can-save; activated => { root.action("save-dialog"); } }
@@ -136,24 +158,137 @@ export component App inherits Window {
             MenuItem { title: "Supprimer la révision sélectionnée…"; enabled: root.has-revision; activated => { root.action("delete-revision"); } }
             MenuItem { title: "Supprimer le dossier ouvert…"; enabled: root.saved-person; activated => { root.action("delete-person"); } }
         }
-        Menu { title: "Exporter"; enabled: root.dialog-mode == "";
+        Menu { title: "Exporter"; enabled: root.working && root.dialog-mode == "";
             MenuItem { title: "Exporter vers PDF…"; enabled: root.can-export; activated => { root.action("pdf"); } }
         }
+        Menu { title: "Sécurité"; enabled: root.unlocked && root.working && root.dialog-mode == "";
+            MenuItem { title: "Verrouiller"; activated => { root.security("lock"); } }
+            MenuItem { title: "Modifier le mot de passe…"; activated => { root.security("change"); } }
+            MenuItem { title: "Renouveler la clé de récupération…"; activated => { root.security("renew"); } }
+            MenuSeparator {}
+            MenuItem { title: "Sauvegarder la base de données…"; activated => { root.security("backup"); } }
+            MenuItem { title: "Restaurer une sauvegarde…"; activated => { root.security("restore"); } }
+            MenuSeparator {}
+            MenuItem { title: "Paramètres de sécurité…"; activated => { root.security("settings"); } }
+        }
     }
-    VerticalLayout {
+    if !root.working: Rectangle {
+        background: #edf3f6;
+        Rectangle {
+            width: min(616px, parent.width - 48px);
+            height: min(parent.height - 32px, gate.preferred-height + 4px);
+            x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            background: white; border-width: 1px; border-color: #ccdce5; border-radius: 12px;
+            ScrollView {
+                viewport-width: self.visible-width;
+                viewport-height: gate.preferred-height;
+                gate := VerticalLayout {
+                    width: parent.width; padding: 26px; spacing: 10px;
+                    Text { text: "CARRIÈRES  LU     /     ÉDITION LOCALE"; color: #236680; font-size: 13px; font-weight: 700; }
+                    Text {
+                        text: root.page == "home" ? (root.vault-exists ? "Déverrouiller mes dossiers" : "Bienvenue") :
+                            root.page == "setup" ? "Protéger mes dossiers" : root.page == "key" ? "Clé de récupération" :
+                            root.page == "change" ? "Modifier le mot de passe" : root.page == "recover" ? "Réinitialiser le mot de passe" :
+                            root.page == "renew" ? "Renouveler la clé de récupération" : root.page == "settings" ? "Verrouillage automatique" : "Restaurer une sauvegarde";
+                        color: #17364b; font-size: 23px; font-weight: 700;
+                    }
+                    if root.notice != "": Text { color: #205c76; text: root.notice; wrap: word-wrap; }
+                    if root.page == "home" && !root.vault-exists: VerticalLayout {
+                        spacing: 10px;
+                        Heading { text: "Gestion de dossiers"; }
+                        Text { color: #395465; wrap: word-wrap; text: "Créez un espace chiffré sur cet ordinateur pour enregistrer des personnes et leurs révisions. Aucun compte en ligne requis."; }
+                        Button { text: "Créer mes dossiers protégés"; primary: true; clicked => { root.security("setup"); } }
+                        Button { text: "Restaurer une sauvegarde…"; clicked => { root.security("restore"); } }
+                    }
+                    if root.page == "setup": Text { color: #395465; wrap: word-wrap; text: "Utilisez une phrase unique d’au moins 12 caractères. Vous recevrez ensuite une clé de récupération à conserver séparément."; }
+                    if root.page == "recover": Text { color: #395465; wrap: word-wrap; text: "Saisissez les 8 groupes de votre clé de récupération et choisissez un nouveau mot de passe. Sans la clé ni le mot de passe, les données sont irrécupérables."; }
+                    if root.page == "renew": Text { color: #395465; wrap: word-wrap; text: "Confirmez votre mot de passe. L’ancienne clé sera désactivée pour ce coffre après confirmation de la nouvelle. Les anciennes sauvegardes conservent leurs accès d’origine."; }
+                    if root.page == "change": Text { color: #395465; wrap: word-wrap; text: "La clé de récupération reste valide. Les sauvegardes existantes conservent leur ancien mot de passe."; }
+                    if root.page == "restore": VerticalLayout {
+                        spacing: 8px;
+                        Text { color: #395465; wrap: word-wrap; text: "Utilisez le mot de passe ou la clé en vigueur lors de la sauvegarde. Ces accès seront rétablis avec les dossiers."; }
+                        CheckBox { text: "Utiliser la clé de récupération de la sauvegarde"; checked <=> root.by-key; toggled => { root.credential = ""; } }
+                        if root.unlocked: CheckBox { text: "Remplacer les dossiers actuels après une sauvegarde de sécurité"; checked <=> root.acknowledged; }
+                    }
+                    if root.needs-secret: VerticalLayout {
+                        spacing: 4px;
+                        Label { text: root.page == "recover" || (root.page == "restore" && root.by-key) ? "Clé de récupération" : root.page == "restore" ? "Mot de passe de la sauvegarde" : root.page == "home" ? "Mot de passe" : "Mot de passe actuel"; }
+                        LineEdit { height: 36px; text <=> root.credential; input-type: root.reveal ? InputType.text : InputType.password;
+                            accepted => { if !root.new-password { root.security("submit"); } }
+                        }
+                    }
+                    if root.new-password: VerticalLayout {
+                        spacing: 5px;
+                        Label { text: root.page == "setup" ? "Mot de passe" : "Nouveau mot de passe"; }
+                        LineEdit { height: 36px; text <=> root.password; input-type: root.reveal ? InputType.text : InputType.password; edited => { root.password-edited(); } }
+                        Text { text: root.strength; font-size: 12px; color: #205c76; }
+                        Label { text: "Confirmer le mot de passe"; }
+                        LineEdit { height: 36px; text <=> root.repeated; input-type: root.reveal ? InputType.text : InputType.password; accepted => { root.security("submit"); } }
+                    }
+                    if root.new-password || root.needs-secret: CheckBox { text: "Afficher les caractères"; checked <=> root.reveal; }
+                    if root.page == "key": VerticalLayout {
+                        spacing: 12px;
+                        Text { text: "Cette clé donne accès à tous vos dossiers. Conservez-la hors de cet ordinateur. Elle ne sera plus affichée après confirmation."; wrap: word-wrap; color: #395465; }
+                        Rectangle { height: 58px; background: #e4f0f3; border-radius: 5px;
+                            Text { text: root.recovery; font-size: 17px; font-weight: 700; color: #143e53; vertical-alignment: center; horizontal-alignment: center; }
+                        }
+                        HorizontalLayout { spacing: 8px;
+                            if root.can-print: Button { text: "Imprimer…"; clicked => { root.security("print"); } }
+                            Button { text: "Enregistrer dans un fichier…"; clicked => { root.security("save-key"); } }
+                            Button { text: "Copier"; clicked => { root.security("copy"); } }
+                        }
+                        Text { color: #8b3528; wrap: word-wrap; text: "Le fichier et l’impression contiennent la clé en clair. Le presse-papiers peut conserver un historique ou le synchroniser."; }
+                        CheckBox { text: "J’ai conservé ma clé de récupération en lieu sûr."; checked <=> root.acknowledged; }
+                    }
+                    if root.page == "settings": VerticalLayout {
+                        spacing: 10px;
+                        Text { text: "Verrouiller après cette durée d’inactivité dans l’application"; color: #395465; }
+                        ComboBox { model: ["1 minute","5 minutes","10 minutes","15 minutes","30 minutes","60 minutes"]; current-index <=> root.timeout-index; }
+                        Text { text: "Le verrouillage de Windows verrouille aussi vos dossiers. Les modifications en cours restent chiffrées en mémoire jusqu’à la fermeture de l’application."; wrap: word-wrap; color: #395465; }
+                    }
+                    if root.security-error != "": ValidationText { text: root.security-error; }
+                    if root.page != "home" || root.vault-exists: HorizontalLayout {
+                        spacing: 8px;
+                        if root.page == "home": Button { text: "Mot de passe oublié ?"; clicked => { root.security("recover"); } }
+                        if root.page != "home": Button { text: "Annuler"; clicked => { root.security("cancel"); } }
+                        Rectangle { horizontal-stretch: 1; }
+                        Button {
+                            primary: true;
+                            enabled: (root.page != "key" && (root.page != "restore" || !root.unlocked)) || root.acknowledged;
+                            text: root.page == "home" ? "Déverrouiller" : root.page == "key" ? "Confirmer" : root.page == "recover" ? "Réinitialiser" : root.page == "change" || root.page == "settings" ? "Enregistrer" : root.page == "restore" ? "Sélectionner la sauvegarde…" : "Continuer";
+                            clicked => { root.security("submit"); }
+                        }
+                    }
+                    if root.page == "home": VerticalLayout {
+                        spacing: 10px;
+                        Rectangle { height: 1px; background: #d6e0e6; }
+                        Heading { text: "Simulation rapide"; }
+                        Text { text: "Calculez une carrière et exportez un PDF sans identifiant ni enregistrement de dossier."; color: #395465; wrap: word-wrap; }
+                        Button { text: "Commencer une simulation"; clicked => { root.security("quick"); } }
+                        Text { text: "Prototype indépendant et non officiel. Utilisez des données fictives."; font-size: 12px; color: #8b3528; }
+                    }
+                }
+            }
+        }
+    }
+    if root.working: VerticalLayout {
         padding: 12px; spacing: 8px;
-        Text { text: "Carrières LU  |  Édition locale"; font-size: 22px; font-weight: 700; color: #17364b; }
+        HorizontalLayout { spacing: 10px;
+            Text { text: root.quick ? "Carrières LU  |  Simulation rapide" : "Carrières LU  |  Dossiers chiffrés"; font-size: 22px; font-weight: 700; color: #17364b; horizontal-stretch: 1; }
+            if root.quick: Button { text: "Nouvelle simulation"; clicked => { root.action("new"); } }
+            Button { text: root.quick ? "Retour à l’accueil" : "Verrouiller"; clicked => { root.security(root.quick ? "home" : "lock"); } }
+        }
         Rectangle { background: #fdf0ee; border-width: 1px; border-color: #e3b2ac; height: 54px; vertical-stretch: 0;
             Text { x: 8px; y: 5px; width: parent.width - 16px; height: parent.height - 10px; wrap: word-wrap; text: "Projet privé indépendant, non officiel. Simulation, formation et test uniquement. Règles au 1er août 2026, quelles que soient les dates saisies. Résultats indicatifs, sans valeur de décision administrative ; vérification requise. Calcul et export sur cet appareil."; color: #8b2525; font-size: 12px; vertical-alignment: center; }
         }
-        HorizontalLayout { spacing: 8px;
+        if !root.quick: HorizontalLayout { spacing: 8px;
             Text { text: root.active; color: #17364b; font-size: 14px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
             Label { text: "Révision :"; }
             SavedSelection { model: root.revisions; chosen: root.revision-index; enabled: root.has-revision; width: 410px; selected => { root.revision-changed(self.current-index); } }
         }
         if root.has-revision: Label { text: root.revision-dates; horizontal-alignment: right; }
         HorizontalLayout { spacing: 4px;
-            for name[i] in ["Situation individuelle","Résultat","Conditions et bases légales","Dossiers enregistrés"]: Rectangle {
+            for name[i] in (root.quick ? ["Situation individuelle","Résultat","Conditions et bases légales"] : ["Situation individuelle","Résultat","Conditions et bases légales","Dossiers enregistrés"]): Rectangle {
                 height: 34px; background: root.tab == i ? #205c76 : #e1e9ee; border-radius: 4px;
                 Text { text: name; font-size: 13px; font-weight: 600; color: root.tab == i ? white : #17364b; horizontal-alignment: center; vertical-alignment: center; }
                 TouchArea { clicked => { root.tab = i; if i == 3 { root.search(); } } }
@@ -179,22 +314,22 @@ export component App inherits Window {
                 viewport-height: form.preferred-height;
                 form := VerticalLayout {
                     width: parent.width - 12px; padding: 12px; spacing: 6px;
-                    Heading { text: "Personne"; }
-                    Field { label: "Matricule * (13 chiffres)"; value <=> root.matricule; error: root.form-errors.matricule; locked: root.saved-person; edited => { root.changed("matricule"); } }
-                    Field { label: "Nom *"; value <=> root.surname; error: root.form-errors.surname; locked: root.saved-person; edited => { root.changed("surname"); } }
-                    Field { label: "Prénom *"; value <=> root.firstname; error: root.form-errors.firstname; locked: root.saved-person; edited => { root.changed("firstname"); } }
+                    Heading { text: root.quick ? "Simulation sans enregistrement" : "Personne"; }
+                    if !root.quick: Field { label: "Matricule * (13 chiffres)"; value <=> root.matricule; error: root.form-errors.matricule; locked: root.saved-person; edited => { root.changed("matricule"); } }
+                    if !root.quick: Field { label: "Nom *"; value <=> root.surname; error: root.form-errors.surname; locked: root.saved-person; edited => { root.changed("surname"); } }
+                    if !root.quick: Field { label: "Prénom *"; value <=> root.firstname; error: root.form-errors.firstname; locked: root.saved-person; edited => { root.changed("firstname"); } }
                     Field { label: "Date de naissance *"; value <=> root.birth; error: root.form-errors.birth; date-field: true; locked: root.saved-person; edited(t) => { root.birth = root.format-date(t); root.changed("birth"); } }
-                    HorizontalLayout { Rectangle { width: 215px; } Button { text: "Enregistrer la personne"; enabled: !root.saved-person; clicked => { root.action("save-person"); } } Rectangle { horizontal-stretch: 1; } }
+                    if !root.quick: HorizontalLayout { Rectangle { width: 215px; } Button { text: "Enregistrer la personne"; enabled: !root.saved-person; clicked => { root.action("save-person"); } } Rectangle { horizontal-stretch: 1; } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     admin-heading := Heading { text: "Situation administrative"; }
-                    HorizontalLayout { spacing: 10px; Label { text: "Statut"; width: 215px; } ComboBox { model: ["Fonctionnaire communal", "Employé communal"]; enabled: root.saved-person; current-index <=> root.status-index; width: 320px; selected => { root.status-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
-                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Groupe d’indemnité *" : "Groupe de traitement *"; width: 215px; } SavedSelection { model: root.groups; width: 320px; enabled: root.saved-person; chosen: root.group-index; selected => { root.group-changed(self.current-index); } } ValidationText { text: root.form-errors.group-error; horizontal-stretch: 1; } }
-                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Sous-groupe d’indemnité *" : "Sous-groupe de traitement *"; width: 215px; } SavedSelection { model: root.subgroups; enabled: root.saved-person; chosen: root.subgroup-index; width: 420px; selected => { root.subgroup-changed(self.current-index); } } ValidationText { text: root.form-errors.subgroup-error; horizontal-stretch: 1; } }
+                    HorizontalLayout { spacing: 10px; Label { text: "Statut"; width: 215px; } ComboBox { model: ["Fonctionnaire communal", "Employé communal"]; enabled: root.career-enabled; current-index <=> root.status-index; width: 320px; selected => { root.status-changed(self.current-index); } } Rectangle { horizontal-stretch: 1; } }
+                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Groupe d’indemnité *" : "Groupe de traitement *"; width: 215px; } SavedSelection { model: root.groups; width: 320px; enabled: root.career-enabled; chosen: root.group-index; selected => { root.group-changed(self.current-index); } } ValidationText { text: root.form-errors.group-error; horizontal-stretch: 1; } }
+                    HorizontalLayout { spacing: 10px; Label { text: root.status-index == 1 ? "Sous-groupe d’indemnité *" : "Sous-groupe de traitement *"; width: 215px; } SavedSelection { model: root.subgroups; enabled: root.career-enabled; chosen: root.subgroup-index; width: 420px; selected => { root.subgroup-changed(self.current-index); } } ValidationText { text: root.form-errors.subgroup-error; horizontal-stretch: 1; } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     service-heading := Heading { text: root.status-index == 1 ? "Période d’initiation" : "Service provisoire"; }
-                    Field { label: root.status-index == 1 ? "Engagement *" : "Nomination provisoire *"; value <=> root.entry-date; error: root.form-errors.entry; date-field: true; locked: !root.saved-person; edited(t) => { root.entry-date = root.format-date(t); root.changed("entry"); } }
-                    HorizontalLayout { spacing: 10px; Label { text: "Durée normale (mois)"; width: 215px; } ComboBox { model: ["24","36"]; enabled: root.saved-person && root.status-index == 0; current-index <=> root.duration-index; selected => { root.changed("duration"); } } ValidationText { text: root.form-errors.duration; horizontal-stretch: 1; } }
-                    Field { label: "Réduction (0 à 12 mois)"; value <=> root.reduction; error: root.form-errors.reduction; locked: !root.saved-person; edited => { root.changed("reduction"); } }
+                    Field { label: root.status-index == 1 ? "Engagement *" : "Nomination provisoire *"; value <=> root.entry-date; error: root.form-errors.entry; date-field: true; locked: !root.career-enabled; edited(t) => { root.entry-date = root.format-date(t); root.changed("entry"); } }
+                    HorizontalLayout { spacing: 10px; Label { text: "Durée normale (mois)"; width: 215px; } ComboBox { model: ["24","36"]; enabled: root.career-enabled && root.status-index == 0; current-index <=> root.duration-index; selected => { root.changed("duration"); } } ValidationText { text: root.form-errors.duration; horizontal-stretch: 1; } }
+                    Field { label: "Réduction (0 à 12 mois)"; value <=> root.reduction; error: root.form-errors.reduction; locked: !root.career-enabled; edited => { root.changed("reduction"); } }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: "Bonification d’ancienneté — périodes antérieures"; }
                     Label { text: "JJ-MM-AAAA — 01012020 devient 01-01-2020. La période automatique est incluse."; }
@@ -209,33 +344,33 @@ export component App inherits Window {
                         spacing: 6px;
                         VerticalLayout {
                             alignment: start;
-                            LineEdit { text: p.employer; height: 34px; read-only: !root.saved-person; edited(t) => { root.period-changed(i,0,t); } }
+                            LineEdit { text: p.employer; height: 34px; read-only: !root.career-enabled; edited(t) => { root.period-changed(i,0,t); } }
                             if root.period-errors[i].employer != "": ValidationText { text: root.period-errors[i].employer; }
                         }
                         VerticalLayout {
                             width: 180px; spacing: 3px; alignment: start;
-                            LineEdit { text: p.start-date; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,1,self.text); } }
+                            LineEdit { text: p.start-date; height: 34px; read-only: !root.career-enabled; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,1,self.text); } }
                             if root.period-errors[i].start != "": ValidationText { text: root.period-errors[i].start; }
                         }
                         VerticalLayout {
                             width: 180px; spacing: 3px; alignment: start;
-                            LineEdit { text: p.end-date; height: 34px; read-only: !root.saved-person; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,2,self.text); } }
+                            LineEdit { text: p.end-date; height: 34px; read-only: !root.career-enabled; placeholder-text: "JJ-MM-AAAA"; edited(t) => { self.text = root.format-date(t); root.period-changed(i,2,self.text); } }
                             if root.period-errors[i].end != "": ValidationText { text: root.period-errors[i].end; }
                         }
                         VerticalLayout {
                             width: 95px; alignment: start;
-                            Button { text: "Supprimer"; height: 34px; enabled: root.saved-person; clicked => { root.period-remove(i); } }
+                            Button { text: "Supprimer"; height: 34px; enabled: root.career-enabled; clicked => { root.period-remove(i); } }
                         }
                     }
-                    HorizontalLayout { Button { text: "Ajouter une période"; enabled: root.saved-person && root.periods.length < 100; clicked => { root.action("add-period"); } } Rectangle { horizontal-stretch: 1; } }
+                    HorizontalLayout { Button { text: "Ajouter une période"; enabled: root.career-enabled && root.periods.length < 100; clicked => { root.action("add-period"); } } Rectangle { horizontal-stretch: 1; } }
                     Text { text: root.auto-preview; font-size: 12px; color: #205c76; wrap: word-wrap; }
                     Rectangle { height: 1px; background: #d6e0e6; }
                     exam-heading := Heading { text: "Examens et formations"; }
-                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; error: root.form-errors.exam; date-field: true; locked: !root.saved-person || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed("exam"); } }
-                    HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.saved-person && !(root.status-index == 1 && root.teaching); toggled => { if self.checked { root.exam = ""; } root.changed("exam"); } } Rectangle { horizontal-stretch: 1; } }
-                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; error: root.form-errors.exam2; date-field: true; locked: !root.saved-person || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed("exam2"); } }
-                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; error: root.form-errors.training12; date-field: true; locked: !root.saved-person; edited(t) => { root.training12 = root.format-date(t); root.changed("training12"); } }
-                    Field { label: "Formation 30 jours"; value <=> root.training30; error: root.form-errors.training30; date-field: true; locked: !root.saved-person; edited(t) => { root.training30 = root.format-date(t); root.changed("training30"); } }
+                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; error: root.form-errors.exam; date-field: true; locked: !root.career-enabled || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed("exam"); } }
+                    HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.career-enabled && !(root.status-index == 1 && root.teaching); toggled => { if self.checked { root.exam = ""; } root.changed("exam"); } } Rectangle { horizontal-stretch: 1; } }
+                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; error: root.form-errors.exam2; date-field: true; locked: !root.career-enabled || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed("exam2"); } }
+                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; error: root.form-errors.training12; date-field: true; locked: !root.career-enabled; edited(t) => { root.training12 = root.format-date(t); root.changed("training12"); } }
+                    Field { label: "Formation 30 jours"; value <=> root.training30; error: root.form-errors.training30; date-field: true; locked: !root.career-enabled; edited(t) => { root.training30 = root.format-date(t); root.changed("training30"); } }
                     Text { font-size: 12px; color: #526474; wrap: word-wrap; text: "Date vide : condition présumée remplie à la première date utile, sauf deuxième examen des agents de transport."; }
                 }
             }
@@ -257,7 +392,7 @@ export component App inherits Window {
                     }
                 }
             }
-            if root.tab == 3: VerticalLayout { padding: 12px; spacing: 8px;
+            if root.tab == 3 && root.unlocked: VerticalLayout { padding: 12px; spacing: 8px;
                 Heading { text: "Dossiers enregistrés"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search-edited(); } }
@@ -278,16 +413,17 @@ export component App inherits Window {
             }
         }
         if root.tab == 0: HorizontalLayout {
-            Button { text: "Calculer la carrière"; enabled: root.saved-person; clicked => { root.action("calculate"); } }
+            Button { text: "Calculer la carrière"; enabled: root.career-enabled; clicked => { root.action("calculate"); } }
             Rectangle { horizontal-stretch: 1; }
         }
         if root.tab == 1: HorizontalLayout { spacing: 8px;
-            Button { text: "Enregistrer"; enabled: root.can-save; clicked => { root.action("save-dialog"); } }
+            if !root.quick: Button { text: "Enregistrer"; enabled: root.can-save; clicked => { root.action("save-dialog"); } }
             Button { text: "Exporter"; enabled: root.can-export; clicked => { root.action("pdf"); } }
+            if root.can-export: Label { text: "Le PDF exporté ne sera pas chiffré."; }
             Rectangle { horizontal-stretch: 1; }
         }
         if root.error-message != "": Text { text: root.error-message; font-size: 12px; color: #8b2525; wrap: word-wrap; }
-        Label { text: root.status-message == "" ? "Enregistrement local explicite — base non chiffrée. Données fictives uniquement pour ce prototype." : root.status-message; }
+        Label { text: root.status-message == "" ? (root.quick ? "Aucun dossier enregistré. Les PDF exportés ne sont pas chiffrés." : "Dossiers chiffrés sur cet appareil. Utilisez des données fictives.") : root.status-message; }
     }
 
     revision-popup := PopupWindow {

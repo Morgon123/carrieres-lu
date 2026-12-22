@@ -42,7 +42,8 @@ jobs:
           rustc --version
       - name: Regression et persistance
         working-directory: rust-desktop
-        run: cargo test --locked --test parity -- --nocapture
+        run: |
+          cargo test --locked --lib --test parity -- --nocapture
       - name: Vérification précoce du démarrage graphique
         shell: pwsh
         run: |
@@ -51,6 +52,7 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Démarrage graphique échoué : $($p.ExitCode)" }
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
+          Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
       - name: Construction release Windows
         working-directory: rust-desktop
@@ -70,6 +72,7 @@ jobs:
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Recette échouée : $($p.ExitCode)" }
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
           Get-Content "$out/DIALOGUES.txt" -ErrorAction Stop
+          Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Recette avec rendu logiciel forcé (secours)
@@ -81,6 +84,7 @@ jobs:
           $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Recette logicielle échouée : $($p.ExitCode)" }
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
+          Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Vérification indépendante des PDF
@@ -90,12 +94,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1.3-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1.3-windows-x64.zip
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.0-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.0-windows-x64.zip
           "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.1.3-windows-x64
+          name: CarrieresLU-Rust-Slint-0.2.0-windows-x64
           path: packages/*
           if-no-files-found: error
           retention-days: 30

@@ -1,34 +1,61 @@
-# Carrières LU — Rust / Slint, prototype 0.1.3
+# Carrières LU — Rust / Slint, prototype 0.2.0
 
-Branche expérimentale indépendante de desktop 0.3 (commit fb3fb1a44a58c0a678879015ef0ef52fa1e8d1fe).
-Le moteur, l’interface Slint, la persistance SQLite et l’export PDF s’exécutent en Rust. Python sert uniquement aux tests. Le calcul et l’export fonctionnent hors ligne.
+## Démarrage sous Windows x64
 
-## Windows x64
+Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
 
-Extraire l'archive du workflow Rust Slint — Windows x64 et lancer CarrieresLU-Rust.exe. Pas de Python ni Qt à installer. L'exécutable expérimental n'est pas signé. N'utiliser que des données fictives. SQLite et les fichiers exportés ne sont pas chiffrés. L'application n'est pas validée juridiquement pour usage administratif.
+## Choisir un mode
 
-## Données
+- **Simulation rapide** permet de saisir la date de naissance et la carrière sans nom ni matricule. Aucun dossier n’est enregistré. La fermeture et le retour à l’accueil mettent fin à la simulation. Les PDF que vous choisissez d’exporter restent sur le disque.
+- **Gestion de dossiers** conserve sur cet appareil les personnes, les carrières, leurs révisions et les PDF archivés dans une base SQLCipher.
 
-Le prototype crée sa propre base dans `%LOCALAPPDATA%/Carrieres LU Rust/dossiers.sqlite3`, distincte du prototype Qt. Pour essayer une base Qt, fermer Qt, faire une copie de la base et exécuter `CarrieresLU-Rust.exe --database "chemin-vers-copie.sqlite3"`. Ne pas partager le même fichier entre prototypes. Le schéma SQLite 2 et les structures JSON restent compatibles en lecture avec les dossiers Qt 0.3. L’ancienne colonne de classeur reste vide pour les révisions créées ou remplacées. L’ouverture d’une révision ne modifie aucun document archivé. Une base v1 est sauvegardée avant migration. Sauvegarder indépendamment avant toute expérimentation.
+**Les PDF exportés ne sont pas chiffrés.** Choisir un emplacement protégé pour les conserver.
 
-## Utilisation
+## Premier accès et récupération
+
+1. Choisir **Créer mes dossiers protégés**. Utiliser une phrase de passe unique d’au moins 12 caractères. L’indicateur de longueur et de variété reste une estimation.
+2. Conserver la clé de récupération dans un gestionnaire de mots de passe ou sur un support séparé. Il est aussi possible de l’imprimer. La clé suffit pour accéder à vos dossiers. Le fichier texte et l’impression la contiennent en clair. Attention à l’historique du presse-papiers, à sa synchronisation et à la file d’impression.
+3. Confirmer la conservation de la clé. Cette étape termine la création du coffre. Aux lancements suivants, cliquer sur **Déverrouiller** avec le mot de passe ou sur **Mot de passe oublié ?** avec la clé et un nouveau mot de passe.
+
+**Si vous perdez les deux secrets, personne ne peut rétablir l’accès à cette copie.** Il n’existe ni compte distant ni mot de passe administrateur.
+
+## Sécurité
+
+- **Verrouiller** ferme la connexion et retire les dossiers de l’écran. La saisie en cours reste chiffrée en mémoire jusqu’au prochain déverrouillage dans la même instance. Une fermeture ou un arrêt du programme fait perdre les modifications non enregistrées.
+- Le coffre se verrouille après 15 minutes sans saisie par défaut. **Paramètres de sécurité** permet de choisir 1, 5, 10, 15, 30 ou 60 minutes. Le verrouillage Windows, la déconnexion de la session distante et la mise en veille demandent aussi le verrouillage. Fermer les boîtes de dialogue natives avant de quitter son poste.
+- **Modifier le mot de passe** et **Renouveler la clé de récupération** demandent le mot de passe actuel. Après plusieurs essais infructueux, l’interface impose un délai progressif. Ce délai s’applique à l’instance ouverte.
+- **Sauvegarder la base de données** produit un fichier chiffré `.clubak` des données enregistrées. Conserver ce fichier sur un autre support, séparément des secrets. Faire une nouvelle sauvegarde après tout changement de mot de passe ou de clé.
+- **Restaurer une sauvegarde** est disponible à l’accueil d’une installation vierge et dans le menu **Sécurité** après déverrouillage. Entrer le mot de passe ou la clé en vigueur lors de la sauvegarde. La restauration remplace les dossiers et les accès actuels après vérification. Si un coffre existe, une copie chiffrée de sécurité est créée dans le dossier du coffre avant le remplacement. Il n’y a pas de fusion.
+- Les changements d’accès protègent la clé du coffre avec de nouveaux secrets. Ils ne révoquent pas les copies anciennes du fichier d’accès ou des sauvegardes. Protéger ces copies et les retirer quand elles ne sont plus utiles.
+
+## Stockage local
+
+Le dossier `%LOCALAPPDATA%/Carrieres LU Rust/coffre-v1` contient la base chiffrée, le fichier d’accès `acces.json` et le verrou de session. Ne jamais séparer la base du fichier d’accès. Utiliser le format `.clubak` pour transporter les données. Une seule instance à la fois peut ouvrir le coffre.
+
+Les versions précédentes utilisaient `dossiers.sqlite3`. **Aucune migration** n’est effectuée. Les anciennes bases et leurs copies restent en clair à leur emplacement initial. La version 0.2.0 ne les ouvre pas.
+
+Le format 1 utilise une clé maîtresse aléatoire de 256 bits et deux copies protégées par XChaCha20-Poly1305. La protection par mot de passe repose sur Argon2id (64 Mio, 3 passes, parallélisme 1, sel aléatoire). La clé de récupération est générée indépendamment avec 160 bits aléatoires. HKDF-SHA-256 sépare les clés de base, de brouillon et d’authentification des sauvegardes. La sauvegarde inclut les accès protégés et les données SQLCipher, authentifiés par HMAC-SHA-256.
+
+Le chiffrement protège les données au repos. Il ne garantit pas la confidentialité sur un poste compromis, pendant une session déverrouillée ou dans les copies que Windows peut conserver en mémoire ou sur disque.
+
+## Utilisation des dossiers
 
 1. Dans **Dossier et révisions**, choisir **Nouveau dossier**. Saisir le matricule, le nom, le prénom et la date de naissance. **Enregistrer la personne** contrôle uniquement ces quatre champs et crée la personne.
 2. Dans **Situation individuelle**, renseigner la carrière puis cliquer sur **Calculer la carrière**. Les contrôles de carrière ont lieu à ce moment. Les messages s’affichent à côté des champs concernés ou sous les cellules de bonification. Modifier un champ efface son message. Le prochain calcul vérifie les corrections.
 3. Dans **Résultat**, **Enregistrer** ouvre la même fenêtre que la commande du menu. Créer une révision ou remplacer celle qui est ouverte. La description est facultative. **Annuler** conserve le calcul en cours.
-4. **Exporter** enregistre un PDF fixe. **Conditions et hypothèses** et **Bases légales** commencent chacune sur une nouvelle page. Les références sont cliquables. Les anciennes révisions structurées bénéficient de la nouvelle mise en page sans recalcul. Lorsqu’une archive ne permet pas cette conversion, son PDF original reste disponible. Les polices Helvetica standard utilisent WinAnsi et certains caractères hors de cette gamme sont remplacés.
+4. **Exporter** enregistre un PDF fixe. **Conditions et hypothèses** et **Bases légales** commencent chacune sur une nouvelle page. Les références sont cliquables. Les polices Helvetica standard utilisent WinAnsi et certains caractères hors de cette gamme sont remplacés.
 
 **Dossiers enregistrés** permet de rechercher une personne par matricule, nom et prénom. La dernière révision s’ouvre par défaut. La liste en haut de **Situation individuelle** et de **Résultat** permet d’en choisir une autre. Le menu permet de recharger, renommer et supprimer une révision. La numérotation est propre à chaque personne. Les numéros supprimés ne sont pas réutilisés.
 
 ## Affichage
 
-Windows essaie le rendu graphique accéléré FemtoVG. Si le pilote échoue à initialiser la fenêtre, le processus de lancement relance automatiquement l’application avec le rendu logiciel, avant toute interaction. Un processus parent léger attend la fermeture. Aucune relance après un échec en cours d’utilisation. Pour forcer le rendu logiciel sous PowerShell : `$env:SLINT_BACKEND="winit-software"; .\CarrieresLU-Rust.exe`. La liste des dossiers crée seulement les lignes visibles. La recherche automatique est temporisée de 180 ms, et le bouton Recherche reste immédiat. La base et le moteur de calcul sont inchangés.
+Windows essaie le rendu graphique accéléré FemtoVG. Si le pilote échoue à initialiser la fenêtre, le processus de lancement relance automatiquement l’application avec le rendu logiciel, avant toute interaction. Un processus parent léger attend la fermeture. Aucune relance après un échec en cours d’utilisation. Pour forcer le rendu logiciel sous PowerShell : `$env:SLINT_BACKEND="winit-software"; .\CarrieresLU-Rust.exe`. La liste des dossiers crée seulement les lignes visibles. La recherche automatique est temporisée de 180 ms, et le bouton Recherche reste immédiat. Le moteur de calcul reste inchangé.
 
 ## Construction et tests
 
-Depuis la racine, générer les cas de référence avec `python rust-desktop/scripts/oracle.py oracle.json` (dépendances Python openpyxl et reportlab). Définir `CARRIERES_ORACLE` au chemin absolu de oracle.json. Dans rust-desktop :
+Depuis la racine, générer les cas de référence avec `python rust-desktop/scripts/oracle.py oracle.json` (dépendances Python openpyxl et reportlab). Définir `CARRIERES_ORACLE` au chemin absolu de oracle.json. Exécuter les commandes suivantes dans `rust-desktop`. La compilation Windows utilise MSVC et Perl pour la construction d’OpenSSL intégré.
 
-- `cargo test --locked --test parity -- --nocapture`
+- `cargo test --locked --lib --test parity -- --nocapture`
 - `cargo build --locked --release`
 - `carrieres-lu-rust --self-test DOSSIER_DE_RECETTE` (exécutable natif, données fictives)
 - `carrieres-lu-rust --headless-test DOSSIER_DE_RECETTE` (rendu logiciel, captures PPM)

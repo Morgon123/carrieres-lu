@@ -1,10 +1,14 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-use anyhow::{anyhow, ensure, Result};
+mod security;
+#[cfg(windows)]
+mod windows_security;
+use anyhow::{anyhow, ensure, Context, Result};
 use carrieres_lu_rust::{
     database::{Archive, Db, DuplicateMatricule, Revision},
     engine::*,
     exports,
     presentation::{self, Fiche},
+    vault::Vault,
 };
 use rfd::{FileDialog, MessageDialog};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -300,6 +304,7 @@ fn form_validation(v: &Input, career: bool, rf: &Ref) -> (FormErrors, Vec<Period
 // A modal confirmation is a deferred operation, never a native nested event loop.
 #[derive(Clone, Debug)]
 enum Pending {
+    Home,
     New,
     OpenPerson(String),
     LoadRevision {
@@ -318,7 +323,8 @@ enum Pending {
     UseCurrentIdentity,
 }
 struct State {
-    db: Db,
+    session: Option<Vault>,
+    security: security::Security,
     rf: Ref,
     active: Option<String>,
     revision: Option<i64>,
@@ -335,9 +341,13 @@ struct State {
     pending: Option<Pending>,
 }
 impl State {
-    fn new(db: Db) -> Result<Self> {
+    fn db(&self) -> Result<&Db> {
+        Ok(&self.session.as_ref().context("Dossiers verrouillés.")?.db)
+    }
+    fn new(dir: PathBuf) -> Result<Self> {
         Ok(Self {
-            db,
+            session: None,
+            security: security::Security::new(dir),
             rf: Ref::new()?,
             active: None,
             revision: None,
@@ -549,7 +559,7 @@ impl State {
     }
     fn refresh_revisions(&mut self, ui: &App) -> Result<()> {
         self.revisions = if let Some(m) = &self.active {
-            self.db.revisions(m)?
+            self.db()?.revisions(m)?
         } else {
             vec![]
         };
@@ -599,10 +609,10 @@ impl State {
     }
     fn search(&self, ui: &App) -> Result<()> {
         // The list is refreshed on entry to the tab, not on unrelated saves or startup.
-        if ui.get_tab() != 3 {
+        if self.session.is_none() || ui.get_tab() != 3 || !ui.get_page().is_empty() {
             return Ok(());
         }
-        let people = self.db.search(
+        let people = self.db()?.search(
             ui.get_search_m().as_str(),
             ui.get_search_n().as_str(),
             ui.get_search_p().as_str(),
@@ -728,19 +738,28 @@ impl State {
     fn execute_pending(&mut self, ui: &App, p: Pending) -> Result<()> {
         match p {
             Pending::New => self.reset(ui)?,
+            Pending::Home => self.go_home(ui)?,
             Pending::OpenPerson(m) => self.open_person(ui, &m, 0)?,
             Pending::LoadRevision { matricule, id, tab } => {
                 self.load_revision(ui, &matricule, id, tab)?
             }
             Pending::Close => ui.hide()?,
             Pending::DeleteRevision { matricule, id, tab } => {
-                self.db.delete_revision(&matricule, id)?;
+                self.session
+                    .as_mut()
+                    .context("Dossiers verrouillés.")?
+                    .db
+                    .delete_revision(&matricule, id)?;
                 self.open_person(ui, &matricule, tab)?;
                 self.search(ui)?;
                 status(ui, "Révision supprimée.");
             }
             Pending::DeletePerson(m) => {
-                self.db.delete_person(&m)?;
+                self.session
+                    .as_mut()
+                    .context("Dossiers verrouillés.")?
+                    .db
+                    .delete_person(&m)?;
                 if self.active.as_deref() == Some(m.as_str()) {
                     self.reset(ui)?;
                 }
@@ -791,8 +810,8 @@ impl State {
         Ok(())
     }
     fn open_person(&mut self, ui: &App, m: &str, tab: i32) -> Result<()> {
-        let p = self.db.person(m)?;
-        let rev = self.db.revisions(m)?;
+        let p = self.db()?.person(m)?;
+        let rev = self.db()?.revisions(m)?;
         if let Some(r) = rev.first() {
             return self.load_revision(ui, m, r.id, tab);
         }
@@ -811,7 +830,7 @@ impl State {
         Ok(())
     }
     fn load_revision(&mut self, ui: &App, m: &str, id: i64, tab: i32) -> Result<()> {
-        let a = self.db.load(m, id)?;
+        let a = self.db()?.load(m, id)?;
         self.set_input(ui, &a.input);
         self.active = Some(m.into());
         self.revision = Some(id);
@@ -830,20 +849,29 @@ impl State {
         self.calculate_with_identity(ui, false)
     }
     fn calculate_with_identity(&mut self, ui: &App, accepted: bool) -> Result<()> {
-        let m = self
-            .active
-            .clone()
-            .ok_or_else(|| anyhow!("Enregistrez d’abord la personne."))?;
-        let p = self.db.person(&m)?;
         let mut v = self.input(ui);
-        if accepted {
-            v.set_person(&p);
+        // The shared engine requires an identity. This anonymous marker lives
+        // only in the transient calculation and cannot be saved as a dossier.
+        let p = if ui.get_quick() {
+            v.matricule = "0000000000000".into();
+            v.nom = "rapide".into();
+            v.prenom = "Simulation".into();
+            None
+        } else {
+            let m = self
+                .active
+                .as_deref()
+                .context("Enregistrez d’abord la personne.")?;
+            Some(self.db()?.person(m)?)
+        };
+        if let Some(person) = p.as_ref().filter(|_| accepted) {
+            v.set_person(person);
             self.set_input(ui, &v);
         }
         if !self.validate_submission(ui, &v, true) {
             return Ok(());
         }
-        if v.person()? != p {
+        if !ui.get_quick() && Some(v.person()?) != p {
             self.ask(
                 ui,
                 Pending::UseCurrentIdentity,
@@ -872,12 +900,19 @@ impl State {
             fiche,
             pdf,
         });
-        self.fresh = true;
+        self.fresh = !ui.get_quick();
         self.dirty = true;
-        ui.set_can_save(true);
+        ui.set_can_save(self.fresh);
         ui.set_tab(1);
         self.refresh_active(ui);
-        status(ui, "Calcul effectué — Enregistrez la carrière si souhaité.");
+        status(
+            ui,
+            if ui.get_quick() {
+                "Simulation sans enregistrement. Les PDF exportés ne sont pas chiffrés."
+            } else {
+                "Calcul effectué — Enregistrez la carrière si souhaité."
+            },
+        );
         Ok(())
     }
     fn save(&mut self, ui: &App, overwrite: bool) -> Result<()> {
@@ -890,13 +925,18 @@ impl State {
             .archive
             .as_ref()
             .ok_or_else(|| anyhow!("Aucun résultat."))?;
-        let id = self.db.save(
-            m,
-            a,
-            self.revision,
-            overwrite,
-            ui.get_description().as_str(),
-        )?;
+        let id = self
+            .session
+            .as_mut()
+            .context("Dossiers verrouillés.")?
+            .db
+            .save(
+                m,
+                a,
+                self.revision,
+                overwrite,
+                ui.get_description().as_str(),
+            )?;
         self.revision = Some(id);
         self.fresh = false;
         self.dirty = false;
@@ -913,7 +953,7 @@ impl State {
             .as_ref()
             .ok_or_else(|| anyhow!("Aucun résultat à exporter."))?;
         let path = FileDialog::new()
-            .set_title("Enregistrer la fiche")
+            .set_title("Exporter un PDF non chiffré — choisissez un emplacement sûr")
             .set_file_name(format!("{}.pdf", a.fiche.fichier))
             .add_filter("PDF", &["pdf"])
             .save_file();
@@ -923,12 +963,21 @@ impl State {
                     .is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case("pdf")),
                 "Choisissez l’extension .pdf"
             );
+            ensure!(!security::lock_pending(), "Session verrouillée.");
             atomic_write(&path, &exports::export_pdf(a, &self.rf))?;
             status(ui, "Document enregistré.");
         }
         Ok(())
     }
     fn action(&mut self, ui: &App, cmd: &str) -> Result<()> {
+        if ui.get_quick()
+            && !matches!(
+                cmd,
+                "new" | "calculate" | "add-period" | "pdf" | "dialog-confirm" | "dialog-cancel"
+            )
+        {
+            return Ok(());
+        }
         // Ignore all background actions while a popup is active, including stale
         // native menu events and callbacks queued before it appeared.
         let mode = ui.get_dialog_mode();
@@ -956,7 +1005,11 @@ impl State {
                 }
                 ("rename", "rename") => {
                     if let (Some(m), Some(id)) = (&self.active, self.revision) {
-                        self.db.rename(m, id, ui.get_description().as_str())?;
+                        self.session
+                            .as_mut()
+                            .context("Dossiers verrouillés.")?
+                            .db
+                            .rename(m, id, ui.get_description().as_str())?;
                         self.close_dialog(ui);
                         self.refresh_revisions(ui)?;
                         status(ui, "Description modifiée.");
@@ -975,7 +1028,13 @@ impl State {
                 if !self.validate_submission(ui, &v, false) {
                     return Ok(());
                 }
-                let p = match self.db.create_person(&v) {
+                let p = match self
+                    .session
+                    .as_mut()
+                    .context("Dossiers verrouillés.")?
+                    .db
+                    .create_person(&v)
+                {
                     Ok(p) => p,
                     Err(err) if err.is::<DuplicateMatricule>() => {
                         let mut e = ui.get_form_errors();
@@ -1070,7 +1129,7 @@ fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     }
     result
 }
-fn default_db() -> Result<PathBuf> {
+fn vault_dir() -> Result<PathBuf> {
     let root = if cfg!(windows) {
         std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
     } else {
@@ -1079,7 +1138,7 @@ fn default_db() -> Result<PathBuf> {
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
     }
     .ok_or_else(|| anyhow!("Dossier de données local introuvable."))?;
-    Ok(root.join("Carrieres LU Rust").join("dossiers.sqlite3"))
+    Ok(root.join("Carrieres LU Rust").join("coffre-v1"))
 }
 fn connect(ui: &App, state: Rc<RefCell<State>>) {
     macro_rules! handler {
@@ -1088,18 +1147,43 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
             let weak=ui.as_weak();
             ui.$name(move |$($arg),*| {
                 if let Some($u)=weak.upgrade() {
+                    if !$u.get_page().is_empty() || security::lock_pending() { return; }
                     // Native focus/menu events may be reentrant. Never panic on a
                     // RefCell borrow or allow unrelated commands to change the active dossier.
-                    if stringify!($name)!="on_action" && !$u.get_dialog_mode().is_empty() {return;}
+                    if !$u.get_dialog_mode().is_empty() {return;}
                     #[allow(unused_mut)]
                     let Ok(mut $s)=state.try_borrow_mut() else {return;};
+                    if $s.session.is_none() && !$u.get_quick() {return;}
+                    $s.security.activity();
                     let result=(||->Result<()> {$body})();
                     if let Err(e)=result {error(&$u,e);}
                 }
             });
         }}
     }
-    handler!(on_action, |s, u, cmd| { s.action(&u, cmd.as_str()) });
+    security::connect_security(ui, state.clone());
+    let weak = ui.as_weak();
+    let action_state = state.clone();
+    ui.on_action(move |cmd| {
+        let Some(ui) = weak.upgrade() else { return };
+        let Ok(mut state) = action_state.try_borrow_mut() else {
+            return;
+        };
+        // A locked draft can still be discarded on exit. Only that specific
+        // confirmation is allowed to bypass the normal workspace guard.
+        let closing = matches!(state.pending, Some(Pending::Close))
+            && matches!(cmd.as_str(), "dialog-cancel" | "dialog-confirm");
+        if security::lock_pending()
+            || (!closing
+                && (!ui.get_page().is_empty() || (state.session.is_none() && !ui.get_quick())))
+        {
+            return;
+        }
+        state.security.activity();
+        if let Err(e) = state.action(&ui, cmd.as_str()) {
+            error(&ui, e);
+        }
+    });
     handler!(on_changed, |s, u, field| {
         s.changed(&u, field.as_str());
         Ok(())
@@ -1234,7 +1318,7 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
         if !u.get_dialog_mode().is_empty() {
             return slint::CloseRequestResponse::KeepWindowShown;
         }
-        if s.dirty {
+        if s.dirty || s.security.unsaved() {
             s.ask(
                 &u,
                 Pending::Close,
@@ -1285,13 +1369,19 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         slint::platform::set_platform(Box::new(TestPlatform))?;
     }
     std::fs::create_dir_all(out)?;
-    let mut initial = State::new(Db::open(Path::new(":memory:"))?)?;
+    let temp = tempfile::tempdir()?;
+    let mut initial = State::new(temp.path().join("coffre"))?;
     let ui = App::new().map_err(renderer_startup)?;
-    initial.reset(&ui)?;
+    initial.go_home(&ui)?;
     let state = Rc::new(RefCell::new(initial));
     connect(&ui, state.clone());
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     ui.show().map_err(renderer_startup)?;
+    #[cfg(windows)]
+    if !headless {
+        windows_security::install(&ui)?;
+    }
+    security::self_test(&ui, &state, out, headless)?;
     // Real UI field properties and save actions, not just the standalone validator.
     let mut v = demo();
     state.borrow_mut().set_input(&ui, &v);
@@ -1347,6 +1437,25 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         );
         let a = state.borrow().archive.as_ref().unwrap().clone();
         ui.invoke_action("save-dialog".into());
+        if i == 0 {
+            state.borrow_mut().tick(&ui, true)?;
+            ensure!(
+                ui.get_dialog_mode().is_empty()
+                    && ui.get_results().row_count() == 0
+                    && ui.get_surname().is_empty()
+                    && !ui.get_can_export()
+                    && !ui.get_can_save(),
+                "Données accessibles après verrouillage"
+            );
+            ui.invoke_action(ss("save-new"));
+            ui.set_credential(ss(security::TEST_PASSWORD));
+            ui.invoke_security(ss("submit"));
+            ensure!(
+                ui.get_results().row_count() > 0 && ui.get_can_save() && ui.get_can_export(),
+                "Calcul non restauré"
+            );
+            ui.invoke_action(ss("save-dialog"));
+        }
         ui.set_description("Test fictif".into());
         ui.invoke_action("save-new".into());
         ensure!(
@@ -1357,7 +1466,7 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         let s = state.borrow();
         let m = s.active.clone().unwrap();
         let id = s.revision.unwrap();
-        ensure!(s.db.load(&m, id)?.fiche == a.fiche, "Archive différente");
+        ensure!(s.db()?.load(&m, id)?.fiche == a.fiche, "Archive différente");
         drop(s);
         std::fs::write(out.join(format!("test-{i}.pdf")), a.pdf)?;
         if headless && i == 0 {
@@ -1618,8 +1727,8 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         "Changement de personne confirmé"
     );
     ensure!(
-        state.borrow().db.revisions(first)?.len() == 1
-            && state.borrow().db.revisions(second)?.len() == 1,
+        state.borrow().db()?.revisions(first)?.len() == 1
+            && state.borrow().db()?.revisions(second)?.len() == 1,
         "Aucune révision créée par annulation"
     );
     ui.invoke_person_open(first.into());
@@ -1632,7 +1741,7 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     );
     {
         let s = state.borrow();
-        let revs = s.db.revisions(first)?;
+        let revs = s.db()?.revisions(first)?;
         ensure!(
             revs.len() == 2 && revs[0].numero == 2 && revs[0].description.is_empty(),
             "Nouvelle révision sans description"
@@ -1655,8 +1764,8 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     ui.invoke_action("dialog-confirm".into());
     ensure!(
         ui.get_dialog_mode().is_empty()
-            && state.borrow().db.revisions(first)?[0].description == "Révision remplacée"
-            && state.borrow().db.revisions(first)?.len() == 2,
+            && state.borrow().db()?.revisions(first)?[0].description == "Révision remplacée"
+            && state.borrow().db()?.revisions(first)?.len() == 2,
         "Remplacement confirmé"
     );
     ui.invoke_action("rename-dialog".into());
@@ -1664,7 +1773,7 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     ui.invoke_action("rename".into());
     ensure!(
         ui.get_dialog_mode().is_empty()
-            && state.borrow().db.revisions(first)?[0].description == "Nom modifié",
+            && state.borrow().db()?.revisions(first)?[0].description == "Nom modifié",
         "Description modifiée"
     );
     // Selecting an older revision while dirty must prompt, restore the selector on
@@ -1708,7 +1817,7 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     )?;
     std::fs::write(
         out.join("SUCCES.txt"),
-        "Interface Slint, calcul, SQLite, PDF : OK\nDialogue modal, navigation bloquée, annulations et révisions : OK\n",
+        "Interface Slint, calcul, SQLCipher, PDF : OK\nDialogue modal, navigation bloquée, annulations et révisions : OK\n",
     )?;
     Ok(())
 }
@@ -1802,17 +1911,14 @@ fn run() -> Result<()> {
             args[0] == "--headless-test",
         );
     }
-    let path = if args.first().is_some_and(|x| x == "--database") {
-        PathBuf::from(args.get(1).ok_or_else(|| anyhow!("Chemin requis."))?)
-    } else {
-        default_db()?
-    };
+    ensure!(args.is_empty(), "Cette version utilise un coffre chiffré distinct. L’ouverture directe d’une ancienne base est désactivée.");
     let ui = App::new().map_err(renderer_startup)?;
-    let mut state = State::new(Db::open(&path)?)?;
-    state.reset(&ui)?;
-    state.search(&ui)?;
+    let mut state = State::new(vault_dir()?)?;
+    state.go_home(&ui)?;
     connect(&ui, Rc::new(RefCell::new(state)));
     ui.show().map_err(renderer_startup)?;
+    #[cfg(windows)]
+    windows_security::install(&ui)?;
     window_event_loop(&ui)?;
     Ok(())
 }

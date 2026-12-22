@@ -22,7 +22,7 @@ pub struct PersonRow {
     pub person: Person,
     pub count: i64,
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, serde::Deserialize)]
 pub struct Archive {
     pub input: Input,
     pub fiche: Fiche,
@@ -78,95 +78,96 @@ fn person_query(conn: &Connection, m: &str) -> Result<Person> {
     .ok_or_else(|| anyhow!("Personne introuvable."))
 }
 impl Db {
-    pub fn open(path: &Path) -> Result<Self> {
-        if path != Path::new(":memory:") {
-            if let Some(p) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-                std::fs::create_dir_all(p)?;
-            }
-            if let Ok(meta) = std::fs::symlink_metadata(path) {
-                ensure!(
-                    meta.is_file() && !meta.file_type().is_symlink(),
-                    "Emplacement de base invalide."
-                );
-            }
+    pub fn memory() -> Result<Self> {
+        Self::initialize(Connection::open_in_memory()?, true)
+    }
+
+    pub(crate) fn encrypted(path: &Path, key: &[u8; 32], create: bool) -> Result<Self> {
+        use rusqlite::{ffi, OpenFlags};
+        use zeroize::Zeroizing;
+        if create {
+            std::fs::File::create_new(path)?;
         }
-        let mut conn = Connection::open(path)?;
-        conn.busy_timeout(Duration::from_secs(5))?;
-        conn.execute_batch(
-            "PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;",
+        let info = std::fs::symlink_metadata(path)?;
+        ensure!(
+            info.is_file() && (create || info.len() > 0),
+            "Base chiffrée introuvable ou vide."
+        );
+        let conn = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
-        let mut version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version == 0 {
-            let n: i64 = conn.query_row(
-                "SELECT count(*) FROM sqlite_master WHERE type='table'",
-                [],
-                |r| r.get(0),
-            )?;
-            ensure!(n == 0, "Base inconnue : aucune modification effectuée.");
+        // SQLCipher raw key syntax. Pass bytes directly, never through an SQL
+        // statement, log, process argument or connection string.
+        let mut raw = Zeroizing::new([0u8; 67]);
+        raw[..2].copy_from_slice(b"x'");
+        data_encoding::HEXLOWER.encode_mut(key, &mut raw[2..66]);
+        raw[66] = b'\'';
+        // SAFETY: this live connection is exclusively owned here. SQLCipher
+        // copies the 67 bytes during sqlite3_key.
+        let rc = unsafe { ffi::sqlite3_key(conn.handle(), raw.as_ptr().cast(), 67) };
+        ensure!(
+            rc == ffi::SQLITE_OK,
+            "Initialisation du chiffrement impossible."
+        );
+        let version: String = conn.query_row("PRAGMA cipher_version", [], |r| r.get(0))?;
+        ensure!(!version.is_empty(), "SQLCipher indisponible.");
+        conn.execute_batch("PRAGMA cipher_memory_security=ON;PRAGMA cipher_kdf_cache=OFF;")?;
+        Self::initialize(conn, create)
+    }
+
+    fn initialize(mut conn: Connection, create: bool) -> Result<Self> {
+        conn.busy_timeout(Duration::from_secs(5))?;
+        conn.execute_batch("PRAGMA foreign_keys=ON;PRAGMA trusted_schema=OFF;PRAGMA secure_delete=ON;PRAGMA temp_store=MEMORY;PRAGMA synchronous=FULL;")?;
+        if create {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            tx.execute_batch(include_str!("schema_v1.sql"))?;
+            tx.execute_batch(include_str!("schema.sql"))?;
             tx.commit()?;
-            version = 1;
         }
-        if version == 1 {
-            if path != Path::new(":memory:") {
-                let backup = path.with_extension(format!(
-                    "sqlite3.avant-rust-v2-{}.bak",
-                    Utc::now().timestamp_micros()
-                ));
-                ensure!(!backup.exists(), "Sauvegarde déjà existante.");
-                let mut dest = Connection::open(&backup)?;
-                {
-                    let b = rusqlite::backup::Backup::new(&conn, &mut dest)?;
-                    b.run_to_completion(25, Duration::from_millis(20), None)?;
-                }
-                let check: String = dest.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
-                ensure!(check == "ok", "Sauvegarde invalide.");
-            }
-            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            tx.execute_batch("ALTER TABLE dossiers ADD COLUMN naissance TEXT NOT NULL DEFAULT ''; ALTER TABLE dossiers ADD COLUMN prochain_numero INTEGER NOT NULL DEFAULT 1 CHECK(prochain_numero>=1); ALTER TABLE revisions ADD COLUMN numero INTEGER NOT NULL DEFAULT 1 CHECK(numero>=1); ALTER TABLE revisions ADD COLUMN description TEXT NOT NULL DEFAULT '' CHECK(length(description)<=200); ALTER TABLE revisions ADD COLUMN modifie_utc TEXT NOT NULL DEFAULT '';")?;
-            let ids = {
-                let mut s = tx.prepare("SELECT matricule FROM dossiers")?;
-                let rows = s
-                    .query_map([], |r| r.get::<_, String>(0))?
-                    .collect::<rusqlite::Result<Vec<_>>>()?;
-                rows
-            };
-            for m in ids {
-                let rr = {
-                    let mut s = tx.prepare(
-                        "SELECT id,entrees FROM revisions WHERE matricule=? ORDER BY id",
-                    )?;
-                    let rows = s
-                        .query_map([&m], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
-                        .collect::<rusqlite::Result<Vec<_>>>()?;
-                    rows
-                };
-                let latest = rr
-                    .last()
-                    .ok_or_else(|| anyhow!("Dossier ancien sans identité complète."))?;
-                let input: Input = serde_json::from_str(&latest.1)?;
-                let p = input.person()?;
-                ensure!(p.matricule == m, "Identité incohérente.");
-                for (i, (id, _)) in rr.iter().enumerate() {
-                    tx.execute(
-                        "UPDATE revisions SET numero=?,modifie_utc=cree_utc WHERE id=?",
-                        params![i as i64 + 1, id],
-                    )?;
-                }
-                tx.execute("UPDATE dossiers SET naissance=?,nom=?,prenom=?,nom_recherche=?,prenom_recherche=?,prochain_numero=? WHERE matricule=?",params![p.naissance,p.nom,p.prenom,normalize(&p.nom),normalize(&p.prenom),rr.len() as i64+1,m])?;
-            }
-            tx.execute_batch("CREATE UNIQUE INDEX revisions_numero ON revisions(matricule,numero); PRAGMA user_version=2;")?;
-            let conflicts: i64 =
-                tx.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| {
-                    r.get(0)
-                })?;
-            ensure!(conflicts == 0, "Références invalides.");
-            tx.commit()?;
-            version = 2;
-        }
-        ensure!(version == 2, "Version de base non prise en charge.");
-        Ok(Self { conn })
+        let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        ensure!(version == 3, "Format de base chiffrée incompatible.");
+        let db = Self { conn };
+        db.minutes()?;
+        Ok(db)
+    }
+
+    pub fn minutes(&self) -> Result<i32> {
+        Ok(self
+            .conn
+            .query_row("SELECT minutes FROM settings WHERE id=1", [], |r| r.get(0))?)
+    }
+    pub fn set_minutes(&self, n: i32) -> Result<()> {
+        self.conn
+            .execute("UPDATE settings SET minutes=? WHERE id=1", [n])?;
+        Ok(())
+    }
+    pub(crate) fn verify(&self) -> Result<()> {
+        let integrity: String = self
+            .conn
+            .query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        ensure!(
+            integrity == "ok"
+                && !self
+                    .conn
+                    .prepare("PRAGMA cipher_integrity_check")?
+                    .exists([])?
+                && !self.conn.prepare("PRAGMA foreign_key_check")?.exists([])?,
+            "Base endommagée."
+        );
+        Ok(())
+    }
+
+    pub(crate) fn snapshot(&self, write: impl FnOnce() -> Result<()>) -> Result<()> {
+        // DELETE journalling + exclusive transaction: no pending WAL and no
+        // concurrent writer while the encrypted file is being copied.
+        let mode: String = self
+            .conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
+        ensure!(mode == "delete", "Mode de journal incompatible.");
+        self.conn.execute_batch("BEGIN EXCLUSIVE")?;
+        let result = write();
+        self.conn.execute_batch("ROLLBACK")?;
+        result
     }
     pub fn create_person(&mut self, v: &Input) -> Result<Person> {
         let p = v.person()?;
@@ -287,14 +288,13 @@ impl Db {
         }
         let now = timestamp();
         let h = catalogue_hash();
-        // Schema v2 requires a non-null legacy blob. Never read or generate a workbook.
         let id = if overwrite {
             let id = parent.ok_or_else(|| anyhow!("Aucune révision ouverte."))?;
             tx.execute(
                 "UPDATE revisions SET parent_id=NULL WHERE matricule=? AND parent_id=?",
                 params![m, id],
             )?;
-            tx.execute("UPDATE revisions SET modifie_utc=?,description=?,moteur=?,reference_statutaire=?,hash_catalogue=?,entrees=?,fiche=?,resultat=?,pdf=?,xlsx=X'' WHERE matricule=? AND id=?",params![now,desc,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf,m,id])?;
+            tx.execute("UPDATE revisions SET modifie_utc=?,description=?,moteur=?,reference_statutaire=?,hash_catalogue=?,entrees=?,fiche=?,resultat=?,pdf=? WHERE matricule=? AND id=?",params![now,desc,"rust-slint-0.2","2026-08-01",h,i,f,r,a.pdf,m,id])?;
             id
         } else {
             let num: i64 = tx.query_row(
@@ -302,7 +302,7 @@ impl Db {
                 [m],
                 |r| r.get(0),
             )?;
-            tx.execute("INSERT INTO revisions(matricule,parent_id,numero,description,cree_utc,modifie_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,X'')",params![m,parent,num,desc,now,now,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf])?;
+            tx.execute("INSERT INTO revisions(matricule,parent_id,numero,description,cree_utc,modifie_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",params![m,parent,num,desc,now,now,"rust-slint-0.2","2026-08-01",h,i,f,r,a.pdf])?;
             let id = tx.last_insert_rowid();
             tx.execute(
                 "UPDATE dossiers SET prochain_numero=prochain_numero+1 WHERE matricule=?",

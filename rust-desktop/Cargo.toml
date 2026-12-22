@@ -1,6 +1,6 @@
 [package]
 name = "carrieres-lu-rust"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2021"
 
 [dependencies]
@@ -9,25 +9,43 @@ chrono = { version = "0.4", features = ["serde"] }
 csv = "1.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher"] }
 sha2 = "0.10"
 unicode-normalization = "0.1"
-slint = { version = "=1.12.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+slint = { version = "=1.12.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2", "raw-window-handle-06"] }
 rfd = "0.15"
 url = "2"
 open = "5"
+argon2 = { version = "0.5", features = ["zeroize"] }
+chacha20poly1305 = "0.10"
+zeroize = "1"
+data-encoding = "2"
+hkdf = "0.12"
+hmac = "0.12"
+tempfile = "3"
+arboard = { version = "3", default-features = false }
 
 # On Windows prefer GPU rendering; retain the software renderer as fallback.
 [target.'cfg(windows)'.dependencies]
 slint = { version = "=1.12.1", default-features = false, features = ["renderer-femtovg"] }
 
-[build-dependencies]
-slint-build = "=1.12.1"
-
-[dev-dependencies]
-tempfile = "3"
+rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }
+raw-window-handle = "0.6"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_Xps",
+  "Win32_System_RemoteDesktop", "Win32_UI_Controls_Dialogs",
+  "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"
+] }
 
 [profile.release]
 strip = true
 lto = "thin"
 
+# Keep password derivation responsive in the debug UI and its tests.
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
+
+[build-dependencies]
+slint-build = "=1.12.1"

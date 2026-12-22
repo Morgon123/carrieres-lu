@@ -58,7 +58,7 @@ fn archive(v: &Input, rf: &Ref) -> Archive {
 }
 #[test]
 fn revisions() {
-    let mut db = Db::open(Path::new(":memory:")).unwrap();
+    let mut db = Db::memory().unwrap();
     let rf = Ref::new().unwrap();
     let v = sample();
     let a = archive(&v, &rf);
@@ -138,44 +138,6 @@ fn validation() {
     }
     assert!(parse_date("29022000").is_ok());
     assert!(parse_date("29-02-1900").is_err());
-}
-#[test]
-fn database_v1_migration() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("old.sqlite3");
-    let v = sample();
-    let rf = Ref::new().unwrap();
-    let a = archive(&v, &rf);
-    {
-        let c = rusqlite::Connection::open(&path).unwrap();
-        c.execute_batch(include_str!("../src/schema_v1.sql"))
-            .unwrap();
-        c.execute("INSERT INTO dossiers(matricule,nom,prenom,nom_recherche,prenom_recherche) VALUES (?,?,?,?,?)",rusqlite::params![v.matricule,v.nom,v.prenom,"exemple","elodie"]).unwrap();
-        c.execute("INSERT INTO revisions(matricule,cree_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx) VALUES (?,?,?,?,?,?,?,?,?,?)",rusqlite::params![v.matricule,"2026-01-01T00:00:00Z","python","2026-08-01","hash",serde_json::to_string(&a.input).unwrap(),serde_json::to_string(&a.fiche).unwrap(),serde_json::to_string(&a.result).unwrap(),a.pdf,b"PK-legacy".as_slice()]).unwrap();
-    }
-    let mut db = Db::open(&path).unwrap();
-    let rev = db.revisions(&v.matricule).unwrap();
-    assert_eq!(rev[0].numero, 1);
-    assert_eq!(rev[0].cree_utc, rev[0].modifie_utc);
-    assert_eq!(db.load(&v.matricule, rev[0].id).unwrap().fiche, a.fiche);
-    let id = db.save(&v.matricule, &a, None, false, "").unwrap();
-    let conn = rusqlite::Connection::open(&path).unwrap();
-    let legacy_blob = |id| {
-        conn.query_row("SELECT xlsx FROM revisions WHERE id=?", [id], |r| {
-            r.get::<_, Vec<u8>>(0)
-        })
-        .unwrap()
-    };
-    assert_eq!(legacy_blob(rev[0].id), b"PK-legacy");
-    assert!(legacy_blob(id).is_empty());
-    db.save(&v.matricule, &a, Some(rev[0].id), true, "")
-        .unwrap();
-    assert!(legacy_blob(rev[0].id).is_empty());
-    assert!(std::fs::read_dir(dir.path()).unwrap().any(|e| e
-        .unwrap()
-        .path()
-        .extension()
-        .is_some_and(|s| s == "bak")));
 }
 #[test]
 fn documents() {
