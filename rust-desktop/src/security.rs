@@ -1,5 +1,6 @@
 use super::*;
 use carrieres_lu_rust::vault::{self, Sealed};
+use native_dialog::{Choice, Dialog};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::time::{Duration, Instant};
@@ -19,6 +20,7 @@ struct Draft {
 pub(super) struct Security {
     dir: PathBuf,
     timer: slint::Timer,
+    dialog: Option<Dialog>,
     timeout: Duration,
     last: Instant,
     failures: u32,
@@ -33,6 +35,7 @@ impl Security {
         Self {
             dir,
             timer: slint::Timer::default(),
+            dialog: None,
             timeout: Duration::from_secs(900),
             last: Instant::now(),
             failures: 0,
@@ -41,6 +44,12 @@ impl Security {
             draft: None,
             unsaved: false,
             clipboard: None,
+        }
+    }
+    #[cfg(windows)]
+    pub fn foreground_input(&mut self) {
+        if self.dialog.is_none() && self.last.elapsed() < self.timeout {
+            self.activity();
         }
     }
     pub fn activity(&mut self) {
@@ -115,6 +124,7 @@ fn new_password(ui: &App) -> Result<Zeroizing<String>> {
 }
 impl State {
     pub(super) fn go_home(&mut self, ui: &App) -> Result<()> {
+        self.dismiss_chooser(ui);
         page(ui, "home");
         self.session = None;
         self.security.pending = None;
@@ -286,39 +296,7 @@ impl State {
                     !self.dirty,
                     "Enregistrez ou abandonnez d’abord les modifications."
                 );
-                if let Some(path) = FileDialog::new()
-                    .set_title("Restaurer une sauvegarde chiffrée")
-                    .add_filter("Carrières LU", &["clubak"])
-                    .pick_file()
-                {
-                    ensure!(!lock_pending(), "Session verrouillée.");
-                    let by_key = ui.get_by_key();
-                    let existing = self.session.as_ref();
-                    let previous = self
-                        .security
-                        .attempt(|| Vault::restore(&dir, &path, &cred, by_key, existing))?;
-                    let old = existing.map(Vault::database_path);
-                    self.security.draft = None;
-                    self.security.unsaved = false;
-                    self.go_home(ui)?;
-                    if let Some(old) = old {
-                        let _ = std::fs::remove_file(old);
-                    }
-                    let msg = match previous {
-                        Some(path) => format!(
-                            "Restauration réussie. Copie de sécurité dans {}",
-                            path.display()
-                        ),
-                        None => {
-                            "Restauration réussie. Utilisez les accès de la sauvegarde.".to_owned()
-                        }
-                    };
-                    if by_key {
-                        page(ui, "recover");
-                        ui.set_credential(ss(cred.as_str()));
-                    }
-                    ui.set_notice(ss(msg));
-                }
+                self.choose(ui, Choice::Restore)?;
             }
             _ => {}
         }
@@ -326,10 +304,21 @@ impl State {
     }
     fn security_command(&mut self, ui: &App, cmd: &str) -> Result<()> {
         let current = ui.get_page();
+        if self.security.dialog.is_some() && cmd != "lock" {
+            return Ok(());
+        }
         self.security.activity();
         ui.set_security_error(ss(""));
         match cmd {
             "submit" => self.submit_access(ui)?,
+            "privacy" if current == "home" || current.is_empty() => page(ui, "privacy"),
+            "privacy-back" if current == "privacy" => {
+                if self.session.is_some() || ui.get_quick() {
+                    page(ui, "");
+                } else {
+                    self.go_home(ui)?;
+                }
+            }
             "cancel" => {
                 self.security.pending = None;
                 self.security.clear_clipboard();
@@ -366,22 +355,7 @@ impl State {
                 page(ui, cmd);
             }
             "backup" if current.is_empty() && self.session.is_some() => {
-                if let Some(p) = FileDialog::new()
-                    .set_title("Sauvegarder les dossiers enregistrés")
-                    .set_file_name(format!(
-                        "CarrieresLU-{}.clubak",
-                        chrono::Local::now().format("%Y%m%d-%H%M%S")
-                    ))
-                    .add_filter("Carrières LU", &["clubak"])
-                    .save_file()
-                {
-                    ensure!(!lock_pending(), "Session verrouillée.");
-                    self.session
-                        .as_ref()
-                        .context("Dossiers verrouillés.")?
-                        .backup(&p)?;
-                    status(ui,"Sauvegarde chiffrée terminée. Seules les données enregistrées sont incluses.");
-                }
+                self.choose(ui, Choice::Backup)?;
             }
             "copy" | "save-key" | "print"
                 if current == "key" && self.security.pending.is_some() =>
@@ -394,31 +368,134 @@ impl State {
                             Some((Sha256::digest(code.as_bytes()).into(), Instant::now()));
                         ui.set_notice(ss("Clé copiée. Le presse-papiers sera vidé après 45 secondes si la clé y figure toujours."));
                     }
-                    "save-key" => {
-                        if let Some(p) = FileDialog::new()
-                            .set_title("Conserver la clé séparément de la sauvegarde")
-                            .set_file_name("CarrieresLU-cle-recuperation.txt")
-                            .add_filter("Texte", &["txt"])
-                            .save_file()
-                        {
-                            ensure!(!lock_pending(), "Session verrouillée.");
-                            ensure!(
-                                p.extension().is_some_and(|s| s.eq_ignore_ascii_case("txt")),
-                                "Choisissez un fichier .txt."
-                            );
-                            let text=Zeroizing::new(format!("Carrières LU — Clé de récupération personnelle\r\n{code}\r\nConservez cette clé séparément de vos dossiers et sauvegardes.\r\n"));
-                            atomic_write(&p, text.as_bytes())?;
-                            ui.set_notice(ss(
-                                "Clé enregistrée en clair. Conservez le fichier en lieu sûr.",
-                            ));
-                        }
-                    }
+                    "save-key" => self.choose(ui, Choice::SaveKey)?,
                     #[cfg(windows)]
-                    "print" => windows_security::print_key(code.as_str())?,
+                    "print" => self.choose(ui, Choice::Print)?,
                     _ => {}
                 }
             }
             _ => {}
+        }
+        Ok(())
+    }
+    pub(super) fn start_export(&mut self, ui: &App) -> Result<()> {
+        let a = self
+            .archive
+            .as_ref()
+            .context("Aucun résultat à exporter.")?;
+        let employee = a.input.statut == "EMPLOYE";
+        self.choose(ui, Choice::Pdf { employee })
+    }
+    fn choose(&mut self, ui: &App, kind: Choice) -> Result<()> {
+        ensure!(
+            self.security.dialog.is_none(),
+            "Un dialogue est déjà ouvert."
+        );
+        self.security.dialog = Some(Dialog::start(kind)?);
+        ui.set_dialog_busy(true);
+        Ok(())
+    }
+    fn dismiss_chooser(&mut self, ui: &App) {
+        self.security.dialog = None;
+        ui.set_dialog_busy(false);
+    }
+    fn poll_chooser(&mut self, ui: &App) -> Result<()> {
+        let Some(dialog) = &self.security.dialog else {
+            return Ok(());
+        };
+        let response = dialog.poll(ui);
+        if matches!(response, Ok(None)) {
+            return Ok(());
+        }
+        self.dismiss_chooser(ui);
+        let Some((kind, Some(path))) = response? else {
+            ui.set_credential(ss(""));
+            return Ok(());
+        };
+        ensure!(!lock_pending(), "Session verrouillée.");
+        match kind {
+            Choice::Pdf { .. } => {
+                ensure!(
+                    path.extension()
+                        .is_some_and(|s| s.eq_ignore_ascii_case("pdf")),
+                    "Choisissez l’extension .pdf"
+                );
+                let a = self
+                    .archive
+                    .as_ref()
+                    .context("Aucun résultat à exporter.")?;
+                let data = exports::export_pdf(a, &self.rf)?;
+                ensure!(!lock_pending(), "Session verrouillée.");
+                atomic_write(&path, &data)?;
+                status(
+                    ui,
+                    "PDF enregistré en clair. Réservez-le aux destinataires autorisés.",
+                );
+            }
+            Choice::Backup => {
+                self.session
+                    .as_ref()
+                    .context("Dossiers verrouillés.")?
+                    .backup(&path)?;
+                status(
+                    ui,
+                    "Sauvegarde chiffrée terminée. Seules les données enregistrées sont incluses.",
+                );
+            }
+            Choice::SaveKey => {
+                ensure!(
+                    ui.get_page() == "key" && self.security.pending.is_some(),
+                    "Session expirée."
+                );
+                ensure!(
+                    path.extension()
+                        .is_some_and(|s| s.eq_ignore_ascii_case("txt")),
+                    "Choisissez un fichier .txt."
+                );
+                let code = ui.get_recovery();
+                let text=Zeroizing::new(format!("Carrières LU — Clé de récupération personnelle\r\n{code}\r\nConservez cette clé séparément de vos dossiers et sauvegardes.\r\n"));
+                atomic_write(&path, text.as_bytes())?;
+                ui.set_notice(ss(
+                    "Clé enregistrée en clair. Conservez le fichier en lieu sûr.",
+                ));
+            }
+            Choice::Restore => {
+                ensure!(
+                    ui.get_page() == "restore"
+                        && !self.dirty
+                        && (self.session.is_none() || ui.get_acknowledged()),
+                    "Restauration annulée."
+                );
+                let dir = self.security.dir.clone();
+                let cred = Zeroizing::new(ui.get_credential().to_string());
+                ui.set_credential(ss(""));
+                let by_key = ui.get_by_key();
+                let existing = self.session.as_ref();
+                let previous = self
+                    .security
+                    .attempt(|| Vault::restore(&dir, &path, &cred, by_key, existing))?;
+                let old = existing.map(Vault::database_path);
+                self.security.draft = None;
+                self.security.unsaved = false;
+                self.go_home(ui)?;
+                if let Some(old) = old {
+                    let _ = std::fs::remove_file(old);
+                }
+                let msg = match previous {
+                    Some(path) => format!(
+                        "Restauration réussie. Copie de sécurité dans {}",
+                        path.display()
+                    ),
+                    None => "Restauration réussie. Utilisez les accès de la sauvegarde.".to_owned(),
+                };
+                if by_key {
+                    page(ui, "recover");
+                    ui.set_credential(ss(cred.as_str()));
+                }
+                ui.set_notice(ss(msg));
+            }
+            #[cfg(windows)]
+            Choice::Print => unreachable!(),
         }
         Ok(())
     }
@@ -430,6 +507,10 @@ impl State {
         {
             self.security.clear_clipboard();
         }
+        if force && ui.get_quick() {
+            self.dismiss_chooser(ui);
+            return Ok(());
+        }
         if !ui.get_quick()
             && (force
                 || (self.security.last.elapsed() >= self.security.timeout
@@ -439,6 +520,12 @@ impl State {
         {
             self.lock(ui)?;
             self.security.activity();
+        } else if let Err(e) = self.poll_chooser(ui) {
+            if ui.get_page().is_empty() {
+                return Err(e);
+            }
+            ui.set_security_error(ss(e.to_string()));
+            ui.set_credential(ss(""));
         }
         Ok(())
     }
@@ -513,6 +600,17 @@ pub(super) fn connect_security(ui: &App, state: Rc<RefCell<State>>) {
 }
 // Only used by the self-test in a fresh temporary directory.
 pub(super) const TEST_PASSWORD: &str = "phrase de démonstration temporaire";
+pub(super) fn test_export(s: &mut State, ui: &App, path: PathBuf) -> Result<()> {
+    let (dialog, reply) = Dialog::simulated(Choice::Pdf {
+        employee: ui.get_status_index() == 1,
+    });
+    s.security.dialog = Some(dialog);
+    ui.set_dialog_busy(true);
+    ensure!(reply(path.clone()), "Dialogue interrompu.");
+    s.tick(ui, false)?;
+    ensure!(!ui.get_dialog_busy() && path.exists(), "PDF manquant.");
+    Ok(())
+}
 pub(super) fn self_test(
     ui: &App,
     state: &Rc<RefCell<State>>,
@@ -529,6 +627,11 @@ pub(super) fn self_test(
     let password = TEST_PASSWORD;
     let next = "nouveau secret de test";
     snap("accueil")?;
+    action("privacy");
+    ensure!(ui.get_page() == "privacy", "Notice inaccessible.");
+    snap("confidentialite")?;
+    action("privacy-back");
+    ensure!(ui.get_page() == "home", "Retour impossible.");
     action("quick");
     state.borrow_mut().set_input(ui, &demo());
     ui.set_surname(ss(""));
@@ -546,6 +649,10 @@ pub(super) fn self_test(
     ui.invoke_action(ss("save-person"));
     ensure!(!ui.get_saved_person(), "Enregistrement non autorisé.");
     snap("simulation")?;
+    action("privacy");
+    action("privacy-back");
+    ensure!(ui.get_quick() && ui.get_can_export(), "Simulation perdue.");
+    test_export(&mut state.borrow_mut(), ui, out.join("simulation.pdf"))?;
     action("home");
     ui.invoke_action(ss("dialog-confirm"));
     action("setup");
@@ -579,6 +686,14 @@ pub(super) fn self_test(
     action("submit");
     ui.set_surname(ss("Champ temporaire"));
     ui.invoke_changed(ss("surname"));
+    let late = out.join("annule.clubak");
+    let (dialog, reply) = Dialog::simulated(Choice::Backup);
+    state.borrow_mut().security.dialog = Some(dialog);
+    ui.set_dialog_busy(true);
+    snap("dialogue-natif")?;
+    action("change");
+    ensure!(ui.get_page().is_empty(), "Commande concurrente acceptée.");
+    ensure!(reply(late.clone()), "Réponse perdue.");
     {
         let mut s = state.borrow_mut();
         s.security.last = Instant::now() - Duration::from_secs(61);
@@ -590,6 +705,10 @@ pub(super) fn self_test(
             && ui.get_surname().is_empty()
             && ui.get_people().row_count() == 0,
         "Verrouillage incomplet"
+    );
+    ensure!(
+        !ui.get_dialog_busy() && !late.exists(),
+        "Sauvegarde après expiration."
     );
     snap("verrouillage")?;
     ui.set_credential(ss(password));
@@ -611,27 +730,60 @@ pub(super) fn self_test(
     action("renew");
     ui.set_credential(ss(password));
     action("submit");
+    let (dialog, reply) = Dialog::simulated(Choice::SaveKey);
+    state.borrow_mut().security.dialog = Some(dialog);
+    ui.set_dialog_busy(true);
+    state.borrow_mut().tick(ui, true)?;
+    ensure!(
+        ui.get_recovery().is_empty() && !ui.get_unlocked(),
+        "Clé encore visible."
+    );
+    ui.set_credential(ss(password));
+    action("submit");
+    ensure!(
+        !reply(out.join("annule.txt")),
+        "Réponse tardive acceptée après déverrouillage."
+    );
+    action("renew");
+    ui.set_credential(ss(password));
+    action("submit");
     ui.set_acknowledged(true);
     action("submit");
     ensure!(ui.get_page().is_empty(), "Renouvellement impossible.");
     #[cfg(windows)]
     if !headless {
         let listener = windows_security::Listener::install()?;
+        let (dialog, reply) = Dialog::simulated(Choice::Restore);
+        state.borrow_mut().security.dialog = Some(dialog);
+        ui.set_dialog_busy(true);
         listener.simulate_lock();
         let mut s = state.borrow_mut();
         let requested = windows_security::poll(&mut s.security);
         ensure!(requested, "Notification Windows non reçue.");
         s.tick(ui, requested)?;
-        ensure!(!ui.get_unlocked(), "Verrouillage Windows non appliqué.");
+        ensure!(
+            !ui.get_unlocked() && !ui.get_dialog_busy() && !reply(late),
+            "Verrouillage Windows non appliqué."
+        );
         drop(s);
         ui.set_credential(ss(password));
         action("submit");
     }
+    action("privacy");
+    ensure!(
+        ui.get_page() == "privacy",
+        "Notice inaccessible depuis les dossiers."
+    );
     action("lock");
+    action("privacy-back");
+    ensure!(
+        !ui.get_unlocked() && ui.get_page() == "home",
+        "Retour après verrouillage."
+    );
     ui.set_credential(ss(password));
     action("submit");
     ensure!(ui.get_unlocked(), "Déverrouillage impossible.");
     state.borrow_mut().reset(ui)?;
-    std::fs::write(out.join("SECURITE.txt"),"Simulation rapide, SQLCipher, verrouillage, brouillon chiffré, mot de passe et récupération OK\n")?;
+    std::fs::write(out.join("SECURITE.txt"),"Simulation rapide, notice, SQLCipher, verrouillage pendant un dialogue, réponses tardives, brouillon chiffré, mot de passe et récupération OK\n")?;
     Ok(())
 }

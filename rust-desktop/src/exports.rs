@@ -228,17 +228,15 @@ impl Pdf {
 }
 const PDF_HEADER: &[u8] = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n%Carrieres-LU-layout-2\n";
 
-/// Reformat older structured snapshots without simulating a career again or
-/// changing the database. Keep the original file for unsupported archives.
-pub fn export_pdf<'a>(a: &'a crate::database::Archive, rf: &Ref) -> std::borrow::Cow<'a, [u8]> {
-    if !a.pdf.starts_with(PDF_HEADER) && a.fiche.conditions_structure.is_some() {
-        if let Ok(bytes) =
-            validate(&a.input, rf).and_then(|(_, d)| pdf(&d, &a.result, &a.fiche, rf))
-        {
-            return std::borrow::Cow::Owned(bytes);
-        }
-    }
-    std::borrow::Cow::Borrowed(&a.pdf)
+/// Render only the selected snapshot's visible data. Archived PDF bytes may
+/// contain metadata or attachments and must never be copied into an export.
+pub fn export_pdf(a: &crate::database::Archive, rf: &Ref) -> Result<Vec<u8>> {
+    anyhow::ensure!(
+        a.fiche.conditions_structure.is_some(),
+        "Cette révision ne contient pas les conditions nécessaires à l’export."
+    );
+    let (_, d) = validate(&a.input, rf)?;
+    pdf(&d, &a.result, &a.fiche, rf)
 }
 
 pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
@@ -371,10 +369,20 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
         p.new_page();
         p.paragraph("Bases légales", true, 13.0, dark, None);
         p.paragraph(&c.introduction, false, 10.0, muted, None);
+        let sources = rows("references_legales.csv")?;
         for r in &c.rubriques {
             p.paragraph(&r.titre, true, 11.0, dark, None);
             for l in &r.references {
-                p.paragraph(&l.libelle, false, 10.0, "0.12 0.36 0.46", Some(&l.url));
+                p.paragraph(
+                    &l.libelle,
+                    false,
+                    10.0,
+                    "0.12 0.36 0.46",
+                    sources
+                        .iter()
+                        .any(|source| source["url"] == l.url)
+                        .then_some(l.url.as_str()),
+                );
             }
             if !r.note.is_empty() {
                 p.paragraph(&r.note, false, 10.0, muted, None);

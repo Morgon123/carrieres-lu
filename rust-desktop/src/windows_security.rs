@@ -39,7 +39,7 @@ pub fn poll(security: &mut Security) -> bool {
         {
             let win = GetActiveWindow();
             if !win.is_null() && GetForegroundWindow() == win {
-                security.activity();
+                security.foreground_input();
             }
         }
     }
@@ -133,11 +133,14 @@ unsafe extern "system" fn events(
 
 // Send the key directly to the chosen printer. No temporary text/PDF file,
 // shell invocation, command-line argument or sensitive print-job title.
-pub fn print_key(code: &str) -> Result<()> {
+pub fn print_key(
+    cancelled: &AtomicBool,
+    request: impl FnOnce() -> Option<zeroize::Zeroizing<String>>,
+) -> Result<()> {
+    let active = || !pending() && !cancelled.load(Ordering::Acquire);
     let mut dlg = PRINTDLGW {
         lStructSize: std::mem::size_of::<PRINTDLGW>() as u32,
-        // SAFETY: the active GUI window owns the synchronous dialog.
-        hwndOwner: unsafe { GetActiveWindow() },
+        // This worker owns the dialog and all GDI objects on this thread.
         Flags: PD_RETURNDC
             | PD_USEDEVMODECOPIESANDCOLLATE
             | PD_NOPAGENUMS
@@ -192,28 +195,35 @@ pub fn print_key(code: &str) -> Result<()> {
         } else {
             SelectObject(dc, font)
         };
-        let started = !pending() && StartDocW(dc, &doc) > 0;
-        let ok = started
-            && StartPage(dc) > 0
-            && [
-                "Carrières LU — Clé de récupération",
-                code,
-                "Conservez cette clé en lieu sûr, séparément des sauvegardes.",
-            ]
-            .iter()
-            .enumerate()
-            .all(|(i, line)| {
-                let wide = zeroize::Zeroizing::new(line.encode_utf16().collect::<Vec<_>>());
-                TextOutW(
-                    dc,
-                    dpi / 2,
-                    dpi / 2 + i as i32 * dpi / 2,
-                    wide.as_ptr(),
-                    wide.len() as i32,
-                ) != 0
-            })
-            && EndPage(dc) > 0
-            && EndDoc(dc) > 0;
+        // A virtual printer may display a second dialog during StartDocW.
+        // Ask the UI for the key only after the printer is ready.
+        let started = active() && StartDocW(dc, &doc) > 0;
+        let ready = started && active() && StartPage(dc) > 0 && active();
+        let code = if ready { request() } else { None };
+        let ok = code.as_ref().is_some_and(|code| {
+            active()
+                && [
+                    "Carrières LU — Clé de récupération",
+                    code.as_str(),
+                    "Conservez cette clé en lieu sûr, séparément des sauvegardes.",
+                ]
+                .iter()
+                .enumerate()
+                .all(|(i, line)| {
+                    let wide = zeroize::Zeroizing::new(line.encode_utf16().collect::<Vec<_>>());
+                    TextOutW(
+                        dc,
+                        dpi / 2,
+                        dpi / 2 + i as i32 * dpi / 2,
+                        wide.as_ptr(),
+                        wide.len() as i32,
+                    ) != 0
+                })
+                && active()
+                && EndPage(dc) > 0
+                && active()
+                && EndDoc(dc) > 0
+        });
         if started && !ok {
             AbortDoc(dc);
         }

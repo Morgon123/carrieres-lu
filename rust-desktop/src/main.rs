@@ -1,4 +1,5 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod native_dialog;
 mod security;
 #[cfg(windows)]
 mod windows_security;
@@ -947,28 +948,6 @@ impl State {
         status(ui, "Carrière enregistrée.");
         Ok(())
     }
-    fn export(&self, ui: &App) -> Result<()> {
-        let a = self
-            .archive
-            .as_ref()
-            .ok_or_else(|| anyhow!("Aucun résultat à exporter."))?;
-        let path = FileDialog::new()
-            .set_title("Exporter un PDF non chiffré — choisissez un emplacement sûr")
-            .set_file_name(format!("{}.pdf", a.fiche.fichier))
-            .add_filter("PDF", &["pdf"])
-            .save_file();
-        if let Some(path) = path {
-            ensure!(
-                path.extension()
-                    .is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case("pdf")),
-                "Choisissez l’extension .pdf"
-            );
-            ensure!(!security::lock_pending(), "Session verrouillée.");
-            atomic_write(&path, &exports::export_pdf(a, &self.rf))?;
-            status(ui, "Document enregistré.");
-        }
-        Ok(())
-    }
     fn action(&mut self, ui: &App, cmd: &str) -> Result<()> {
         if ui.get_quick()
             && !matches!(
@@ -1099,7 +1078,7 @@ impl State {
                     self.request_delete_person(ui, &m);
                 }
             }
-            "pdf" => self.export(ui)?,
+            "pdf" => self.start_export(ui)?,
             _ => {}
         }
         Ok(())
@@ -1108,26 +1087,11 @@ impl State {
 fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
     let parent = path.parent().unwrap_or(Path::new("."));
-    let tmp = parent.join(format!(
-        ".carrieres-{}-{}.tmp",
-        std::process::id(),
-        chrono::Utc::now().timestamp_micros()
-    ));
-    let result = (|| -> Result<()> {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
-        file.write_all(data)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&tmp, path)?;
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(tmp);
-    }
-    result
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    tmp.write_all(data)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(path)?;
+    Ok(())
 }
 fn vault_dir() -> Result<PathBuf> {
     let root = if cfg!(windows) {
@@ -1147,7 +1111,7 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
             let weak=ui.as_weak();
             ui.$name(move |$($arg),*| {
                 if let Some($u)=weak.upgrade() {
-                    if !$u.get_page().is_empty() || security::lock_pending() { return; }
+                    if $u.get_dialog_busy() || !$u.get_page().is_empty() || security::lock_pending() { return; }
                     // Native focus/menu events may be reentrant. Never panic on a
                     // RefCell borrow or allow unrelated commands to change the active dossier.
                     if !$u.get_dialog_mode().is_empty() {return;}
@@ -1173,7 +1137,8 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
         // confirmation is allowed to bypass the normal workspace guard.
         let closing = matches!(state.pending, Some(Pending::Close))
             && matches!(cmd.as_str(), "dialog-cancel" | "dialog-confirm");
-        if security::lock_pending()
+        if ui.get_dialog_busy()
+            || security::lock_pending()
             || (!closing
                 && (!ui.get_page().is_empty() || (state.session.is_none() && !ui.get_quick())))
         {
@@ -1315,7 +1280,7 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
         let Ok(mut s) = state.try_borrow_mut() else {
             return slint::CloseRequestResponse::KeepWindowShown;
         };
-        if !u.get_dialog_mode().is_empty() {
+        if u.get_dialog_busy() || !u.get_dialog_mode().is_empty() {
             return slint::CloseRequestResponse::KeepWindowShown;
         }
         if s.dirty || s.security.unsaved() {
@@ -1464,7 +1429,11 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         let id = s.revision.unwrap();
         ensure!(s.db()?.load(&m, id)?.fiche == a.fiche, "Archive différente");
         drop(s);
-        std::fs::write(out.join(format!("test-{i}.pdf")), a.pdf)?;
+        security::test_export(
+            &mut state.borrow_mut(),
+            &ui,
+            out.join(format!("test-{i}.pdf")),
+        )?;
         if headless && i == 0 {
             for tab in 0..4 {
                 ui.set_tab(tab);

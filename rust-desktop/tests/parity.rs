@@ -144,12 +144,24 @@ fn documents() {
     let rf = Ref::new().unwrap();
     let a = archive(&sample(), &rf);
     assert!(a.pdf.starts_with(b"%PDF-"));
-    assert_eq!(exports::export_pdf(&a, &rf).as_ref(), a.pdf);
+    assert_eq!(exports::export_pdf(&a, &rf).unwrap(), a.pdf);
     let mut old = a.clone();
     old.pdf = b"%PDF-legacy".to_vec();
-    assert_eq!(exports::export_pdf(&old, &rf).as_ref(), a.pdf);
+    assert_eq!(exports::export_pdf(&old, &rf).unwrap(), a.pdf);
+    old.pdf = a.pdf.clone();
+    old.pdf.extend_from_slice(b"/Author (Confidentiel)");
+    assert_eq!(exports::export_pdf(&old, &rf).unwrap(), a.pdf);
+    let links = &mut old.fiche.conditions_structure.as_mut().unwrap().rubriques;
+    links
+        .iter_mut()
+        .flat_map(|r| &mut r.references)
+        .next()
+        .unwrap()
+        .url = "https://legilux.public.lu/?Confidentiel".into();
+    let pdf = exports::export_pdf(&old, &rf).unwrap();
+    assert!(!String::from_utf8_lossy(&pdf).contains("Confidentiel"));
     old.fiche.conditions_structure = None;
-    assert_eq!(exports::export_pdf(&old, &rf).as_ref(), b"%PDF-legacy");
+    assert!(exports::export_pdf(&old, &rf).is_err());
     if let Ok(path) = std::env::var("CARRIERES_TEST_EXPORT") {
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(Path::new(&path).join("test.pdf"), a.pdf).unwrap();

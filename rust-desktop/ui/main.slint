@@ -53,7 +53,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.2.0 expérimental";
+    title: "Carrières LU — Rust / Slint 0.2.1 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -142,7 +142,8 @@ export component App inherits Window {
     in-out property <int> timeout-index: 3;
     callback security(string);
     callback password-edited();
-    private property <bool> working: root.page == "" && (root.quick || root.unlocked);
+    in-out property <bool> dialog-busy;
+    private property <bool> working: !root.dialog-busy && root.page == "" && (root.quick || root.unlocked);
     private property <bool> career-enabled: root.quick || root.saved-person;
     private property <bool> new-password: root.page == "setup" || root.page == "change" || root.page == "recover";
     private property <bool> needs-secret: (root.page == "home" && root.vault-exists) || root.page == "change" || root.page == "recover" || root.page == "renew" || root.page == "restore";
@@ -171,8 +172,61 @@ export component App inherits Window {
             MenuSeparator {}
             MenuItem { title: "Paramètres de sécurité…"; activated => { root.security("settings"); } }
         }
+        Menu { title: "Aide"; enabled: (root.working || root.page == "home") && !root.dialog-busy && root.dialog-mode == "";
+            MenuItem { title: "Confidentialité et sécurité"; activated => { root.security("privacy"); } }
+        }
     }
-    if !root.working: Rectangle {
+    if root.dialog-busy: Rectangle {
+        background: #edf3f6;
+        VerticalLayout {
+            alignment: center; padding: 38px; spacing: 16px;
+            Heading { text: "Une boîte de dialogue Windows est ouverte"; horizontal-alignment: center; }
+            Cell { text: "Terminez votre choix ou cliquez sur Annuler dans cette boîte de dialogue."; horizontal-alignment: center; }
+            if !root.quick: Cell { text: "Le verrouillage automatique reste actif. Après verrouillage, votre choix sera ignoré."; horizontal-alignment: center; }
+            if root.unlocked: HorizontalLayout {
+                alignment: center;
+                Button { text: "Verrouiller maintenant"; clicked => { root.security("lock"); } }
+            }
+        }
+    }
+    if root.page == "privacy" && !root.dialog-busy: Rectangle {
+        background: #edf3f6;
+        Rectangle {
+            width: min(748px, parent.width - 48px);
+            height: min(646px, parent.height - 44px);
+            x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            background: white; border-width: 1px; border-color: #ccdce5; border-radius: 12px;
+            VerticalLayout {
+                padding: 26px; spacing: 16px;
+                HorizontalLayout {
+                    Text { text: "Confidentialité et sécurité"; color: #17364b; font-size: 23px; font-weight: 700; horizontal-stretch: 1; }
+                    if root.unlocked: Button { text: "Verrouiller"; clicked => { root.security("lock"); } }
+                }
+                ScrollView {
+                    content-width: self.visible-width;
+                    content-height: info.preferred-height;
+                    info := VerticalLayout {
+                        width: parent.width; spacing: 10px; padding-right: 12px;
+                        Cell { color: #8b3528; font-weight: 600; text: "Prototype non officiel. Utilisez des données fictives pour vos essais."; }
+                        Heading { text: "Ce qui reste sur cet appareil"; }
+                        Cell { text: "Le calcul s’effectue localement. Carrières LU ne transmet aucun dossier à l’éditeur et ne collecte aucune statistique d’utilisation. Les liens juridiques ouvrent des sites externes dans votre navigateur."; }
+                        Cell { text: "La simulation rapide ne crée aucun dossier. En mode dossiers, la base locale et les sauvegardes .clubak sont chiffrées. Le verrouillage ferme la base. Il ne protège pas un poste compromis."; }
+                        Heading { text: "Mot de passe et récupération"; }
+                        Cell { text: "Utilisez une phrase de passe unique et ne la partagez pas. Gardez la clé de récupération séparément des sauvegardes. Elle suffit pour ouvrir vos dossiers. Le fichier texte et l’impression la contiennent en clair. Si vous perdez le mot de passe et la clé, personne ne peut rétablir cet accès."; }
+                        Heading { text: "Avant de partager un PDF"; }
+                        Cell { text: "Les PDF ne sont pas chiffrés. Ils indiquent la date de naissance, la carrière et les employeurs saisis, ainsi que le nom et le prénom en mode dossiers. Vérifiez le contenu, le destinataire et son autorisation. Utilisez un dossier protégé et un canal approuvé."; }
+                        Heading { text: "Votre poste et votre organisation"; }
+                        Cell { text: "Verrouillez Windows en quittant votre poste, installez les mises à jour et testez vos sauvegardes. Avant tout usage professionnel, faites valider cet usage par votre organisation et respectez ses règles d’accès, de conservation et de suppression."; }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    Button { text: "Retour"; primary: true; clicked => { root.security("privacy-back"); } }
+                }
+            }
+        }
+    }
+    if !root.working && !root.dialog-busy && root.page != "privacy": Rectangle {
         background: #edf3f6;
         Rectangle {
             width: min(616px, parent.width - 48px);
@@ -180,8 +234,8 @@ export component App inherits Window {
             x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
             background: white; border-width: 1px; border-color: #ccdce5; border-radius: 12px;
             ScrollView {
-                viewport-width: self.visible-width;
-                viewport-height: gate.preferred-height;
+                content-width: self.visible-width;
+                content-height: gate.preferred-height;
                 gate := VerticalLayout {
                     width: parent.width; padding: 26px; spacing: 10px;
                     Text { text: "CARRIÈRES  LU     /     ÉDITION LOCALE"; color: #236680; font-size: 13px; font-weight: 700; }
@@ -265,6 +319,7 @@ export component App inherits Window {
                         Heading { text: "Simulation rapide"; }
                         Text { text: "Calculez une carrière et exportez un PDF sans identifiant ni enregistrement de dossier."; color: #395465; wrap: word-wrap; }
                         Button { text: "Commencer une simulation"; clicked => { root.security("quick"); } }
+                        Button { text: "Confidentialité et sécurité"; clicked => { root.security("privacy"); } }
                         Text { text: "Prototype indépendant et non officiel. Utilisez des données fictives."; font-size: 12px; color: #8b3528; }
                     }
                 }
@@ -303,15 +358,15 @@ export component App inherits Window {
                 private property <bool> service-error: root.form-errors.entry != "" || root.form-errors.reduction != "" || root.form-errors.duration != "";
                 private property <bool> show-period: !identity-error && !group-error && !service-error && root.first-invalid-period >= 0;
                 function reveal(top: length) {
-                    self.viewport-y = min(0px, max(self.visible-height - self.viewport-height, 12px - top));
+                    self.content-y = min(0px, max(self.visible-height - self.content-height, 12px - top));
                 }
                 changed request => {
                     if !self.show-period {
                         self.reveal(self.identity-error ? 0px : self.group-error ? admin-heading.y : self.service-error ? service-heading.y : exam-heading.y);
                     }
                 }
-                viewport-width: self.visible-width;
-                viewport-height: form.preferred-height;
+                content-width: self.visible-width;
+                content-height: form.preferred-height;
                 form := VerticalLayout {
                     width: parent.width - 12px; padding: 12px; spacing: 6px;
                     Heading { text: root.quick ? "Simulation sans enregistrement" : "Personne"; }
@@ -378,12 +433,12 @@ export component App inherits Window {
                 Text { text: root.resume; color: #17364b; font-size: 14px; wrap: word-wrap; font-weight: 600; }
                 Heading { text: "Périodes computables"; }
                 DataRow { header: true; retained: true; data: { a:"Employeur",b:"Début",c:"Début retenu",d:"Fin",e:"Fin retenue",f:"Années",g:"Mois",strong:true }; }
-                ScrollView { height: min(152px, max(38px, root.retained.length * 38px)); vertical-stretch: 0; viewport-width: self.visible-width; viewport-height: root.retained.length * 38px; VerticalLayout { width: parent.width; for row[i] in root.retained: DataRow { height: 38px; data: row; retained: true; alternate: mod(i,2) == 1; } } }
+                ScrollView { height: min(152px, max(38px, root.retained.length * 38px)); vertical-stretch: 0; content-width: self.visible-width; content-height: root.retained.length * 38px; VerticalLayout { width: parent.width; for row[i] in root.retained: DataRow { height: 38px; data: row; retained: true; alternate: mod(i,2) == 1; } } }
                 Heading { text: "Carrière"; }
                 DataRow { header: true; data: { a:"Date",b:"Gr./Éch.",c:"Échéance",d:"Points",e:"Primes",f:"Remarques",g:"",strong:true }; }
-                ScrollView { viewport-width: self.visible-width; viewport-height: career-table.preferred-height; career-table := VerticalLayout { width: parent.width; for row[i] in root.results: DataRow { min-height: 42px; data: row; alternate: mod(i,2) == 1; } } }
+                ScrollView { content-width: self.visible-width; content-height: career-table.preferred-height; career-table := VerticalLayout { width: parent.width; for row[i] in root.results: DataRow { min-height: 42px; data: row; alternate: mod(i,2) == 1; } } }
             }
-            if root.tab == 2: ScrollView { viewport-width: self.visible-width; viewport-height: legal-layout.preferred-height;
+            if root.tab == 2: ScrollView { content-width: self.visible-width; content-height: legal-layout.preferred-height;
                 legal-layout := VerticalLayout { width: parent.width - 12px; padding: 14px; spacing: 8px;
                     for row in root.conditions: Rectangle {
                         min-height: note.preferred-height + 4px;
@@ -401,7 +456,7 @@ export component App inherits Window {
                     Button { text: "Rechercher"; clicked => { root.search(); } }
                 }
                 HorizontalLayout { spacing: 8px; Label { text: "Matricule"; width: 145px; } Label { text: "Nom"; } Label { text: "Prénom"; } Label { text: "Naissance"; width: 120px; } Label { text: "Révisions"; width: 65px; } Rectangle { width: 180px; } }
-                ListView { viewport-width: self.visible-width;
+                ListView { content-width: self.visible-width;
                     for p[i] in root.people: Rectangle { width: parent.width - 12px; height: 42px; background: mod(i,2)==0 ? #f3f6f8 : white;
                         HorizontalLayout { padding: 4px; spacing: 8px;
                             Cell { text: p.matricule; width: 145px; } Cell { text: p.name; } Cell { text: p.first; } Cell { text: p.birth; width: 120px; } Cell { text: p.count; width: 65px; }

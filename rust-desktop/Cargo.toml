@@ -1,6 +1,6 @@
 [package]
 name = "carrieres-lu-rust"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 
 [dependencies]
@@ -9,10 +9,10 @@ chrono = { version = "0.4", features = ["serde"] }
 csv = "1.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.32", features = ["bundled-sqlcipher"] }
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher"] }
 sha2 = "0.10"
 unicode-normalization = "0.1"
-slint = { version = "=1.12.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
+slint = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-2"] }
 rfd = "0.15"
 url = "2"
 open = "5"
@@ -27,9 +27,9 @@ arboard = { version = "3", default-features = false }
 
 # On Windows prefer GPU rendering; retain the software renderer as fallback.
 [target.'cfg(windows)'.dependencies]
-slint = { version = "=1.12.1", default-features = false, features = ["renderer-femtovg"] }
+slint = { version = "=1.19.1", default-features = false, features = ["renderer-femtovg"] }
 
-rusqlite = { version = "0.32", features = ["bundled-sqlcipher-vendored-openssl"] }
+rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl"] }
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_Xps",
   "Win32_System_LibraryLoader", "Win32_UI_Input_KeyboardAndMouse",
@@ -48,4 +48,4 @@ opt-level = 3
 opt-level = 3
 
 [build-dependencies]
-slint-build = "=1.12.1"
+slint-build = "=1.19.1"
