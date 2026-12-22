@@ -43,20 +43,20 @@ jobs:
       - name: Regression et persistance
         working-directory: rust-desktop
         run: |
-          cargo test --locked --lib --test parity -- --nocapture
+          cargo test --locked --release --lib --test parity -- --nocapture
+      - name: Construction release Windows
+        working-directory: rust-desktop
+        run: cargo build --locked --release --bin carrieres-lu-rust
       - name: Vérification précoce du démarrage graphique
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'carrieres-rust-debug-recette'
-          $exe = Join-Path $PWD 'rust-desktop/target/debug/carrieres-lu-rust.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'carrieres-rust-demarrage'
+          $exe = Join-Path $PWD 'rust-desktop/target/release/carrieres-lu-rust.exe'
           $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Démarrage graphique échoué : $($p.ExitCode)" }
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
           Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
-      - name: Construction release Windows
-        working-directory: rust-desktop
-        run: cargo build --locked --release --bin carrieres-lu-rust
       - name: Recette exécutable autonome (hors dépôt)
         shell: pwsh
         run: |

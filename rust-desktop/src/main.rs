@@ -1377,10 +1377,6 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     connect(&ui, state.clone());
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     ui.show().map_err(renderer_startup)?;
-    #[cfg(windows)]
-    if !headless {
-        windows_security::install(&ui)?;
-    }
     security::self_test(&ui, &state, out, headless)?;
     // Real UI field properties and save actions, not just the standalone validator.
     let mut v = demo();
@@ -1918,7 +1914,7 @@ fn run() -> Result<()> {
     connect(&ui, Rc::new(RefCell::new(state)));
     ui.show().map_err(renderer_startup)?;
     #[cfg(windows)]
-    windows_security::install(&ui)?;
+    let _listener = windows_security::Listener::install()?;
     window_event_loop(&ui)?;
     Ok(())
 }

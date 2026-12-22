@@ -414,7 +414,7 @@ impl State {
                         }
                     }
                     #[cfg(windows)]
-                    "print" => windows_security::print_key(ui, code.as_str())?,
+                    "print" => windows_security::print_key(code.as_str())?,
                     _ => {}
                 }
             }
@@ -616,7 +616,8 @@ pub(super) fn self_test(
     ensure!(ui.get_page().is_empty(), "Renouvellement impossible.");
     #[cfg(windows)]
     if !headless {
-        windows_security::simulate_lock(ui)?;
+        let listener = windows_security::Listener::install()?;
+        listener.simulate_lock();
         let mut s = state.borrow_mut();
         let requested = windows_security::poll(&mut s.security);
         ensure!(requested, "Notification Windows non reçue.");

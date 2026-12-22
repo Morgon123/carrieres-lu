@@ -1,71 +1,108 @@
 //! Window-local input tracking and Windows session notifications. The subclass
 //! only sets flags: never re-enter Slint or borrow State inside a native callback.
-use super::{security::Security, App};
+use super::security::Security;
 use anyhow::{ensure, Result};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use slint::ComponentHandle;
+use std::sync::atomic::AtomicU32;
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows_sys::Win32::{
     Foundation::{GlobalFree, HWND, LPARAM, LRESULT, WPARAM},
     Graphics::Gdi::*,
     Storage::Xps::{AbortDoc, EndDoc, EndPage, StartDocW, StartPage, DOCINFOW},
+    System::LibraryLoader::GetModuleHandleW,
     System::RemoteDesktop::{
         WTSRegisterSessionNotification, WTSUnRegisterSessionNotification, NOTIFY_FOR_THIS_SESSION,
     },
     UI::{
         Controls::Dialogs::*,
+        Input::KeyboardAndMouse::{GetActiveWindow, GetLastInputInfo, LASTINPUTINFO},
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::*,
     },
 };
 
 static LOCK: AtomicBool = AtomicBool::new(false);
-static ACTIVITY: AtomicBool = AtomicBool::new(false);
+static LAST_INPUT: AtomicU32 = AtomicU32::new(0);
 pub fn pending() -> bool {
     LOCK.load(Ordering::Acquire)
 }
 pub fn poll(security: &mut Security) -> bool {
-    if ACTIVITY.swap(false, Ordering::AcqRel) {
-        security.activity();
+    // Update the input timestamp even in the background. Typing in a different
+    // application must not keep an unattended vault open.
+    let mut input = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: the OS writes to a caller-owned LASTINPUTINFO. Neither HWND is dereferenced.
+    unsafe {
+        if GetLastInputInfo(&mut input) != 0
+            && LAST_INPUT.swap(input.dwTime, Ordering::Relaxed) != input.dwTime
+        {
+            let win = GetActiveWindow();
+            if !win.is_null() && GetForegroundWindow() == win {
+                security.activity();
+            }
+        }
     }
     LOCK.swap(false, Ordering::AcqRel)
 }
 
-fn hwnd(ui: &App) -> Result<HWND> {
-    let handle = ui.window().window_handle();
-    match handle
-        .window_handle()
-        .map_err(|_| anyhow::anyhow!("Fenêtre Windows indisponible."))?
-        .as_raw()
-    {
-        RawWindowHandle::Win32(w) => Ok(w.hwnd.get() as HWND),
-        _ => anyhow::bail!("Fenêtre Windows indisponible."),
+// Slint can defer creating its native window until the first frame and may
+// recreate it when switching renderers. Own a separate invisible top-level
+// window on the same thread for WTS and power broadcasts.
+pub struct Listener(HWND);
+impl Listener {
+    pub fn install() -> Result<Self> {
+        // SAFETY: STATIC is a system class. The listener lives on the thread
+        // running the message loop and carries no pointers to Rust data.
+        unsafe {
+            let win = CreateWindowExW(
+                0,
+                windows_sys::w!("STATIC"),
+                std::ptr::null(),
+                WS_POPUP,
+                0,
+                0,
+                0,
+                0,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                GetModuleHandleW(std::ptr::null()),
+                std::ptr::null(),
+            );
+            ensure!(
+                !win.is_null(),
+                "Fenêtre de notification Windows indisponible. {}",
+                std::io::Error::last_os_error()
+            );
+            let listener = Self(win);
+            ensure!(
+                SetWindowSubclass(win, Some(events), 1, 0) != 0,
+                "Suivi de session indisponible. {}",
+                std::io::Error::last_os_error()
+            );
+            ensure!(
+                WTSRegisterSessionNotification(win, NOTIFY_FOR_THIS_SESSION) != 0,
+                "Notifications de verrouillage Windows indisponibles. {}",
+                std::io::Error::last_os_error()
+            );
+            Ok(listener)
+        }
+    }
+    pub fn simulate_lock(&self) {
+        // SAFETY: post a synchronous notification to our own live HWND.
+        unsafe {
+            SendMessageW(self.0, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK as usize, 0);
+        }
     }
 }
-// Exercise our actual registered window procedure without locking Windows.
-pub fn simulate_lock(ui: &App) -> Result<()> {
-    let win = hwnd(ui)?;
-    // SAFETY: this sends a notification with no pointer payload to our own HWND.
-    unsafe {
-        SendMessageW(win, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK as usize, 0);
+impl Drop for Listener {
+    fn drop(&mut self) {
+        // SAFETY: destroy the owned HWND on its creating thread. Its
+        // WM_NCDESTROY handler also unregisters WTS notifications.
+        unsafe {
+            DestroyWindow(self.0);
+        }
     }
-    Ok(())
-}
-pub fn install(ui: &App) -> Result<()> {
-    let win = hwnd(ui)?;
-    // SAFETY: the live top-level HWND belongs to this GUI thread. No pointer
-    // to Rust state crosses the FFI boundary. WM_NCDESTROY unregisters us.
-    unsafe {
-        ensure!(
-            SetWindowSubclass(win, Some(events), 1, 0) != 0,
-            "Suivi d’activité indisponible."
-        );
-        ensure!(
-            WTSRegisterSessionNotification(win, NOTIFY_FOR_THIS_SESSION) != 0,
-            "Notifications de verrouillage Windows indisponibles."
-        );
-    }
-    Ok(())
 }
 unsafe extern "system" fn events(
     win: HWND,
@@ -85,8 +122,6 @@ unsafe extern "system" fn events(
             LOCK.store(true, Ordering::Release)
         }
         WM_POWERBROADCAST if w as u32 == PBT_APMSUSPEND => LOCK.store(true, Ordering::Release),
-        WM_KEYDOWN | WM_SYSKEYDOWN | WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MOUSEWHEEL
-        | WM_MOUSEHWHEEL | WM_POINTERDOWN | WM_TOUCH => ACTIVITY.store(true, Ordering::Release),
         WM_NCDESTROY => {
             WTSUnRegisterSessionNotification(win);
             RemoveWindowSubclass(win, Some(events), id);
@@ -98,10 +133,11 @@ unsafe extern "system" fn events(
 
 // Send the key directly to the chosen printer. No temporary text/PDF file,
 // shell invocation, command-line argument or sensitive print-job title.
-pub fn print_key(ui: &App, code: &str) -> Result<()> {
+pub fn print_key(code: &str) -> Result<()> {
     let mut dlg = PRINTDLGW {
         lStructSize: std::mem::size_of::<PRINTDLGW>() as u32,
-        hwndOwner: hwnd(ui)?,
+        // SAFETY: the active GUI window owns the synchronous dialog.
+        hwndOwner: unsafe { GetActiveWindow() },
         Flags: PD_RETURNDC
             | PD_USEDEVMODECOPIESANDCOLLATE
             | PD_NOPAGENUMS
