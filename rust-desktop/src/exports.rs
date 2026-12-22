@@ -1,244 +1,10 @@
-//! Offline document generators, using only the computed data and archived fiche.
+//! Offline PDF generation, using only the computed data and archived fiche.
 use crate::{engine::*, presentation::*};
 use anyhow::Result;
-use rust_xlsxwriter::{Color, ExcelDateTime, Format, FormatAlign, FormatBorder, Url, Workbook};
 fn cell(v: &serde_json::Value) -> String {
     v.as_str()
         .map(str::to_owned)
         .unwrap_or_else(|| v.to_string())
-}
-fn excel_date(s: &str) -> Option<ExcelDateTime> {
-    let d = parse_date(s).ok()?;
-    ExcelDateTime::parse_from_str(&d.to_string()).ok()
-}
-pub fn xlsx(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
-    let mut book = Workbook::new();
-    let ws = book.add_worksheet();
-    ws.set_name(title(d))?;
-    ws.set_paper_size(9)
-        .set_print_fit_to_pages(1, 0)
-        .set_portrait()
-        .set_screen_gridlines(false);
-    let normal = Format::new()
-        .set_border(FormatBorder::Thin)
-        .set_text_wrap()
-        .set_align(FormatAlign::VerticalCenter);
-    let bold = normal.clone().set_bold();
-    let heading = bold.clone().set_background_color(Color::RGB(0xDCE6F1));
-    let warn = Format::new()
-        .set_font_color(Color::RGB(0x8B2525))
-        .set_background_color(Color::RGB(0xFDF0EE))
-        .set_text_wrap();
-    let date = normal.clone().set_num_format("dd/mm/yyyy");
-    for (col, w) in [24.0, 12.0, 15.0, 12.0, 14.0, 15.0, 9.0, 40.0]
-        .into_iter()
-        .enumerate()
-    {
-        ws.set_column_width(col as u16, w)?;
-    }
-    ws.merge_range(0, 0, 0, 7, &title(d).to_uppercase(), &heading)?;
-    ws.merge_range(1, 0, 1, 7, WARNING, &warn)?;
-    ws.set_row_height(1, 58)?;
-    let sg = rf.subgroup(&d.sous_groupe_id)?;
-    let rows = [
-        ("Nom et prénom", d.nom.clone()),
-        ("Date de naissance", fr(d.naissance)),
-        ("55 ans", fr(add_months(first(d.naissance), 661)?)),
-        (entry(d), fr(d.nomination_provisoire)),
-        (start(d), fr(r.nomination_definitive)),
-        (
-            if d.employee() {
-                "Groupe d’indemnité"
-            } else {
-                "Groupe de traitement"
-            },
-            format!("{} - {}", sg["groupe"], sg["libelle"]),
-        ),
-        ("Départ fictif", fr(r.debut_fictif)),
-        (
-            "Grade de computation",
-            rf.careers[&r.carriere_id]["grade_computation"].clone(),
-        ),
-    ];
-    let mut row = 2;
-    for (a, b) in rows {
-        ws.write_string_with_format(row, 0, a, &heading)?;
-        ws.merge_range(row, 1, row, 7, &b, &normal)?;
-        row += 1;
-    }
-    row += 1;
-    ws.merge_range(row, 0, row, 7, "Périodes computables", &heading)?;
-    row += 1;
-    for (i, h) in [
-        "Employeur",
-        "Début",
-        "Début retenu",
-        "Fin",
-        "Fin retenue",
-        "Années",
-        "Mois",
-    ]
-    .iter()
-    .enumerate()
-    {
-        ws.write_string_with_format(row, i as u16, *h, &heading)?;
-    }
-    row += 1;
-    for p in &f.retenues {
-        for (i, v) in p.iter().enumerate() {
-            let s = cell(v);
-            if (1..=4).contains(&i) {
-                if let Some(dt) = excel_date(&s) {
-                    ws.write_datetime_with_format(row, i as u16, dt, &date)?;
-                }
-            } else if let Some(n) = v.as_i64() {
-                ws.write_number_with_format(row, i as u16, n as f64, &normal)?;
-            } else {
-                ws.write_string_with_format(row, i as u16, &s, &normal)?;
-            }
-        }
-        ws.set_row_height(row, 32)?;
-        row += 1;
-    }
-    ws.write_string_with_format(row, 0, "Total", &heading)?;
-    ws.write_number_with_format(row, 5, (r.bonification_mois / 12) as f64, &heading)?;
-    ws.write_number_with_format(row, 6, (r.bonification_mois % 12) as f64, &heading)?;
-    row += 2;
-    let heads = [
-        "Date",
-        "Gr./Éch.",
-        "Échéance",
-        "Points",
-        "Primes",
-        "Remarques",
-    ];
-    for (i, h) in heads.iter().enumerate() {
-        ws.write_string_with_format(row, i as u16, *h, &heading)?;
-    }
-    ws.set_repeat_rows(row, row)?;
-    row += 1;
-    let tw = Format::new().set_text_wrap().set_border(FormatBorder::Thin);
-    for l in &f.lignes {
-        let fmt = if l[0].is_empty() { &tw } else { &bold };
-        for (i, s) in l.iter().enumerate() {
-            let col = i as u16;
-            if i == 5 {
-                ws.merge_range(row, 5, row, 7, s, fmt)?;
-            } else if (i == 0 || i == 2) && !s.is_empty() {
-                if let Some(dt) = excel_date(s) {
-                    ws.write_datetime_with_format(row, col, dt, &date)?;
-                }
-            } else if (i == 3 || i == 4) && !s.is_empty() {
-                ws.write_number_with_format(row, col, s.parse::<f64>()?, fmt)?;
-            } else {
-                ws.write_string_with_format(row, col, s, fmt)?;
-            }
-        }
-        ws.set_row_height(row, if l[5].chars().count() > 80 { 45 } else { 24 })?;
-        row += 1;
-    }
-    ws.merge_range(row, 0, row, 7, end(d, r), &bold)?;
-    row += 1;
-    ws.merge_range(row, 0, row, 7, WARNING, &warn)?;
-    ws.set_row_height(row, 58)?;
-    let ws = book.add_worksheet();
-    ws.set_name("Conditions")?;
-    ws.set_paper_size(9)
-        .set_print_fit_to_pages(1, 0)
-        .set_screen_gridlines(false);
-    ws.set_column_width(0, 50)?;
-    ws.set_column_width(1, 24)?;
-    ws.set_column_width(2, 24)?;
-    ws.merge_range(0, 0, 0, 2, "CONDITIONS ET HYPOTHÈSES", &heading)?;
-    ws.merge_range(1, 0, 1, 2, WARNING, &warn)?;
-    ws.set_row_height(1, 65)?;
-    ws.merge_range(
-        2,
-        0,
-        2,
-        2,
-        &format!(
-            "Durée : {} mois — réduction : {} mois.",
-            d.duree_service, d.reduction
-        ),
-        &normal,
-    )?;
-    let mut rr = 4;
-    for (col, s) in ["Condition", "Date saisie", "Date d’effet"]
-        .iter()
-        .enumerate()
-    {
-        ws.write_string_with_format(rr, col as u16, *s, &heading)?;
-    }
-    rr += 1;
-    for (a, b) in [
-        (
-            if d.employee() {
-                "Examen de carrière"
-            } else {
-                "Examen de promotion"
-            },
-            d.examen,
-        ),
-        (
-            if management(&d.sous_groupe_id) {
-                "Cycle de management public"
-            } else {
-                "Formation 12 jours"
-            },
-            d.formation_12,
-        ),
-        ("Formation 30 jours", d.formation_30),
-        ("Deuxième examen", d.examen_2),
-    ] {
-        ws.write_string_with_format(rr, 0, a, &normal)?;
-        if let Some(b) = b {
-            ws.write_string_with_format(rr, 1, fr(b), &normal)?;
-            ws.write_string_with_format(rr, 2, fr(report(b)?), &normal)?;
-        }
-        rr += 1;
-    }
-    if d.examen_non_reussi {
-        ws.merge_range(
-            rr,
-            0,
-            rr,
-            2,
-            "Examen déclaré non réussi / non présenté.",
-            &normal,
-        )?;
-        rr += 1;
-    }
-    if let Some(c) = &f.conditions_structure {
-        for s in c.hypotheses.iter().chain(&c.notes) {
-            ws.merge_range(rr, 0, rr, 2, s, &normal)?;
-            ws.set_row_height(rr, 44)?;
-            rr += 1;
-        }
-        ws.merge_range(rr, 0, rr, 2, "BASES LÉGALES", &heading)?;
-        rr += 1;
-        ws.merge_range(rr, 0, rr, 2, &c.introduction, &normal)?;
-        ws.set_row_height(rr, 48)?;
-        rr += 1;
-        for rubric in &c.rubriques {
-            ws.merge_range(rr, 0, rr, 2, &rubric.titre, &heading)?;
-            rr += 1;
-            for link in &rubric.references {
-                ws.merge_range(rr, 0, rr, 2, &link.libelle, &normal)?;
-                if legal_url(&link.url) {
-                    ws.write_url(rr, 0, Url::new(&link.url).set_text(&link.libelle))?;
-                }
-                ws.set_row_height(rr, 36)?;
-                rr += 1;
-            }
-            if !rubric.note.is_empty() {
-                ws.merge_range(rr, 0, rr, 2, &rubric.note, &normal)?;
-                ws.set_row_height(rr, 48)?;
-                rr += 1;
-            }
-        }
-    }
-    Ok(book.save_to_buffer()?)
 }
 // PDF 1.4 with standard Helvetica fonts, WinAnsi encoding, paginated tables
 // and HTTPS URI annotations. No editable fields or external resources.
@@ -341,10 +107,13 @@ impl Pdf {
     fn page(&mut self) -> &mut Page {
         self.pages.last_mut().unwrap()
     }
+    fn new_page(&mut self) {
+        self.pages.push(Page::default());
+        self.y = 805.0;
+    }
     fn ensure(&mut self, h: f32) {
         if self.y - h < 40.0 {
-            self.pages.push(Page::default());
-            self.y = 805.0;
+            self.new_page();
         }
     }
     fn draw(&mut self, x: f32, y: f32, s: &str, bold: bool, size: f32, color: &str) {
@@ -434,7 +203,7 @@ impl Pdf {
             kids.join(" ")
         )
         .into_bytes();
-        let mut result = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
+        let mut result = PDF_HEADER.to_vec();
         let mut offsets = vec![];
         for (i, obj) in objects.iter().enumerate() {
             offsets.push(result.len());
@@ -457,6 +226,21 @@ impl Pdf {
         result
     }
 }
+const PDF_HEADER: &[u8] = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n%Carrieres-LU-layout-2\n";
+
+/// Reformat older structured snapshots without simulating a career again or
+/// changing the database. Keep the original file for unsupported archives.
+pub fn export_pdf<'a>(a: &'a crate::database::Archive, rf: &Ref) -> std::borrow::Cow<'a, [u8]> {
+    if !a.pdf.starts_with(PDF_HEADER) && a.fiche.conditions_structure.is_some() {
+        if let Ok(bytes) =
+            validate(&a.input, rf).and_then(|(_, d)| pdf(&d, &a.result, &a.fiche, rf))
+        {
+            return std::borrow::Cow::Owned(bytes);
+        }
+    }
+    std::borrow::Cow::Borrowed(&a.pdf)
+}
+
 pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
     let mut p = Pdf::new();
     let dark = "0.08 0.16 0.22";
@@ -466,7 +250,12 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
     p.paragraph(&d.nom, true, 13.0, dark, None);
     p.paragraph(WARNING, true, 9.0, red, None);
     let sg = rf.subgroup(&d.sous_groupe_id)?;
-    p.paragraph(&format!("Date de naissance : {}   |   55 ans : {}\n{} : {}   |   {} : {}\nGroupe : {} — {}\nGrade de computation : {}   |   Départ fictif : {}",fr(d.naissance),fr(add_months(first(d.naissance),661)?),entry(d),fr(d.nomination_provisoire),start(d),fr(r.nomination_definitive),sg["groupe"],sg["libelle"],rf.careers[&r.carriere_id]["grade_computation"],fr(r.debut_fictif)),false,10.0,dark,None);
+    let grade = rf
+        .careers
+        .get(&r.carriere_id)
+        .and_then(|c| c.get("grade_computation"))
+        .ok_or_else(|| anyhow::anyhow!("Carrière absente du catalogue."))?;
+    p.paragraph(&format!("Date de naissance : {}   |   55 ans : {}\n{} : {}   |   {} : {}\nGroupe : {} — {}\nGrade de computation : {}   |   Départ fictif : {}",fr(d.naissance),fr(add_months(first(d.naissance),661)?),entry(d),fr(d.nomination_provisoire),start(d),fr(r.nomination_definitive),sg["groupe"],sg["libelle"],grade,fr(r.debut_fictif)),false,10.0,dark,None);
     p.paragraph("Périodes computables", true, 12.0, dark, None);
     let widths = [125.0, 82.0, 82.0, 82.0, 82.0, 35.0, 30.0];
     let headers = [
@@ -515,10 +304,11 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
             p.ensure(120.0);
             p.table(&headers, &widths, true);
         }
-        p.table(row, &widths, !row[0].is_empty());
+        p.table(row, &widths, row.first().is_some_and(|v| !v.is_empty()));
     }
     p.y -= 12.0;
     p.paragraph(end(d, r), true, 10.0, dark, None);
+    p.new_page();
     p.paragraph("Conditions et hypothèses", true, 13.0, dark, None);
     p.paragraph(
         &format!(
@@ -578,6 +368,7 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
         for n in c.hypotheses.iter().chain(&c.notes) {
             p.paragraph(n, false, 10.0, muted, None);
         }
+        p.new_page();
         p.paragraph("Bases légales", true, 13.0, dark, None);
         p.paragraph(&c.introduction, false, 10.0, muted, None);
         for r in &c.rubriques {

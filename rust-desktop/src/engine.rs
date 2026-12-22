@@ -48,14 +48,19 @@ pub fn catalogue_hash() -> String {
     }
     format!("{:x}", h.finalize())
 }
+#[derive(Debug)]
+pub struct DateLimit;
+impl std::fmt::Display for DateLimit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Les dates dépassent les limites du calcul.")
+    }
+}
+impl std::error::Error for DateLimit {}
 pub fn add_months(d: Date, n: i32) -> Result<Date> {
     ensure!(d.day() == 1, "La date doit être le premier du mois.");
     let m = d.year() * 12 + d.month() as i32 - 1 + n;
     let y = m.div_euclid(12);
-    ensure!(
-        (1..=9999).contains(&y),
-        "Les dates dépassent les limites du calcul."
-    );
+    ensure!((1..=9999).contains(&y), DateLimit);
     Date::from_ymd_opt(y, m.rem_euclid(12) as u32 + 1, 1)
         .ok_or_else(|| anyhow!("Date hors limites"))
 }

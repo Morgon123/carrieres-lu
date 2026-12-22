@@ -83,19 +83,19 @@ jobs:
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
-      - name: Vérification des exports indépendants
+      - name: Vérification indépendante des PDF
         shell: bash
         run: python rust-desktop/scripts/verify_exports.py
       - name: Archive autonome et somme SHA256
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1.2-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1.2-windows-x64.zip
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.1.3-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.1.3-windows-x64.zip
           "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.1.2-windows-x64
+          name: CarrieresLU-Rust-Slint-0.1.3-windows-x64
           path: packages/*
           if-no-files-found: error
           retention-days: 30

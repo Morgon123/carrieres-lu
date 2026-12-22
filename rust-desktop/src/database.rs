@@ -28,8 +28,15 @@ pub struct Archive {
     pub fiche: Fiche,
     pub result: Career,
     pub pdf: Vec<u8>,
-    pub xlsx: Vec<u8>,
 }
+#[derive(Debug)]
+pub struct DuplicateMatricule;
+impl std::fmt::Display for DuplicateMatricule {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Ce matricule existe déjà. Ouvrez la personne enregistrée.")
+    }
+}
+impl std::error::Error for DuplicateMatricule {}
 pub struct Db {
     conn: Connection,
 }
@@ -173,10 +180,7 @@ impl Db {
                 |r| r.get::<_, i32>(0),
             )
             .optional()?;
-        ensure!(
-            exists.is_none(),
-            "Ce matricule existe déjà. Ouvrez la personne enregistrée."
-        );
+        ensure!(exists.is_none(), DuplicateMatricule);
         tx.execute("INSERT INTO dossiers(matricule,nom,prenom,nom_recherche,prenom_recherche,naissance,prochain_numero) VALUES (?,?,?,?,?,?,1)",params![p.matricule,p.nom,p.prenom,normalize(&p.nom),normalize(&p.prenom),p.naissance])?;
         tx.commit()?;
         Ok(p)
@@ -220,10 +224,10 @@ impl Db {
         Ok(rows)
     }
     pub fn load(&self, m: &str, id: i64) -> Result<Archive> {
-        let (i, f, r, p, x) = self
+        let (i, f, r, p) = self
             .conn
             .query_row(
-                "SELECT entrees,fiche,resultat,pdf,xlsx FROM revisions WHERE matricule=? AND id=?",
+                "SELECT entrees,fiche,resultat,pdf FROM revisions WHERE matricule=? AND id=?",
                 params![m, id],
                 |r| {
                     Ok((
@@ -231,7 +235,6 @@ impl Db {
                         r.get::<_, String>(1)?,
                         r.get::<_, String>(2)?,
                         r.get::<_, Vec<u8>>(3)?,
-                        r.get::<_, Vec<u8>>(4)?,
                     ))
                 },
             )
@@ -242,7 +245,6 @@ impl Db {
             fiche: serde_json::from_str(&f)?,
             result: serde_json::from_str(&r)?,
             pdf: p,
-            xlsx: x,
         };
         ensure!(
             a.input.person()?.matricule == m && a.fiche.format == 1,
@@ -262,11 +264,8 @@ impl Db {
         ensure!(m == p.matricule, "Enregistrez d'abord la personne.");
         let desc = description(desc)?;
         ensure!(
-            a.pdf.starts_with(b"%PDF-")
-                && a.xlsx.starts_with(b"PK")
-                && a.pdf.len() <= 16 * 1024 * 1024
-                && a.xlsx.len() <= 16 * 1024 * 1024,
-            "Documents invalides."
+            a.pdf.starts_with(b"%PDF-") && a.pdf.len() <= 16 * 1024 * 1024,
+            "PDF invalide."
         );
         let (i, f, r) = (json(&a.input)?, json(&a.fiche)?, json(&a.result)?);
         let tx = self
@@ -288,13 +287,14 @@ impl Db {
         }
         let now = timestamp();
         let h = catalogue_hash();
+        // Schema v2 requires a non-null legacy blob. Never read or generate a workbook.
         let id = if overwrite {
             let id = parent.ok_or_else(|| anyhow!("Aucune révision ouverte."))?;
             tx.execute(
                 "UPDATE revisions SET parent_id=NULL WHERE matricule=? AND parent_id=?",
                 params![m, id],
             )?;
-            tx.execute("UPDATE revisions SET modifie_utc=?,description=?,moteur=?,reference_statutaire=?,hash_catalogue=?,entrees=?,fiche=?,resultat=?,pdf=?,xlsx=? WHERE matricule=? AND id=?",params![now,desc,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf,a.xlsx,m,id])?;
+            tx.execute("UPDATE revisions SET modifie_utc=?,description=?,moteur=?,reference_statutaire=?,hash_catalogue=?,entrees=?,fiche=?,resultat=?,pdf=?,xlsx=X'' WHERE matricule=? AND id=?",params![now,desc,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf,m,id])?;
             id
         } else {
             let num: i64 = tx.query_row(
@@ -302,7 +302,7 @@ impl Db {
                 [m],
                 |r| r.get(0),
             )?;
-            tx.execute("INSERT INTO revisions(matricule,parent_id,numero,description,cree_utc,modifie_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",params![m,parent,num,desc,now,now,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf,a.xlsx])?;
+            tx.execute("INSERT INTO revisions(matricule,parent_id,numero,description,cree_utc,modifie_utc,moteur,reference_statutaire,hash_catalogue,entrees,fiche,resultat,pdf,xlsx) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,X'')",params![m,parent,num,desc,now,now,"rust-slint-0.1","2026-08-01",h,i,f,r,a.pdf])?;
             let id = tx.last_insert_rowid();
             tx.execute(
                 "UPDATE dossiers SET prochain_numero=prochain_numero+1 WHERE matricule=?",

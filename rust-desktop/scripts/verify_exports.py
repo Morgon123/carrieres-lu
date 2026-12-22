@@ -1,20 +1,18 @@
-"""Independent document reader checks; no comparison against raw PDF bytes."""
+"""Check the exported PDF layout and links with an independent reader."""
 import os
 from pathlib import Path
+
 from pypdf import PdfReader
-from openpyxl import load_workbook
+
 out = Path(os.environ["RUNNER_TEMP"]) / "carrieres-rust-recette"
+assert not list(out.glob("*.xlsx"))
 for i in range(2):
-    f = out / f"test-{i}.pdf"
-    pdf = PdfReader(f)
+    pdf = PdfReader(out / f"test-{i}.pdf")
     assert not pdf.get_fields()
-    text = "\n".join(p.extract_text() for p in pdf.pages)
-    assert "Élodie Exemple" in text
-    assert "Bases légales" in text and "01/08/2026" in text
-    assert any(p.get("/Annots") for p in pdf.pages)
-    wb = load_workbook(out/f"test-{i}.xlsx")
-    assert len(wb.worksheets)==2 and wb.worksheets[1].title=="Conditions"
-    assert any(c.value=="Élodie Exemple" for row in wb.worksheets[0] for c in row)
-    assert any(getattr(c, "hyperlink", None) for row in wb.worksheets[1] for c in row)
-    assert any(getattr(c, "is_date", False) for row in wb.worksheets[0] for c in row)
-    print(f"PDF et XLSX {i}: contenu, liens et dates vérifiés.")
+    pages = [p.extract_text().strip() for p in pdf.pages]
+    assert "Élodie Exemple" in pages[0] and "01/08/2026" in pages[0]
+    conditions, = [j for j, t in enumerate(pages) if t.startswith("Conditions et hypothèses")]
+    legal, = [j for j, t in enumerate(pages) if t.startswith("Bases légales")]
+    assert 0 < conditions < legal
+    assert any(p.get("/Annots") for p in pdf.pages[legal:])
+    print(f"PDF {i} vérifié, conditions page {conditions+1}, bases légales page {legal+1}.")
