@@ -1,0 +1,33 @@
+name: Rust — audit des dépendances
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 1'
+  pull_request:
+    branches: ['experiment/rust-slint']
+    paths:
+      - 'rust-desktop/Cargo.lock'
+      - 'rust-desktop/Cargo.toml'
+      - '.github/workflows/rust-security.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Scheduled runs originate on main. Builds audit the exact commit being packaged.
+          ref: ${{ (github.event_name == 'schedule' || github.ref == 'refs/heads/main') && 'experiment/rust-slint' || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            rust-desktop/Cargo.lock
+          sparse-checkout-cone-mode: false
+      - name: Installer cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked --debug
+      - name: Vérifier les dépendances avec RustSec
+        run: cargo audit --file rust-desktop/Cargo.lock --deny unsound
