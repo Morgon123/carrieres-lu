@@ -20,14 +20,15 @@ Contrôles bloquants sur le serveur lors de chaque pression sur « Calculer la c
 
 - Toute date renseignée d'examen ou de formation doit être strictement postérieure à la nomination définitive / au début de carrière, y compris le deuxième examen de promotion.
 - Si les deux dates sont renseignées, le deuxième examen doit être strictement postérieur au premier ; les 30 jours de formation doivent être accomplis strictement après les 12 jours (ou le cycle de management public pour les fonctionnaires A1 hors Enseignement).
-- Pour chaque période déclarée, le début doit être strictement postérieur à la naissance et la fin strictement antérieure à la nomination provisoire / à l'engagement. La période automatique n'est pas concernée.
+- Pour chaque période déclarée, le début doit être strictement postérieur à la naissance et la fin au plus tard à la nomination provisoire / à l'engagement (Q01, version Rust 0.2.4 ; décompte semi-ouvert). La période automatique n'est pas concernée.
+- Les dates d’admission réglementaire aux examens ne sont pas contrôlées (Q08 confirmé le 23.12.2026). Les 30 jours de formation sont un total, incluant les 12 jours (management public inclus, Q09).
 - Les dates facultatives restent facultatives ; l'absence de date antérieure ne rend pas obligatoire sa saisie. Les règles de projection sont inchangées.
 
 ## Propositions techniques à confirmer
 - Date de nomination définitive : ajout de la durée nette en mois calendaires à la nomination provisoire, toujours le premier du mois. La date calculée est donc également le premier du mois.
-- C2bis transport : aucun champ distinct de rang utile demandé; pour la simulation, supposer le rang utile satisfait lorsque la date du deuxième examen est renseignée (hypothèse à confirmer et signaler).
+- C2bis transport : aucun champ distinct de rang utile demandé; pour la simulation, supposer le rang utile satisfait lorsque la date du deuxième examen est renseignée (Q10 confirmé le 23.12.2026 ; hypothèse signalée).
 
 ## Bonification d'ancienneté
-Trois champs par période : employeur facultatif (affichage « Période n » à défaut), date de début et date de fin obligatoires. Maximum 100 périodes. Interdire les chevauchements entre périodes déclarées, les dates inversées et toute période dont la fin est égale ou postérieure à la nomination provisoire. Bloquer le calcul en cas d'erreur. Ajouter automatiquement la période du service provisoire (nomination provisoire → nomination définitive), non modifiable directement. Afficher les dates retenues, la durée de chaque période, le total en années/mois et la date de début fictif de la carrière. Voir [bonification_anciennete.md](bonification_anciennete.md).
+Trois champs par période : employeur facultatif (affichage « Période n » à défaut), date de début et date de fin obligatoires. Maximum 100 périodes. Interdire les chevauchements entre périodes déclarées, les dates inversées et toute période dont la fin est postérieure à la nomination provisoire / à l’engagement ; l’égalité est acceptée dans la version Rust 0.2.4 (Q01). Bloquer le calcul en cas d'erreur. Ajouter automatiquement la période du service provisoire (nomination provisoire → nomination définitive), non modifiable directement. Afficher les dates retenues, la durée de chaque période, le total en années/mois et la date de début fictif de la carrière. Voir [bonification_anciennete.md](bonification_anciennete.md).
 
 Aucun dossier nominatif ne doit être enregistré dans GitHub.

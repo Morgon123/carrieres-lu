@@ -1,6 +1,6 @@
 # Carrières LU — audit juridique et métier 0.2.4
 
-**État : chantier ouvert, première tranche contrôlée, Q01 résolue.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
+**État : chantier ouvert, décisions métier du 23.12.2026 intégrées, essais indépendants des parcours ordinaires et cas ciblés.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
 
 ## Méthode de contrôle
 
@@ -12,18 +12,18 @@
 
 Le [catalogue](../../data/references_legales.csv) et les [correspondances](../../data/regles_references.csv) constituent le registre des références existant (115 références et 442 lignes de correspondance au départ). L'[inventaire](inventaire.csv) classe les 69 identifiants de règle du catalogue dans les étapes de l'audit, sans changer les statuts juridiques historiques. Un identifiant peut couvrir plusieurs dispositions, plusieurs carrières et des hypothèses différentes. « TESTE » indique qu'une tranche du comportement implémenté a passé les assertions indiquées, sans certification de toute disposition associée. « TESTE_PARTIEL » signale précisément une vérification encore incomplète. Les phases 8 à 10 recoupent les phases précédentes : exceptions et allongements, enseignement, combinaisons et hors périmètre. Les tests de grilles couvrent déjà certains points des phases 8 et 9.
 
-| Phase | Objet | État au premier contrôle |
+| Phase | Objet | État après le lot de décisions du 23.12.2026 |
 |---|---|---|
 | 1 | Admission, durée, réduction et fin du service ou de l'initiation | Cas ordinaires testés ; réduction individuelle non déterminée |
 | 2 | Bonification et début fictif | Cas ordinaires et frontière de saisie contrôlés (Q01) |
 | 3 | Classement initial et grilles | Grilles des parcours proposés contrôlées ; cas dérogatoires à distinguer |
-| 4 | Avancement en échelon | Premières échéances et concomitance au début contrôlées ; reste à traiter |
-| 5 | Avancement en grade et classement | À traiter |
-| 6 | Examens, formation, report des dates | À traiter |
-| 7 | Âges de 50 et 55 ans | À traiter |
+| 4 | Avancement en échelon | Cadence, continuité et reprise après maximum testées ; renvoi juridique E à documenter |
+| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et exemples de délais tardifs vérifiés ; interactions à compléter |
+| 6 | Examens, formation, report des dates | Décisions métier Q08–Q10 intégrées, cas ciblés testés ; combinaisons restantes à compléter |
+| 7 | Âges de 50 et 55 ans | Exemples B1, employés et transport vérifiés ; Q11 supprime la seule borne historique ; autres combinaisons à compléter |
 | 8 | Allongements et fonctions particulières | Grilles vérifiées ; conditions et exclusions à revoir |
-| 9 | Enseignement musical | Début et tableaux vérifiés sur le texte publié ; autres règles à traiter |
-| 10 | Interactions, revue des limites et décision de diffusion | À traiter |
+| 9 | Enseignement musical | Début, tableaux, parcours ordinaires et délais tardifs vérifiés sur texte publié et conventions ; actualité du texte à vérifier |
+| 10 | Interactions, revue des limites et décision de diffusion | À compléter ; recette Windows et sauvegarde/restauration manuelle restent à faire |
 
 ## Corpus effectivement relu
 
@@ -31,10 +31,10 @@ Les quatre PDF Legilux communiqués les 14 et 15 décembre 2026 ont été retrou
 
 | Code | Source | Dispositions effectivement relues |
 |---|---|---|
-| F | [RGD du 28 juillet 2017, traitements, consolidation au 01.08.2026](https://data.legilux.public.lu/filestore/eli/etat/leg/rgd/2017/07/28/a678/consolide/20260801/fr/pdf/eli-etat-leg-rgd-2017-07-28-a678-consolide-20260801-fr-pdf.pdf) | Art. 2, 4, 5, 6, 7, 8 (p. 3-5), 12 (5)-(6) (p. 10-11), 35 (1)-(2) (p. 25), annexe B (p. 38) |
-| E | [RGD du 28 juillet 2017, employés, consolidation au 01.08.2026](https://legilux.public.lu/eli/etat/leg/rgd/2017/07/28/a680/consolide/20260801) | Art. 15-24 (p. 6-7), allongements art. 45 et 47 (p. 14-15), annexe I (p. 23) |
-| S | [Statut général du 24 décembre 1985, consolidation au 04.08.2024](https://legilux.public.lu/eli/etat/leg/loi/1985/12/24/n3/consolide/20240804) | Art. 4-5, p. 10-11 |
-| M | [Loi du 26 juillet 2023, enseignement musical, texte publié](https://legilux.public.lu/eli/etat/leg/loi/2023/07/26/a487/jo) | Art. 30-34, 36-37 (p. 12-13), 55 (1) (p. 20), 75-78 (p. 25-26), art. 95 (4)-(6) (renvois et p. 30-32), annexe I (p. 38) |
+| F | [RGD du 28 juillet 2017, traitements, consolidation au 01.08.2026](https://data.legilux.public.lu/filestore/eli/etat/leg/rgd/2017/07/28/a678/consolide/20260801/fr/pdf/eli-etat-leg-rgd-2017-07-28-a678-consolide-20260801-fr-pdf.pdf) | Art. 2, 4-8 (p. 3-5), 10-13 (p. 5-13), 26 (8) (p. 21), 35 (1)-(2) (p. 25), annexe B (p. 38) |
+| E | [RGD du 28 juillet 2017, employés, consolidation au 01.08.2026](https://legilux.public.lu/eli/etat/leg/rgd/2017/07/28/a680/consolide/20260801) | Art. 15-24 (p. 6-7), 35 et 38 (p. 10-11), 43-47 (p. 12-15), annexe I (p. 23) |
+| S | [Statut général du 24 décembre 1985, consolidation au 04.08.2024](https://legilux.public.lu/eli/etat/leg/loi/1985/12/24/n3/consolide/20240804) | Art. 4-5 (p. 10-11), 6bis et 7 (p. 12-15) |
+| M | [Loi du 26 juillet 2023, enseignement musical, texte publié](https://legilux.public.lu/eli/etat/leg/loi/2023/07/26/a487/jo) | Art. 30-34, 36-37 (p. 12-14), 47 (6) (p. 17), 55 (1) (p. 20), 75-78 (p. 25-26), 90 (p. 29), 95 (4)-(6) (p. 30-32), annexe I (p. 38) |
 | C20 | [Circulaire 3757 du 8 janvier 2020](https://maint.gouvernement.lu/dam-assets/circulaires/2020/janvier-juin/3757.pdf) | P. 3 à 6, réforme de la bonification et rémunération provisoire |
 | C23 | [Circulaire 2023-091 du 20 juillet 2023](https://maint.gouvernement.lu/dam-assets/circulaires/2023/2023-091.pdf) | P. 1, condition relative à l'accomplissement de la formation, réduction du service provisoire |
 
@@ -91,6 +91,28 @@ F art. 4, M art. 30 et 76 (2)-(3), E art. 21 (2) : échelon 3 comme base ordinai
 
 Une note recopiée dans trois liens du catalogue (employés enseignement A1, A2, B1) citait le numéro d'article 20 dans l'explication du début de carrière. Elle a été alignée sur les articles 75-76 de la loi spécifique ; les identifiants et les textes de référence étaient déjà corrects. Le renvoi des mêmes trois parcours au statut général pour la réduction a également été précisé (Q06). Aucun résultat de calcul n'est modifié par ces corrections documentaires.
 
+## Phases 4 à 9 — contrôles indépendants supplémentaires
+
+Après la revue en lecture seule et les réponses de l'utilisateur du 23.12.2026, le lot ci-dessous a été intégré d'un bloc. Les décisions métier portent sur la simulation, non sur la preuve d'un droit individuel.
+
+| Contrôle | Attentes et couverture |
+|---|---|
+| Progression en échelon et ancienneté | Échéance conservée après changement hors maximum, suspendue au maximum, reprise à 24 mois après reclassement non terminal. Exemple A1 : avancement et échelon le 01.09.2031, G13/E5 395 puis G13/E6 410 (égalité des deux ordres). |
+| Avancements en grade | 34 parcours avec dates ordinaires transcrites des seuils F art. 12, E art. 43-47 et M art. 37/95, sans déduire les attentes des CSV. Toutes les dates sont comptées depuis le début de carrière. |
+| Classement | 542 classements possibles dans les 49 transitions de grade du catalogue, comparés aux grilles transcrites et à la méthode confirmée, y compris les plafonds et allongements. |
+| Examens | Dates de réussite avant trois ans acceptées pour employés, sous réserve des validations chronologiques existantes. Cas B1 F/E : dispense au second avancement, blocage ensuite, réussite tardive avec reprise non rétroactive. |
+| Formation | Les 30 jours incluent les 12 jours (Q09), management public compris. B1 enseignement : les 12 et 30 jours acquis en janvier 2054 prennent effet le 01.02.2054 ; grade 11 à cette date, grade 12 le 01.02.2055 (intervalle minimal d'un an). Comparaison A1 ordinaire (36 mois) et enseignement (12 mois) lorsque la formation retarde le précédent changement. |
+| Supplément personnel | Exemple B1 de référence : 60, 75, 60, 45, 15, puis 0 points ; employés des 18 sous-groupes : dernier grade, 20 ans depuis le début de carrière, plafonds et recalcul ; trois cas transport avant mai 2022, conditions cumulatives inchangées. |
+
+### Q11 — exemple de la seule nouvelle modification du calcul des montants
+
+Agent de transport né le 15.06.1960, entré le 01.09.2000, nommé définitivement le 01.09.2002. Douze ans de service acquis le 01.09.2014. Les autres conditions sont présumées remplies ; le deuxième examen n'est pas renseigné. Au 01.07.2015, effet des 55 ans, G7/E9 = 248 points ; supplément = 320 − 248 = **72 points**. Dans la version précédente, le seuil historique du 01.05.2022 retardait ce droit simulé. Le nouveau calcul ne contient plus cette borne ; il ne prétend pas appliquer le droit historique de 2015. Si les 12 jours sont accomplis le 15.02.2017, prise d'effet au 01.03.2017 (G7/E10, 257 points, supplément de 63 points). Si le deuxième examen est ensuite réussi le 15.02.2018, accès au grade 7bis le 01.03.2018, rang utile présumé et supplément de 52 points (332 − 280).
+
+La parité avec le moteur Python figé est contrôlée sans le modifier : les 374 résultats de carrière de base restent identiques. Pour 372 fiches, égalité intégrale. Pour deux fiches transport (scénarios C2bis_TRANSPORT-1 et -9), seules les lignes indépendamment attendues ci-dessous remplacent les anciennes lignes du supplément :
+- Cas -1 : ouverture au 01.02.2020 au lieu du 01.05.2022, 48 points à 55 ans, 36 points dès l'échelon suivant au 01.02.2022.
+- Cas -9 : ouverture au 01.07.2021 au lieu du 01.05.2022, 36 points (réussite de l'examen et accès au grade 7).
+Toutes les autres lignes, conditions et données de ces deux fiches doivent également être identiques à la référence.
+
 ## Questions et réserves
 
 | ID | Question / constat | Suite |
@@ -100,7 +122,12 @@ Une note recopiée dans trois liens du catalogue (employés enseignement A1, A2,
 | Q03 | Art. 7 F et art. 33/76(4) M : rédaction du « deuxième échelon » alors que la computation débute au troisième. Le calendrier 12 mois puis 24 mois est la règle métier confirmée historiquement. | Distinguer interprétation du libellé et tests techniques ; contrôle du régime ordinaire E à poursuivre. |
 | Q04 | Loi M du 26.07.2023 : modifications ultérieures éventuelles ; statut général S après août 2024. | Contrôle d'actualité des textes au 01.08.2026 encore nécessaire. |
 | Q05 | Certaines fonctions et accessoires ne peuvent être déduits du seul sous-groupe. | Maintenir les exclusions visibles ; revoir lors des phases 8-10. |
-| Q06 | M art. 75 (3) et E art. 20 (5) : vérifier les modalités et la limite de réduction pour les employés, notamment le renvoi M à l’art. 4 (4), al. 2, du statut général (exceptions et tempéraments), plutôt qu’au seul art. 4 (1). | Le modèle conserve les durées confirmées auparavant ; admissibilité individuelle et portée du renvoi à clarifier avec Q02. |
+| Q06 | Réduction de la période d'initiation, enseignement musical (M art. 75 (3)). | **Confirmée** : même règle de simulation que pour les employés ordinaires, 24 mois et réduction saisie de 0 à 12. Renvoi aux modalités individuelles à documenter (Q02). |
+| Q07 | Délai minimal entre avancements des employés de l'enseignement musical (M art. 77 (2) et 95). | **Confirmé** : conserver 12 mois, convention de simulation faute de mention expresse dans cet article. |
+| Q08 | Contrôle d'admission aux examens de promotion et de carrière (E art. 38 notamment). | **Confirmé** : ne pas ajouter de contrôle de délai d'admission. Conserver les validations chronologiques du formulaire ; admissibilité administrative hors périmètre. |
+| Q09 | Cumul de formation continue. | **Confirmé** : 30 jours au total incluant les 12 jours, y compris cycle de management public. Aucune exigence supplémentaire de 30 jours après les 12. |
+| Q10 | Deuxième examen et rang utile des agents de transport. | **Confirmé** : la réussite renseignée implique le rang utile pour la simulation, sans champ distinct et sans preuve administrative. |
+| Q11 | Borne historique de l'extension du supplément grade 7 transport. | **Confirmé** : supprimer la condition 01.05.2022. Appliquer les règles au **01.08.2026** même aux dates de carrière antérieures. L'historique des réformes reste hors périmètre. |
 
 ## Exécuter les contrôles
 
@@ -110,4 +137,4 @@ Dans `rust-desktop` :
 cargo test --locked --test legal_audit -- --nocapture
 ```
 
-Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes, notamment 34 scénarios Q01 ajoutés à l'oracle Python (374 scénarios au total), construits à partir du moteur de référence sans modifier son ancien formulaire. Les faits vérifiés ici ne valent pas validation officielle des carrières. Seule la validation de la borne de fin des périodes a été modifiée (Q01) ; le calcul des mois et les autres règles restent inchangés.
+Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes, notamment 34 scénarios Q01 ajoutés à l'oracle Python (374 scénarios au total), construits à partir du moteur de référence sans modifier son ancien formulaire. Les faits vérifiés ici ne valent pas validation officielle des carrières. Le lot modifie la borne de saisie des périodes (Q01) et supprime la borne historique du supplément transport (Q11). Les décisions Q06 à Q10 confirment les comportements déjà présents ; le moteur de base et le format du coffre restent inchangés. Les tests de ce lot ont été exécutés sur les modules Rust réels de calcul, de présentation et de références dans un projet de test réduit, sans reconstruire Slint. La recette native Windows et les vérifications de sources Q02–Q04 restent à effectuer avant diffusion.

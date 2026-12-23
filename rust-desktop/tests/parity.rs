@@ -18,6 +18,77 @@ fn fixture() -> Vec<Case> {
         std::env::var("CARRIERES_ORACLE").expect("Generate oracle.py and set CARRIERES_ORACLE");
     serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
 }
+// Le moteur Python de référence reste figé. Q11 supprime uniquement la
+// borne historique du supplément transport. Attentes établies à partir
+// des dates saisies et de la cible 320, sans recalcul par le moteur Rust.
+fn expected_fiche(case: &Case) -> (Fiche, bool) {
+    let mut fiche = case.fiche.clone();
+    let (old, new): (&[[&str; 6]], &[[&str; 6]]) = match case.name.as_str() {
+        // Né le 01.01.1965, 55 ans avec effet au 01.02.2020; les 12 ans
+        // depuis le 01.08.2007 sont acquis. 320 - 272 = 48; 320 - 284 = 36.
+        "C2bis_TRANSPORT-1" => (
+            &[
+                ["", "7/13", "01-02-2022", "284", "", ""],
+                [
+                    "01-05-2022",
+                    "7/13",
+                    "",
+                    "284",
+                    "36",
+                    "Conditions du supplément remplies",
+                ],
+            ],
+            &[
+                ["01-02-2020", "7/12", "", "272", "48", "55 ans"],
+                ["", "7/13", "01-02-2022", "284", "36", ""],
+            ],
+        ),
+        // Examen réussi le 17.06.2021, accès au grade 7 le 01.07.2021.
+        // Les autres conditions sont déjà réunies; 320 - 284 = 36.
+        "C2bis_TRANSPORT-9" => (
+            &[[
+                "01-05-2022",
+                "7/13",
+                "",
+                "284",
+                "36",
+                "Conditions du supplément remplies",
+            ]],
+            &[[
+                "01-07-2021",
+                "7/13",
+                "",
+                "284",
+                "36",
+                "Conditions du supplément remplies",
+            ]],
+        ),
+        _ => return (fiche, false),
+    };
+    let rows = |source: &[[&str; 6]]| -> Vec<Vec<String>> {
+        source
+            .iter()
+            .map(|r| r.iter().map(|s| (*s).to_string()).collect())
+            .collect()
+    };
+    let old = rows(old);
+    let at = fiche
+        .lignes
+        .windows(old.len())
+        .position(|r| r == old)
+        .expect("La fiche Python figée ne correspond plus aux attentes Q11");
+    assert_eq!(
+        fiche
+            .lignes
+            .windows(old.len())
+            .filter(|r| *r == old)
+            .count(),
+        1
+    );
+    fiche.lignes.splice(at..at + old.len(), rows(new));
+    (fiche, true)
+}
+
 #[test]
 fn python_parity() {
     let rf = Ref::new().unwrap();
@@ -31,15 +102,19 @@ fn python_parity() {
         rf.subgroups.len(),
         "Scénarios Q01 manquants"
     );
+    let mut intentional_differences = 0;
     for case in &cases {
         let (_, _, r, f) =
             simulate(&case.input, &rf).unwrap_or_else(|e| panic!("{}: {e}", case.name));
         assert_eq!(r, case.result, "{}", case.name);
-        assert_eq!(f, case.fiche, "{}", case.name);
+        let (expected, revised) = expected_fiche(case);
+        assert_eq!(f, expected, "{}", case.name);
+        intentional_differences += usize::from(revised);
     }
+    assert_eq!(intentional_differences, 2);
     println!(
-        "{} scénarios : résultat et fiche identiques au Python 0.3",
-        cases.len()
+        "{} carrières identiques au Python 0.3 ; {} fiches identiques et {} fiches avec les seuls écarts Q11 attendus",
+        cases.len(), cases.len() - intentional_differences, intentional_differences
     );
 }
 fn sample() -> Input {

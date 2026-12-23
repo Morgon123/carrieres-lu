@@ -388,3 +388,519 @@ fn legal_inventory_covers_reference_catalogue() {
         "règles non inventoriées : {references:?}"
     );
 }
+
+// Seuils transcrits des art. 12 F, 43-47 E et 37/95 M, sous réserve
+// des conditions présumées remplies et des délais du projet.
+// Les années sont comptées depuis le début de carrière, non le départ fictif.
+#[test]
+fn ordinary_grade_progression_all_subgroups() {
+    let rf = Ref::new().unwrap();
+    let mut count = 0;
+    for &(career, grades, subgroups) in grilles::CAREERS {
+        let (years, general): (&[i32], usize) = match career {
+            "A1" | "A2" => (&[3, 6, 12, 20], 2),
+            "B1" | "C2bis_TRANSPORT" => (&[3, 6, 9, 12, 15, 20], 3),
+            "C1" | "C2" | "C2bis_MUNICIPAL" => (&[3, 6, 12, 20], 2),
+            "E_A1" | "E_A2" => (&[4, 7, 20], 2),
+            "E_B1" => (&[4, 7, 11, 19, 25], 3),
+            "E_C1" => (&[4, 7, 19], 2),
+            "E_C2" => (&[3, 6, 19], 2),
+            _ => panic!("Carrière non auditée : {career}"),
+        };
+        for subgroup in subgroups {
+            let music = subgroup.ends_with("_ENSEIGNEMENT");
+            let mut v = input(career, subgroup);
+            if career == "C2bis_TRANSPORT" {
+                v.examen_2 = "2029-10-01".into();
+            }
+            let r = calculate(&rf, &v);
+            let changes: Vec<_> = r
+                .carriere
+                .iter()
+                .filter(|e| matches!(e.nature.as_str(), "AVANCEMENT_GRADE" | "PROMOTION"))
+                .collect();
+            assert_eq!(changes.len(), years.len(), "{subgroup}");
+            for (i, ((e, y), grade)) in changes.iter().zip(years).zip(&grades[1..]).enumerate() {
+                let expected = date(&format!("{}-09-01", 2028 + y));
+                assert_eq!(e.date, expected, "{subgroup}/{grade}");
+                assert_eq!(e.situation.grade, *grade);
+                assert_eq!(
+                    e.nature,
+                    if music || i < general {
+                        "AVANCEMENT_GRADE"
+                    } else {
+                        "PROMOTION"
+                    }
+                );
+            }
+            let end = &r.carriere.last().unwrap().situation;
+            let grid = grilles::expected(career, grades.last().unwrap(), music);
+            assert_eq!(
+                (end.grade.as_str(), end.echelon, end.points),
+                (*grades.last().unwrap(), grid.len(), *grid.last().unwrap())
+            );
+            assert_eq!(r.motif_fin, "PLAFOND_CARRIERE");
+            count += 1;
+        }
+    }
+    assert_eq!(count, 34);
+    println!("{count} parcours ordinaires complets contrôlés.");
+}
+
+// Le classement est comparé aux grilles transcrites indépendamment du CSV.
+// Comprend les derniers échelons et allongements, même rarement atteints.
+#[test]
+fn grade_classification_all_origin_steps() {
+    let rf = Ref::new().unwrap();
+    let mut count = 0;
+    for &(career, grades, _) in grilles::CAREERS {
+        for pair in grades.windows(2) {
+            let (origin, destination) = (pair[0], pair[1]);
+            let from = grilles::expected(career, origin, false);
+            let to = grilles::expected(career, destination, false);
+            for (n, points) in from.iter().enumerate() {
+                let maximum = n + 1 == from.len();
+                let threshold = if maximum { *points } else { from[n + 1] };
+                let expected_points = to
+                    .iter()
+                    .copied()
+                    .filter(|p| *p > threshold)
+                    .min()
+                    .unwrap_or_else(|| panic!("{career} {origin}/{n}: aucun échelon supérieur"));
+                let first = to.iter().position(|p| *p == expected_points).unwrap();
+                let expected = if maximum {
+                    (first + 1).min(to.len() - 1)
+                } else {
+                    first
+                };
+                let initial = engine::Situation {
+                    grade: origin.into(),
+                    echelon: n + 1,
+                    points: *points,
+                };
+                let res = rf.change(career, &initial, destination).unwrap();
+                assert_eq!(
+                    (res.grade.as_str(), res.echelon, res.points),
+                    (destination, expected + 1, to[expected]),
+                    "{career} {origin}/{}",
+                    n + 1
+                );
+                count += 1;
+            }
+        }
+    }
+    println!("{count} classements de grade sur attentes indépendantes.");
+}
+
+#[test]
+fn echelon_continuity_maximum_and_simultaneity() {
+    let rf = Ref::new().unwrap();
+    let mut v = input("A1", "A1_ADMIN");
+    let r = calculate(&rf, &v);
+    // 3 ans après nomination : deux ordres aboutissent au G13/E6.
+    // À égalité : avancement en grade puis avancement en échelon.
+    let same_day: Vec<_> = r
+        .carriere
+        .iter()
+        .filter(|e| e.date == date("2031-09-01"))
+        .collect();
+    assert_eq!(same_day.len(), 2);
+    event(same_day[0], "2031-09-01", "AVANCEMENT_GRADE", "13", 5, 395);
+    event(
+        same_day[1],
+        "2031-09-01",
+        "AVANCEMENT_ECHELON",
+        "13",
+        6,
+        410,
+    );
+    assert_eq!((same_day[0].ordre, same_day[1].ordre), (1, 2));
+    let e = r
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2034-09-01"))
+        .unwrap();
+    event(e, "2034-09-01", "AVANCEMENT_GRADE", "14", 7, 455);
+    // Échéance conservée après changement de grade hors maximum.
+    let e = r
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2035-09-01"))
+        .unwrap();
+    event(e, "2035-09-01", "AVANCEMENT_ECHELON", "14", 8, 470);
+    let e = r
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2039-09-01"))
+        .unwrap();
+    event(e, "2039-09-01", "AVANCEMENT_ECHELON", "14", 10, 500);
+    let e = r
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2040-09-01"))
+        .unwrap();
+    event(e, "2040-09-01", "PROMOTION", "15", 11, 530);
+    assert!(!r
+        .carriere
+        .iter()
+        .any(|e| e.date > date("2040-09-01") && e.date < date("2048-09-01")));
+    // Avec 24 ans de périodes antérieures, G12/E9 acquis avant nomination.
+    // G13/E9 à l'avancement, reprise de la cadence à +24 mois seulement.
+    v.naissance = "1960-06-15".into();
+    v.periodes = vec![period("2002-09-01", "2026-09-01")];
+    let full = calculate(&rf, &v);
+    let e = full
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2028-09-01"))
+        .unwrap();
+    event(e, "2028-09-01", "NOMINATION_DEFINITIVE", "12", 9, 425);
+    assert!(!full
+        .carriere
+        .iter()
+        .any(|e| e.date > date("2028-09-01") && e.date < date("2031-09-01")));
+    let e = full
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2031-09-01"))
+        .unwrap();
+    event(e, "2031-09-01", "AVANCEMENT_GRADE", "13", 9, 455);
+    let e = full
+        .carriere
+        .iter()
+        .find(|e| e.date == date("2033-09-01"))
+        .unwrap();
+    event(e, "2033-09-01", "AVANCEMENT_ECHELON", "13", 10, 470);
+}
+
+#[test]
+fn formation_cumulative_and_delays_in_musical_education() {
+    let rf = Ref::new().unwrap();
+    // Les dates différentes des 12 et 30 jours ont la même prise d'effet.
+    // La validation n'impose pas de jours additionnels ; les 30 incluent les 12.
+    let mut v = input("E_B1", "E_B1_ENSEIGNEMENT");
+    v.formation_12 = "2054-01-15".into();
+    v.formation_30 = "2054-01-31".into();
+    let r = calculate(&rf, &v);
+    let first = r
+        .carriere
+        .iter()
+        .find(|e| e.situation.grade == "11")
+        .unwrap();
+    let second = r
+        .carriere
+        .iter()
+        .find(|e| e.situation.grade == "12")
+        .unwrap();
+    assert_eq!(
+        (first.date, second.date),
+        (date("2054-02-01"), date("2055-02-01"))
+    );
+    assert_eq!(
+        (first.nature.as_str(), second.nature.as_str()),
+        ("AVANCEMENT_GRADE", "AVANCEMENT_GRADE")
+    );
+    for (sg, last, expected) in [
+        ("A1_ADMIN", "16", "2054-02-01"),
+        ("A1_ENSEIGNEMENT", "16", "2052-02-01"),
+    ] {
+        let mut v = input("A1", sg);
+        v.formation_12 = "2051-01-15".into();
+        v.formation_30 = "2051-01-31".into();
+        let r = calculate(&rf, &v);
+        let first = r
+            .carriere
+            .iter()
+            .find(|e| e.situation.grade == "15")
+            .unwrap();
+        let second = r
+            .carriere
+            .iter()
+            .find(|e| e.situation.grade == last)
+            .unwrap();
+        assert_eq!(
+            (first.date, second.date),
+            (date("2051-02-01"), date(expected)),
+            "{sg}"
+        );
+    }
+}
+
+#[test]
+fn exam_admission_not_checked_and_dispense_boundaries() {
+    let rf = Ref::new().unwrap();
+    // Q08 : pas de contrôle du délai d'admission (3 ans); seuls les
+    // contrôles chronologiques du formulaire déjà convenus subsistent.
+    for (c, sg, first_after_exam, expected) in [
+        ("E_B1", "E_B1_ADMIN", "9", "2035-09-01"),
+        ("E_C1", "E_C1_ADMIN", "6", "2035-09-01"),
+        ("E_C2", "E_C2_ADMIN", "4", "2034-09-01"),
+    ] {
+        let mut v = input(c, sg);
+        v.examen = "2028-10-15".into();
+        let r = calculate(&rf, &v);
+        assert_eq!(
+            r.carriere
+                .iter()
+                .find(|e| e.situation.grade == first_after_exam)
+                .unwrap()
+                .date,
+            date(expected)
+        );
+    }
+    for (c, sg, grade, date_dispense, date_later, next_grade, next_date) in [
+        (
+            "B1",
+            "B1_ADMIN",
+            "9",
+            "2035-07-01",
+            "2037-11-15",
+            "10",
+            "2037-12-01",
+        ),
+        (
+            "E_B1",
+            "E_B1_ADMIN",
+            "9",
+            "2036-09-01",
+            "2041-03-15",
+            "10",
+            "2041-04-01",
+        ),
+    ] {
+        let mut v = input(c, sg);
+        v.naissance = "1985-06-15".into();
+        v.examen_non_reussi = true;
+        let (_, d) = engine::validate(&v, &rf).unwrap();
+        let r = engine::calculate(&d, &rf).unwrap();
+        let e = r
+            .carriere
+            .iter()
+            .find(|e| e.situation.grade == grade)
+            .unwrap();
+        assert_eq!(e.date, date(date_dispense));
+        assert!(e.detail.contains("Dispense examen"));
+        assert_eq!(r.carriere.last().unwrap().situation.grade, grade);
+        assert_eq!(r.motif_fin, "EXAMEN_PROMOTION_NON_REUSSI");
+        assert!(engine::supplement(&d, &r, &rf)
+            .unwrap()
+            .0
+            .iter()
+            .all(|l| l.prime == 0));
+        v.examen_non_reussi = false;
+        v.examen = date_later.into();
+        let late = calculate(&rf, &v);
+        assert_eq!(
+            late.carriere
+                .iter()
+                .find(|e| e.situation.grade == grade)
+                .unwrap()
+                .date,
+            date(date_dispense)
+        );
+        assert_eq!(
+            late.carriere
+                .iter()
+                .find(|e| e.situation.grade == next_grade)
+                .unwrap()
+                .date,
+            date(next_date)
+        );
+    }
+}
+
+#[test]
+fn transport_supplement_reference_rules_without_historical_cutoff() {
+    let rf = Ref::new().unwrap();
+    let mut v = input("C2bis_TRANSPORT", "C2bis_TRANSPORT");
+    v.naissance = "1960-06-15".into();
+    v.nomination_provisoire = "2000-09-01".into();
+    // Nomination définitive 01.09.2002; G7 en 2011; 12 ans en 2014.
+    // G7/E9 = 248 au 01.07.2015 (55 ans); différence 320 - 248 = 72.
+    let (_, d) = engine::validate(&v, &rf).unwrap();
+    let r = engine::calculate(&d, &rf).unwrap();
+    let (lines, hyp) = engine::supplement(&d, &r, &rf).unwrap();
+    let first = lines.iter().find(|l| l.prime > 0).unwrap();
+    event(
+        &first.evenement,
+        "2015-07-01",
+        "SUPPLEMENT_55_ANS",
+        "7",
+        9,
+        248,
+    );
+    assert_eq!(first.prime, 72);
+    assert!(hyp.iter().any(|h| h.contains("12 jours")));
+    assert!(!lines.iter().any(|l| l.evenement.date == date("2022-05-01")));
+    assert_eq!(r.carriere.last().unwrap().situation.grade, "7");
+    assert_eq!(r.motif_fin, "DEUXIEME_EXAMEN_NON_REUSSI");
+    // Les 12 ans restent une condition, même si les 55 ans sont déjà acquis.
+    v.naissance = "1955-06-01".into();
+    let (_, d) = engine::validate(&v, &rf).unwrap();
+    let r = engine::calculate(&d, &rf).unwrap();
+    let (lines, _) = engine::supplement(&d, &r, &rf).unwrap();
+    let first = lines.iter().find(|l| l.prime > 0).unwrap();
+    event(
+        &first.evenement,
+        "2014-09-01",
+        "SUPPLEMENT_55_ANS",
+        "7",
+        9,
+        248,
+    );
+    assert_eq!(first.prime, 72);
+    // Formation et rang utile : 12 jours le 15.02.2017, puis deuxième
+    // examen (réussite = rang utile) le 15.02.2018. Pas de champ distinct.
+    v.naissance = "1960-06-15".into();
+    v.formation_12 = "2017-02-15".into();
+    v.examen_2 = "2018-02-15".into();
+    let (_, d) = engine::validate(&v, &rf).unwrap();
+    let r = engine::calculate(&d, &rf).unwrap();
+    let (lines, _) = engine::supplement(&d, &r, &rf).unwrap();
+    let first = lines.iter().find(|l| l.prime > 0).unwrap();
+    event(
+        &first.evenement,
+        "2017-03-01",
+        "SUPPLEMENT_55_ANS",
+        "7",
+        10,
+        257,
+    );
+    assert_eq!(first.prime, 63);
+    let promotion = lines
+        .iter()
+        .find(|l| l.evenement.situation.grade == "7bis")
+        .unwrap();
+    event(
+        &promotion.evenement,
+        "2018-03-01",
+        "PROMOTION",
+        "7bis",
+        9,
+        280,
+    );
+    assert_eq!(promotion.prime, 52);
+    assert!(promotion
+        .evenement
+        .detail
+        .contains("Rang utile supposé satisfait"));
+    assert_eq!(lines.last().unwrap().prime, 0);
+}
+
+// Exemple B1 repris de la fiche de référence communiquée : le supplément
+// évolue avec la cible, et ne modifie ni les points de base ni les dates.
+#[test]
+fn supplement_b1_reference_example() {
+    let rf = Ref::new().unwrap();
+    let mut v = input("B1", "B1_ADMIN");
+    v.naissance = "1969-02-26".into();
+    v.nomination_provisoire = "2008-08-01".into();
+    let (_, d) = engine::validate(&v, &rf).unwrap();
+    let mut r = engine::calculate(&d, &rf).unwrap();
+    r.computation.clear();
+    r.carriere = [
+        ("2022-08-01", "PROMOTION", "11", 9, 365),
+        ("2025-08-01", "PROMOTION", "12", 7, 395),
+        ("2027-08-01", "AVANCEMENT_ECHELON", "12", 8, 410),
+        ("2029-08-01", "AVANCEMENT_ECHELON", "12", 9, 425),
+        ("2030-08-01", "PROMOTION", "13", 9, 455),
+        ("2032-08-01", "AVANCEMENT_ECHELON", "13", 10, 470),
+    ]
+    .into_iter()
+    .map(|(day, nature, grade, echelon, points)| Event {
+        date: date(day),
+        ordre: 1,
+        nature: nature.into(),
+        situation: engine::Situation {
+            grade: grade.into(),
+            echelon,
+            points,
+        },
+        detail: String::new(),
+    })
+    .collect();
+    let (lines, _) = engine::supplement(&d, &r, &rf).unwrap();
+    let expected = [
+        ("2022-08-01", 0),
+        ("2024-03-01", 60),
+        ("2025-08-01", 75),
+        ("2027-08-01", 60),
+        ("2029-08-01", 45),
+        ("2030-08-01", 15),
+        ("2032-08-01", 0),
+    ];
+    assert_eq!(lines.len(), expected.len());
+    for (l, (day, prime)) in lines.iter().zip(expected) {
+        assert_eq!((l.evenement.date, l.prime), (date(day), prime));
+    }
+    assert_eq!(lines[1].evenement.nature, "SUPPLEMENT_55_ANS");
+    assert_eq!(lines[1].evenement.detail, "55 ans");
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|l| l.evenement.nature != "SUPPLEMENT_55_ANS")
+            .map(|l| &l.evenement)
+            .collect::<Vec<_>>(),
+        r.carriere.iter().collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn supplement_employee_last_grade_and_twenty_years() {
+    let rf = Ref::new().unwrap();
+    // Situations isolées : on ne veut pas dépendre de l'accessibilité
+    // d'un échelon précis dans une carrière complète.
+    for &(career, grades, subgroups) in grilles::CAREERS.iter().filter(|c| c.0.starts_with("E_")) {
+        let last = *grades.last().unwrap();
+        let penultimate = grades[grades.len() - 2];
+        let (points, target) = match career {
+            "E_A1" => (515, 530),
+            "E_A2" => (455, 470),
+            "E_B1" => (425, 435),
+            "E_C1" => (310, 317),
+            "E_C2" => (253, 259),
+            _ => panic!("Carrière non auditée: {career}"),
+        };
+        for subgroup in subgroups {
+            let music = subgroup.ends_with("_ENSEIGNEMENT");
+            let mut v = input(career, subgroup);
+            v.naissance = "1960-06-01".into();
+            v.nomination_provisoire = "2008-08-01".into();
+            let (_, d) = engine::validate(&v, &rf).unwrap();
+            let mut r = engine::calculate(&d, &rf).unwrap();
+            r.computation.clear();
+            let prior = grilles::expected(career, penultimate, music);
+            let final_grid = grilles::expected(career, last, music);
+            let mk = |day: &str, grade: &str, echelon: usize, points: i32| Event {
+                date: date(day),
+                ordre: 1,
+                nature: "PROMOTION".into(),
+                situation: engine::Situation {
+                    grade: grade.into(),
+                    echelon,
+                    points,
+                },
+                detail: String::new(),
+            };
+            r.carriere = vec![
+                mk("2027-08-01", penultimate, 3, prior[2]),
+                mk("2029-08-01", last, final_grid.len() - 1, points),
+                mk("2031-08-01", last, final_grid.len(), target),
+            ];
+            let (lines, _) = engine::supplement(&d, &r, &rf).unwrap();
+            assert_eq!(lines.len(), 4, "{subgroup}");
+            assert_eq!(lines[0].prime, 0);
+            assert_eq!(lines[1].prime, 0, "20 ans non acquis");
+            event(
+                &lines[2].evenement,
+                "2030-08-01",
+                "SUPPLEMENT_55_ANS",
+                last,
+                final_grid.len() - 1,
+                points,
+            );
+            assert_eq!(lines[2].prime, target - points);
+            assert_eq!(lines[3].prime, 0);
+        }
+    }
+}

@@ -861,7 +861,6 @@ pub fn supplement(d: &Dossier, r: &Career, rf: &Ref) -> Result<(Vec<Treatment>, 
     };
     let exam = d.examen.map(report).transpose()?;
     let formation = d.formation_12.map(report).transpose()?;
-    let extension = Date::from_ymd_opt(2022, 5, 1).unwrap();
     let required = rf.exam_required(d, c);
     let mut hypotheses = BTreeSet::new();
     let mut amount = |s: &Situation, day: Date| -> i32 {
@@ -877,7 +876,7 @@ pub fn supplement(d: &Dossier, r: &Career, rf: &Ref) -> Result<(Vec<Treatment>, 
             }
             grades.last().unwrap().as_str()
         } else if c == "C2bis_TRANSPORT" && s.grade == "7" {
-            if day < twelve.max(extension) || formation.is_some_and(|e| day < e) {
+            if day < twelve || formation.is_some_and(|e| day < e) {
                 return 0;
             }
             if formation.is_none() {
@@ -930,7 +929,7 @@ pub fn supplement(d: &Dossier, r: &Career, rf: &Ref) -> Result<(Vec<Treatment>, 
         thresholds.insert(e);
     }
     if c == "C2bis_TRANSPORT" {
-        thresholds.extend([twelve, extension]);
+        thresholds.insert(twelve);
         if let Some(f) = formation {
             thresholds.insert(f);
         }

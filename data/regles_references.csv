@@ -43,7 +43,7 @@ SUPPLEMENT_EXAMEN;;;;F_ART26_8;DIRECT;Examen réussi sauf dispense ou absence d'
 SUPPLEMENT_DISPENSE_50;;;;F_ART26_8;INTERPRETATION;Application administrative confirmée le 14.12.2026 : dispense du second avancement à 50 ans ne vaut pas dispense de l'examen pour le supplément à 55 ans
 SUPPLEMENT_REPORT_55;;;;F_ART26_8;DIRECT;Premier du mois suivant 55e anniversaire
 SUPPLEMENT_RECALCUL;;;;F_ART26_8;APPLICATION;Recalcul sur classement courant et cible applicable
-SUPPLEMENT_DATE_TRANSPORT;C2bis_TRANSPORT;7;;F_ART26_8;SOURCE_COMPLEMENTAIRE;Date 01.05.2022 issue de la règle métier - vérifier acte modificateur du 25.03.2022
+SUPPLEMENT_DATE_TRANSPORT;C2bis_TRANSPORT;7;;F_ART26_8;CONVENTION;Projection des règles au 01.08.2026 quelle que soit la date saisie - borne historique 01.05.2022 supprimée (Q11)
 PLAFOND_SIMULATION;;;;F_ART7;CONVENTION;Fin au dernier échelon du dernier grade accessible sans limite d'âge
 CONDITIONS_PRESUMEES;;;;;CONVENTION;Date vide = condition supposée remplie - pas preuve de droit
 AVANCEMENT_GENERAL;A1;12;13;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
@@ -52,14 +52,14 @@ DELAI_GENERAL_12_MOIS;A1;13;14;L1985_ART7_4;DIRECT;Délai minimal légal entre d
 PROMOTION_SUPERIEUR;A1;14;15;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;A1;14;15;F_ART12_1;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;A1;15;16;F_ART12_1;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;A1;15;16;F_ART12_1;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;A1;15;16;F_ART12_1;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;A2;10;11;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;A2;11;12;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;A2;11;12;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
 PROMOTION_SUPERIEUR;A2;12;13;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;A2;12;13;F_ART12_2;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;A2;13;14;F_ART12_2;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;A2;13;14;F_ART12_2;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;A2;13;14;F_ART12_2;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;B1;7;8;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;B1;8;9;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;B1;8;9;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -73,7 +73,7 @@ PROMOTION_SUPERIEUR;B1;10;11;F_ART12_3;DIRECT;Seuils de grade et conditions expr
 FORMATION;B1;10;11;F_ART12_3;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;B1;11;12;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
 PROMOTION_SUPERIEUR;B1;12;13;F_ART12_3;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;B1;12;13;F_ART12_3;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;B1;12;13;F_ART12_3;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;C1;4;5;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;C1;5;6;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C1;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -83,7 +83,7 @@ EXAMEN_PROMOTION;C1;5;6;F_ART12_4;DIRECT;Réussite exigée sauf exception du sec
 PROMOTION_SUPERIEUR;C1;6;7bis;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C1;6;7bis;F_ART12_4;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;C1;7bis;8bis;F_ART12_4;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;C1;7bis;8bis;F_ART12_4;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;C1;7bis;8bis;F_ART12_4;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;C2;2;3;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;C2;3;4;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2;3;4;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -93,7 +93,7 @@ EXAMEN_PROMOTION;C2;3;4;F_ART12_6;DIRECT;Réussite exigée sauf exception du sec
 PROMOTION_SUPERIEUR;C2;4;5;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C2;4;5;F_ART12_6;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;C2;5;6;F_ART12_6;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;C2;5;6;F_ART12_6;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;C2;5;6;F_ART12_6;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;C2bis_TRANSPORT;3;5;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;C2bis_TRANSPORT;5;6;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -105,10 +105,10 @@ DELAI_GENERAL_12_MOIS;C2bis_TRANSPORT;6;7;L1985_ART7_4;DIRECT;Délai minimal lé
 PROMOTION_SUPERIEUR;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;12 jours ou équivalence ou dispense
 DEUXIEME_EXAMEN;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;DIRECT;Réussite et rang utile - renvoi art. 85bis RGD 20.12.1990
-RANG_UTILE_PRESUME;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;CONVENTION;Date renseignée ne constitue pas preuve du rang utile
+RANG_UTILE_PRESUME;C2bis_TRANSPORT;7;7bis;F_ART12_5_1;CONVENTION;Réussite du deuxième examen assimilée au rang utile pour la simulation (Q10) - aucune preuve administrative
 PROMOTION_SUPERIEUR;C2bis_TRANSPORT;7bis;8;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
 PROMOTION_SUPERIEUR;C2bis_TRANSPORT;8;8bis;F_ART12_5_1;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;C2bis_TRANSPORT;8;8bis;F_ART12_5_1;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;C2bis_TRANSPORT;8;8bis;F_ART12_5_1;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;C2bis_MUNICIPAL;3;5;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
 AVANCEMENT_GENERAL;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
 DELAI_GENERAL_12_MOIS;C2bis_MUNICIPAL;5;6;L1985_ART7_4;DIRECT;Délai minimal légal entre deux avancements en grade
@@ -118,7 +118,7 @@ EXAMEN_PROMOTION;C2bis_MUNICIPAL;5;6;F_ART12_5_2;DIRECT;Réussite exigée sauf e
 PROMOTION_SUPERIEUR;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
 FORMATION;C2bis_MUNICIPAL;6;7;F_ART12_5_2;DIRECT;12 jours ou équivalence ou dispense
 PROMOTION_SUPERIEUR;C2bis_MUNICIPAL;7;7bis;F_ART12_5_2;DIRECT;Seuils de grade et conditions expressément définis
-FORMATION;C2bis_MUNICIPAL;7;7bis;F_ART12_5_2;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;C2bis_MUNICIPAL;7;7bis;F_ART12_5_2;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;A1;;;F_ART12_1;DIRECT;Niveau général et supérieur de la carrière prise en charge
 STRUCTURE_CARRIERE;A2;;;F_ART12_2;DIRECT;Niveau général et supérieur de la carrière prise en charge
 STRUCTURE_CARRIERE;B1;;;F_ART12_3;DIRECT;Niveau général et supérieur de la carrière prise en charge
@@ -193,7 +193,7 @@ ANNEES_GRADE;E_*;;;L1985_ART32_8;DIRECT;Temps partiel intégral pour progression
 GRILLES;E_*;;;EC_ANN_I;DIRECT;239 échelons dans 22 grilles contrôlés
 ALLONGEMENT;E_B1;12;;EC_ART45;DIRECT;Grade 12 échelon 10 = 435
 ALLONGEMENT;E_C2;5;;EC_ART47;DIRECT;Grade 5 échelon 12 = 259
-EXAMEN_CARRIERE;E_*;;;EC_ART38;DIRECT;Conditions d'admission et procédure - non vérifiées dans la simulation
+EXAMEN_CARRIERE;E_*;;;EC_ART38;DIRECT;Admission et procédure hors contrôle de la simulation (Q08) - validations chronologiques inchangées
 SUPPLEMENT_55_ANS;E_*;;;EC_ART35;DIRECT;Dernier grade accessible et 20 ans depuis début de carrière et âge 55 ans
 SUPPLEMENT_EXAMEN;E_*;;;EC_ART35;DIRECT;Examen réussi sauf dispense légale ou absence d'examen
 SUPPLEMENT_DISPENSE_50;E_*;;;EC_ART35;INTERPRETATION;Application administrative confirmée le 14.12.2026 : dispense du second avancement à 50 ans ne vaut pas dispense de l'examen pour le supplément à 55 ans
@@ -210,13 +210,13 @@ AVANCEMENT_GENERAL;E_A1;13;14;EC_ART43;DIRECT;Seuil réglementaire de 84 mois de
 DELAI_GENERAL_12_MOIS;E_A1;13;14;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 PROMOTION_SUPERIEUR;E_A1;14;15;EC_ART43;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_A1;14;15;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
-FORMATION;E_A1;14;15;EC_ART43;DIRECT;30 jours ou dispense/équivalence selon texte
+FORMATION;E_A1;14;15;EC_ART43;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;E_A2;10;11;EC_ART44;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_A2;11;12;EC_ART44;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_A2;11;12;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 PROMOTION_SUPERIEUR;E_A2;12;13;EC_ART44;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_A2;12;13;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
-FORMATION;E_A2;12;13;EC_ART44;DIRECT;30 jours ou dispense/équivalence selon texte
+FORMATION;E_A2;12;13;EC_ART44;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;E_B1;7;8;EC_ART45;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_B1;8;9;EC_ART45;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_B1;8;9;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
@@ -233,7 +233,7 @@ FORMATION;E_B1;10;11;EC_ART45;DIRECT;12 jours ou dispense/équivalence selon tex
 PROMOTION_SUPERIEUR;E_B1;11;12;EC_ART45;DIRECT;Seuil réglementaire de 300 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_B1;11;12;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_B1;11;12;EC_ART45;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
-FORMATION;E_B1;11;12;EC_ART45;DIRECT;30 jours ou dispense/équivalence selon texte
+FORMATION;E_B1;11;12;EC_ART45;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;E_C1;4;5;EC_ART46;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_C1;5;6;EC_ART46;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C1;5;6;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
@@ -243,7 +243,7 @@ EXAMEN_CARRIERE;E_C1;5;6;EC_ART46;DIRECT;Examen obligatoire pour second avanceme
 PROMOTION_SUPERIEUR;E_C1;6;7bis;EC_ART46;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C1;6;7bis;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
 EXAMEN_CARRIERE;E_C1;6;7bis;EC_ART46;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
-FORMATION;E_C1;6;7bis;EC_ART46;DIRECT;30 jours ou dispense/équivalence selon texte
+FORMATION;E_C1;6;7bis;EC_ART46;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 AVANCEMENT_GENERAL;E_C2;2;3;EC_ART47;DIRECT;Seuil réglementaire de 36 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_C2;3;4;EC_ART47;DIRECT;Seuil réglementaire de 72 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C2;3;4;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
@@ -252,7 +252,7 @@ DATE_DISPENSE_EXAMEN_50;E_C2;3;4;EC_ART26;INTERPRETATION;Application administrat
 EXAMEN_CARRIERE;E_C2;3;4;EC_ART47;DIRECT;Examen obligatoire pour second avancement et suivants sauf dispense du second
 PROMOTION_SUPERIEUR;E_C2;4;5;EC_ART47;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
 DELAI_GENERAL_12_MOIS;E_C2;4;5;EC_ART22_2;DIRECT;Minimum légal de 12 mois depuis le dernier avancement en grade - appliqué dans le CSV
-FORMATION;E_C2;4;5;EC_ART47;DIRECT;30 jours ou dispense/équivalence selon texte
+FORMATION;E_C2;4;5;EC_ART47;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;E_A1;;;EC_ART43;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_A2;;;EC_ART44;DIRECT;Niveaux et grades du groupe
 STRUCTURE_CARRIERE;E_B1;;;EC_ART45;DIRECT;Niveaux et grades du groupe
@@ -297,7 +297,7 @@ AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;13;14;ENS_ART36_37;DIRECT;Seuils de grade et 
 AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;DIRECT;Avancement en traitement selon art. 37, assimilé à promotion uniquement pour art. 6bis
 FORMATION;A1_ENSEIGNEMENT;14;15;ENS_ART36_37;DIRECT;12 jours de formation continue ou formation reconnue équivalente
 AVANCEMENT_GENERAL;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;DIRECT;Avancement en traitement selon art. 37, assimilé à promotion uniquement pour art. 6bis
-FORMATION;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;DIRECT;30 jours ou équivalence ou dispense
+FORMATION;A1_ENSEIGNEMENT;15;16;ENS_ART36_37;DIRECT;30 jours ou équivalence ou dispense - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;A1_ENSEIGNEMENT;;;ENS_ART36_37;DIRECT;Niveau général et supérieur de la carrière prise en charge
 PRIME_ENSEIGNEMENT;A1_ENSEIGNEMENT;;;ENS_ART46;HORS_PERIMETRE;6 points non pensionnables après 15 ans depuis nomination définitive
 POSTE_RESPONSABILITE;A1_ENSEIGNEMENT;;;ENS_ART38;HORS_PERIMETRE;25 points et contingent spécifique
@@ -312,7 +312,7 @@ TRAITEMENT_BASE;E_A1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+REDUCTION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi à l’art. 4 (4) al. 2 du statut général - durée 24 mois et réduction saisie 0 à 12 mois confirmées (Q06)
 NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
@@ -341,10 +341,10 @@ SUPPLEMENT_REPORT_55;E_A1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivan
 SUPPLEMENT_RECALCUL;E_A1_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
 AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;12;13;ENS_ART95_4;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;13;14;ENS_ART95_4;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;13;14;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;13;14;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
 AVANCEMENT_GENERAL;E_A1_ENSEIGNEMENT;14;15;ENS_ART95_4;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;14;15;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
-FORMATION;E_A1_ENSEIGNEMENT;14;15;ENS_ART95_4;DIRECT;30 jours ou dispense/équivalence selon texte
+DELAI_GENERAL_12_MOIS;E_A1_ENSEIGNEMENT;14;15;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_A1_ENSEIGNEMENT;14;15;ENS_ART95_4;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;E_A1_ENSEIGNEMENT;;;ENS_ART95_4;DIRECT;Niveaux et grades du groupe
 GRADE_COMPUTATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
 CLASSIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
@@ -355,7 +355,7 @@ TRAITEMENT_BASE;E_A2_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+REDUCTION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi à l’art. 4 (4) al. 2 du statut général - durée 24 mois et réduction saisie 0 à 12 mois confirmées (Q06)
 NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
@@ -384,10 +384,10 @@ SUPPLEMENT_REPORT_55;E_A2_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivan
 SUPPLEMENT_RECALCUL;E_A2_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
 AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;10;11;ENS_ART95_5;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;11;12;ENS_ART95_5;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
 AVANCEMENT_GENERAL;E_A2_ENSEIGNEMENT;12;13;ENS_ART95_5;DIRECT;Seuil réglementaire de 240 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;12;13;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
-FORMATION;E_A2_ENSEIGNEMENT;12;13;ENS_ART95_5;DIRECT;30 jours ou dispense/équivalence selon texte
+DELAI_GENERAL_12_MOIS;E_A2_ENSEIGNEMENT;12;13;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_A2_ENSEIGNEMENT;12;13;ENS_ART95_5;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;E_A2_ENSEIGNEMENT;;;ENS_ART95_5;DIRECT;Niveaux et grades du groupe
 GRADE_COMPUTATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
 CLASSIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
@@ -398,7 +398,7 @@ TRAITEMENT_BASE;E_B1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+REDUCTION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi à l’art. 4 (4) al. 2 du statut général - durée 24 mois et réduction saisie 0 à 12 mois confirmées (Q06)
 NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
@@ -428,15 +428,15 @@ SUPPLEMENT_REPORT_55;E_B1_ENSEIGNEMENT;;;ENS_ART90;DIRECT;Premier du mois suivan
 SUPPLEMENT_RECALCUL;E_B1_ENSEIGNEMENT;;;ENS_ART90;APPLICATION;Écart positif entre maximum du dernier grade accessible et indemnité
 AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;7;8;ENS_ART95_6;DIRECT;Seuil réglementaire de 48 mois depuis début de carrière
 AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;8;9;ENS_ART95_6;DIRECT;Seuil réglementaire de 84 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;8;9;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;8;9;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
 AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;9;10;ENS_ART95_6;DIRECT;Seuil réglementaire de 132 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;9;10;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;9;10;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
 AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;10;11;ENS_ART95_6;DIRECT;Seuil réglementaire de 228 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;10;11;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;10;11;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
 FORMATION;E_B1_ENSEIGNEMENT;10;11;ENS_ART95_6;DIRECT;12 jours ou dispense/équivalence selon texte
 AVANCEMENT_GENERAL;E_B1_ENSEIGNEMENT;11;12;ENS_ART95_6;DIRECT;Seuil réglementaire de 300 mois depuis début de carrière
-DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme pour les employés ordinaires - art. 77 (2) ne le prévoit pas expressément
-FORMATION;E_B1_ENSEIGNEMENT;11;12;ENS_ART95_6;DIRECT;30 jours ou dispense/équivalence selon texte
+DELAI_GENERAL_12_MOIS;E_B1_ENSEIGNEMENT;11;12;ENS_ART77;CONVENTION;Délai de 12 mois maintenu comme convention confirmée (Q07) - art. 77 (2) ne le prévoit pas expressément
+FORMATION;E_B1_ENSEIGNEMENT;11;12;ENS_ART95_6;DIRECT;30 jours ou dispense/équivalence selon texte - 30 jours au total, 12 jours antérieurs inclus le cas échéant (Q09)
 STRUCTURE_CARRIERE;E_B1_ENSEIGNEMENT;;;ENS_ART95_6;DIRECT;Niveaux et grades du groupe
 GRADE_COMPUTATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Premier grade du niveau général
 CLASSIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Rubrique Enseignement
