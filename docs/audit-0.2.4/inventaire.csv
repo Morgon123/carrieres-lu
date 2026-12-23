@@ -1,0 +1,70 @@
+regle_id;phase;liens_existants;statuts_catalogue;statut_audit;tests_independants;reserve
+CALCUL_NOMINATION_DEFINITIVE;1;6;APPLICATION;TESTE;entry_dates_and_ordinary_initiation_for_all_subgroups;
+DUREE_SERVICE_PROVISOIRE;1;5;DIRECT;TESTE;entry_dates_and_ordinary_initiation_for_all_subgroups;
+ECHELON_SERVICE_PROVISOIRE;1;6;DIRECT;TESTE;entry_dates_and_ordinary_initiation_for_all_subgroups;
+NOMINATION_DEFINITIVE;1;5;DIRECT;TESTE_PARTIEL;entry_dates_and_ordinary_initiation_for_all_subgroups;"Échéance théorique si admission acquise; aucune décision administrative simulée."
+NOMINATION_PREMIER_DU_MOIS;1;7;CONVENTION;TESTE;invalid_entry_reduction_and_periods_are_rejected;"Convention de saisie; pas une obligation générale du texte."
+NOMINATION_PROVISOIRE;1;5;DIRECT;A_FAIRE;;
+REDUCTION_ADMISSIBILITE;1;9;DIRECT / HORS_PERIMETRE;A_FAIRE;;"Calcul du droit individuel hors périmètre; circulaire 2023-091 confirme condition de formation."
+REDUCTION_CHANGEMENT_GROUPE;1;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+REDUCTION_FORMATION;1;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+REDUCTION_PROCEDURE;1;1;A_REVOIR;A_CLARIFIER;;"Texte consolidé du 14.08.2017 à retrouver; procédure non automatisée."
+REDUCTION_SERVICE_PROVISOIRE;1;7;DIRECT;TESTE_PARTIEL;"entry_dates_and_ordinary_initiation_for_all_subgroups; invalid_entry_reduction_and_periods_are_rejected";"Réduction déjà attribuée; vérifier admissibilité et procédure hors logiciel."
+SERVICE_PROVISOIRE_SANS_INTERRUPTION;1;1;CONVENTION;A_FAIRE;;Hypothèse de projection : vérifier qu’elle est claire dans la fiche.
+BONIFICATION;2;11;APPLICATION / DIRECT;TESTE;bonification_month_boundaries_and_continuity;
+BONIFICATION_ANCIENNE;2;1;NON_APPLIQUE;A_CLARIFIER;;Ancienne pondération non appliquée. Abrogation formelle à vérifier.
+BONIFICATION_CONTROLES;2;6;CONVENTION;A_CLARIFIER;"invalid_entry_reduction_and_periods_are_rejected; bonification_month_boundaries_and_continuity";"Frontière fin = entrée à clarifier; reste des contrôles couvert."
+BONIFICATION_PROCEDURE;2;1;A_REVOIR;A_CLARIFIER;;"Texte consolidé du 14.08.2017 à retrouver; procédure non automatisée."
+BONIFICATION_REPORT;2;6;DIRECT;TESTE;bonification_month_boundaries_and_continuity;
+BONIFICATION_SERVICE_PROVISOIRE;2;7;APPLICATION;TESTE;"entry_dates_and_ordinary_initiation_for_all_subgroups; bonification_month_boundaries_and_continuity";
+DEBUT_FICTIF;2;8;APPLICATION / CONVENTION;TESTE;"entry_dates_and_ordinary_initiation_for_all_subgroups; bonification_month_boundaries_and_continuity";
+ALLONGEMENT;3;8;DIRECT;TESTE_PARTIEL;legal_grids_and_supported_structures;"Allongements des grilles ordinaires vérifiés; fonctions non proposées et supplément 55 ans à distinguer."
+CHAMP_APPLICATION;3;7;DIRECT;A_FAIRE;;
+CLASSIFICATION;3;5;DIRECT;A_FAIRE;;
+ECHELON_DEBUT;3;7;APPLICATION / DIRECT;TESTE;entry_dates_and_ordinary_initiation_for_all_subgroups;
+GRADE_COMPUTATION;3;5;DIRECT;TESTE;"legal_grids_and_supported_structures; entry_dates_and_ordinary_initiation_for_all_subgroups";
+GRILLES;3;6;DIRECT;TESTE;legal_grids_and_supported_structures;681 valeurs du catalogue commun et 199 valeurs des quatre parcours enseignement (partagées).
+STRUCTURE_CARRIERE;3;20;DIRECT;TESTE_PARTIEL;legal_grids_and_supported_structures;"Chaînes de grades vérifiées; seuils et conditions à auditer séparément."
+TRAITEMENT_BASE;3;8;DIRECT;A_FAIRE;;
+TRAITEMENT_INITIAL;3;2;DIRECT;A_FAIRE;;
+ECHELON_PERIODIQUE;4;6;DIRECT / INTERPRETATION;A_FAIRE;;
+ECHELON_PLAFOND;4;6;APPLICATION;A_FAIRE;;
+ECHELON_PREMIER;4;6;DIRECT / INTERPRETATION;A_FAIRE;;
+PLAFOND_SIMULATION;4;3;CONVENTION;A_FAIRE;;
+REPRISE_ECHELON_APRES_MAX;4;8;APPLICATION;A_FAIRE;;
+SIMULTANEITE_NOMINATION;4;6;CONVENTION;TESTE;entry_dates_and_ordinary_initiation_for_all_subgroups;
+ANCIENNETE_ECHELON;5;6;DIRECT;A_FAIRE;;
+ANNEES_GRADE;5;12;DIRECT;A_FAIRE;;
+AVANCEMENT_GENERAL;5;42;DIRECT;A_FAIRE;;
+CLASSEMENT_GRADE;5;6;INTERPRETATION;A_FAIRE;;
+DELAI_GENERAL_12_MOIS;5;31;CONVENTION / DIRECT;A_FAIRE;;
+DELAI_MINIMAL_GRADE;5;1;DIRECT;A_FAIRE;;
+NATURE_AVANCEMENT;5;3;DIRECT;A_FAIRE;;
+NIVEAUX;5;2;DIRECT;A_FAIRE;;
+PLAFONNEMENT_CLASSEMENT;5;6;CONVENTION;A_FAIRE;;
+PROMOTION_SUPERIEUR;5;22;DIRECT;A_FAIRE;;
+SIMULTANEITE_GRADE_ECHELON;5;8;CONVENTION;A_FAIRE;;
+CONDITIONS_PRESUMEES;6;4;CONVENTION;A_FAIRE;;
+DEUXIEME_EXAMEN;6;1;DIRECT;A_FAIRE;;
+EXAMEN_CARRIERE;6;8;DIRECT;A_FAIRE;;
+EXAMEN_PROMOTION;6;7;DIRECT;A_FAIRE;;
+FORMATION;6;26;DIRECT;A_FAIRE;;
+RANG_UTILE_PRESUME;6;1;CONVENTION;A_FAIRE;;
+REPORT_DATE_CONDITION;6;6;INTERPRETATION;A_FAIRE;;
+DATE_DISPENSE_EXAMEN_50;7;8;INTERPRETATION;A_FAIRE;;
+DISPENSE_EXAMEN_50;7;8;DIRECT;A_FAIRE;;
+SUPPLEMENT_55_ANS;7;11;DIRECT;A_FAIRE;;
+SUPPLEMENT_DATE_TRANSPORT;7;1;SOURCE_COMPLEMENTAIRE;A_CLARIFIER;;Vérification de la date d’effet via acte modificatif à faire.
+SUPPLEMENT_DISPENSE_50;7;2;INTERPRETATION;A_FAIRE;;
+SUPPLEMENT_EXAMEN;7;2;DIRECT;A_FAIRE;;
+SUPPLEMENT_EXAMEN_TARDIF;7;1;APPLICATION;A_FAIRE;;
+SUPPLEMENT_RECALCUL;7;6;APPLICATION;A_FAIRE;;
+SUPPLEMENT_REPORT_55;7;6;DIRECT;A_FAIRE;;
+ALLOCATION_FAMILLE;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+ALLOCATION_FIN_ANNEE;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+CHANGEMENT_GROUPE;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+POSTE_RESPONSABILITE;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+PRIME_DOCTORAT;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+PRIME_ENSEIGNEMENT;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+REENGAGEMENT;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;
+SUPPLEMENT_150;10;1;HORS_PERIMETRE;HORS_PERIMETRE;;

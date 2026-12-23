@@ -98,3 +98,7 @@ La recherche, l’ouverture des données, le changement de révision et la gén�
 Avant diffusion, contrôler aussi le rendu à différents facteurs d’échelle, la veille et la reprise, les droits d’un compte Windows standard, les dialogues d’impression et la restauration sur un autre ordinateur avec des dossiers fictifs.
 
 Interface réalisée avec [Slint](https://slint.dev/) 1.19.1. Vérifier les conditions de licence de Slint et des autres dépendances avant toute distribution publique.
+
+## Audit juridique et métier 0.2.4 en préparation
+
+Voir [registre et méthode de vérification](audit-0.2.4/README.md). Les tests indépendants `cargo test --locked --test legal_audit -- --nocapture` reposent sur des valeurs et dates transcrites séparément des résultats Python. Il s’agit d’un chantier d’audit, sans validation administrative ni nouvelle diffusion à ce stade.

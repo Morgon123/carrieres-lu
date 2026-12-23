@@ -47,7 +47,7 @@ jobs:
       - name: Regression et persistance
         working-directory: rust-desktop
         run: |
-          cargo test --locked --release --lib --test parity -- --nocapture
+          cargo test --locked --release --lib --test parity --test legal_audit -- --nocapture
       - name: Essai de charge des coffres chiffrés
         if: github.ref_name == 'audit/rust-0.2.3' || github.event_name == 'workflow_dispatch'
         working-directory: rust-desktop

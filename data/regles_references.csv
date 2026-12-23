@@ -312,8 +312,8 @@ TRAITEMENT_BASE;E_A1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_A1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
-NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+REDUCTION_SERVICE_PROVISOIRE;E_A1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_A1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
 BONIFICATION;E_A1_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
@@ -355,8 +355,8 @@ TRAITEMENT_BASE;E_A2_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_A2_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
-NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+REDUCTION_SERVICE_PROVISOIRE;E_A2_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_A2_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
 BONIFICATION;E_A2_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
@@ -398,8 +398,8 @@ TRAITEMENT_BASE;E_B1_ENSEIGNEMENT;;;ENS_ART71_72;DIRECT;Indemnité de base en po
 STRUCTURE_CARRIERE;E_B1_ENSEIGNEMENT;;;ENS_ART95_1_3;DIRECT;Catégories A B C et niveaux général et supérieur
 ECHELON_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Troisième échelon première année et quatrième deuxième année
 DUREE_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Deux ans de période d'initiation à compter du CDI
-REDUCTION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi aux conditions et modalités de réduction du service provisoire des fonctionnaires
-NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès fin de période art. 20 (1) - terme début de carrière
+REDUCTION_SERVICE_PROVISOIRE;E_B1_ENSEIGNEMENT;;;ENS_ART75;DIRECT;Renvoi exprès à l’art. 4 (4) al. 2 du statut général — modalités d’application à confirmer
+NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Bonification dès la fin de la période visée à art. 75 (1) et art. 76 (1) - terme début de carrière
 CALCUL_NOMINATION_DEFINITIVE;E_B1_ENSEIGNEMENT;;;ENS_ART75;APPLICATION;Engagement plus durée diminuée de la réduction - période sans interruption
 BONIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART76_1_3;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
 BONIFICATION;E_B1_ENSEIGNEMENT;;;ENS_ART31_1;DIRECT;Art. 76 (1) renvoie à art. 31 - intégralité des périodes et mois entiers
