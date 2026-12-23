@@ -167,3 +167,88 @@ fn documents() {
         std::fs::write(Path::new(&path).join("test.pdf"), a.pdf).unwrap();
     }
 }
+
+#[test]
+fn partial_name_search() {
+    let mut db = Db::memory().unwrap();
+    let mut v = sample();
+    v.nom = "Wagner".into();
+    db.create_person(&v).unwrap();
+    assert_eq!(
+        db.search("", "agner", "").unwrap()[0].person.matricule,
+        v.matricule
+    );
+    assert_eq!(db.search("", " AgN ", "LOD").unwrap().len(), 1);
+    assert!(db.search("", "%", "").unwrap().is_empty());
+}
+
+#[test]
+fn applicable_dates() {
+    let rf = Ref::new().unwrap();
+    assert_eq!(rf.requirements(""), Requirements::default());
+    for row in &rf.subgroups {
+        let id = &row["sous_groupe_id"];
+        let employee = id.starts_with("E_");
+        let g = row["groupe"].as_str();
+        let teaching = employee && id.ends_with("_ENSEIGNEMENT");
+        assert_eq!(
+            rf.requirements(id),
+            Requirements {
+                exam: matches!(g, "B1" | "C1" | "C2" | "C2bis") && !teaching,
+                second_exam: id == "C2bis_TRANSPORT",
+                training12: !employee || g == "B1",
+                training30: true,
+            },
+            "{id}"
+        );
+    }
+}
+
+#[test]
+fn legal_links_and_career_remarks() {
+    use carrieres_lu_rust::{
+        links::{checked_address, LegalLinks},
+        presentation::career_lines,
+    };
+    let rf = Ref::new().unwrap();
+    let a = archive(&sample(), &rf);
+    let note = "Examen de promotion supposé réussi";
+    let lines = career_lines(&a.fiche).collect::<Vec<_>>();
+    let first = a
+        .fiche
+        .lignes
+        .iter()
+        .position(|l| l[5].contains(note))
+        .unwrap();
+    assert_eq!(lines[first], a.fiche.lignes[first]);
+    assert_eq!(lines.iter().filter(|l| l[5].contains(note)).count(), 1);
+    assert!(lines[first + 1..]
+        .iter()
+        .any(|row| row[5] == "Avancement en traitement"));
+    let mut links = LegalLinks::catalogue().unwrap();
+    for invalid in [
+        "",
+        "http://legilux.public.lu",
+        "https://example.net",
+        "https://user@legilux.public.lu",
+        "https://legilux.public.lu:8443/path",
+    ] {
+        assert!(checked_address(invalid).is_err());
+    }
+    let old = a.fiche.conditions_structure.as_ref().unwrap().rubriques[0].references[0]
+        .url
+        .clone();
+    let new = "https://legilux.public.lu/eli/etat/leg/rgd/2017/07/28/a678";
+    links
+        .sources
+        .iter_mut()
+        .find(|r| r.original == old)
+        .unwrap()
+        .current = new.into();
+    let saved = LegalLinks::from_json(&links.to_json().unwrap()).unwrap();
+    let bytes = exports::export_with_links(&a, &rf, &saved).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains(new) && !text.contains(&old));
+    assert_ne!(bytes, a.pdf);
+    assert_eq!(exports::export_pdf(&a, &rf).unwrap(), a.pdf);
+}

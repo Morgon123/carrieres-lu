@@ -455,7 +455,12 @@ mod tests {
         assert_eq!(rows[0].description, "Confidentiel-test-020");
         let a = v.db.load(m, rows[0].id)?;
         assert_eq!(a.input.prenom, "Élodie");
-        assert_eq!(exports::export_pdf(&a, &Ref::new()?)?, a.pdf);
+        // Old snapshots retain both event details. Exports show the assumption just once.
+        let note = b"promotion suppos";
+        let count = |bytes: &[u8]| bytes.windows(note.len()).filter(|w| *w == note).count();
+        let exported = exports::export_pdf(&a, &Ref::new()?)?;
+        assert_eq!(count(&a.pdf), count(&exported) + 1);
+        assert_eq!(v.db.load(m, rows[0].id)?.pdf, a.pdf);
         v.db.save(m, &a, None, false, "Essai 0.2.1")?;
         drop(v);
         assert_eq!(

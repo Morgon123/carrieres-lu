@@ -1,10 +1,10 @@
-# Carrières LU — Rust / Slint, prototype 0.2.1
+# Carrières LU — Rust / Slint, prototype 0.2.2
 
 ## Démarrage sous Windows x64
 
 Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
 
-La version 0.2.1 ouvre directement les coffres chiffrés et les sauvegardes de la version 0.2.0. Avant la mise à jour, sauvegarder les dossiers avec la version actuelle et fermer l’application. Le format du coffre et les règles de calcul restent inchangés.
+La version 0.2.2 ouvre directement les coffres chiffrés et les sauvegardes des versions 0.2.0 et 0.2.1. Avant la mise à jour, sauvegarder les dossiers avec la version actuelle et fermer l’application. Le format du coffre et les règles de calcul restent inchangés.
 
 ## Choisir un mode
 
@@ -51,11 +51,17 @@ Le chiffrement protège les données au repos. Il ne garantit pas la confidentia
 ## Utilisation des dossiers
 
 1. Dans **Dossier et révisions**, choisir **Nouveau dossier**. Saisir le matricule, le nom, le prénom et la date de naissance. **Enregistrer la personne** contrôle uniquement ces quatre champs et crée la personne.
-2. Dans **Situation individuelle**, renseigner la carrière puis cliquer sur **Calculer la carrière**. Les contrôles de carrière ont lieu à ce moment. Les messages s’affichent à côté des champs concernés ou sous les cellules de bonification. Modifier un champ efface son message. Le prochain calcul vérifie les corrections.
-3. Dans **Résultat**, **Enregistrer** ouvre la même fenêtre que la commande du menu. Créer une révision ou remplacer celle qui est ouverte. La description est facultative. **Annuler** conserve le calcul en cours.
+2. Dans **Situation individuelle**, renseigner la carrière puis cliquer sur **Calculer la carrière**. Seules les dates d’examen et de formation utiles au sous-groupe choisi apparaissent. La période automatique précède les périodes saisies manuellement. Les contrôles de carrière ont lieu lors du calcul. Les messages s’affichent à côté des champs concernés ou sous les cellules de bonification. Modifier un champ efface son message. Le prochain calcul vérifie les corrections.
+3. Dans **Carrière**, **Enregistrer** ouvre la même fenêtre que la commande du menu. Créer une révision ou remplacer celle qui est ouverte. La description est facultative. Chaque libellé identifie le numéro, le statut (FON pour les fonctionnaires ou EC pour les employés communaux), le groupe et la date de modification. Les dates de création et de modification sont affichées au format JJ-MM-AAAA. **Annuler** conserve le calcul en cours.
 4. **Exporter** enregistre un PDF fixe. **Conditions et hypothèses** et **Bases légales** commencent chacune sur une nouvelle page. Les références sont cliquables. Les polices Helvetica standard utilisent WinAnsi et certains caractères hors de cette gamme sont remplacés.
 
-**Dossiers enregistrés** permet de rechercher une personne par matricule, nom et prénom. La dernière révision s’ouvre par défaut. La liste en haut de **Situation individuelle** et de **Résultat** permet d’en choisir une autre. Le menu permet de recharger, renommer et supprimer une révision. La numérotation est propre à chaque personne. Les numéros supprimés ne sont pas réutilisés.
+**Dossiers enregistrés** permet de rechercher une personne par matricule, nom et prénom. La recherche accepte une partie du nom ou du prénom, sans tenir compte des majuscules ni des accents. Par exemple, « agner » trouve « Wagner ». Double-cliquer sur la ligne ou cliquer sur **Ouvrir** pour accéder au dossier. La dernière révision s’ouvre par défaut. La liste en haut de **Situation individuelle** et de **Carrière** permet d’en choisir une autre. Le menu permet de recharger, renommer et supprimer une révision. La numérotation est propre à chaque personne. Les numéros supprimés ne sont pas réutilisés.
+
+## Liens des bases légales
+
+Dans **Paramètres → Bases légales**, chaque adresse correspond à un texte et à tous les articles qui le citent. Seules les adresses HTTPS des domaines `legilux.public.lu`, `data.legilux.public.lu` et `maint.gouvernement.lu` sont acceptées. **Par défaut** rétablit l’adresse d’origine du texte. Cliquer sur **Enregistrer** pour appliquer les changements ou sur **Annuler** pour les abandonner.
+
+Les changements s’appliquent aux liens affichés et aux futurs exports PDF, y compris pour les révisions existantes. Les calculs, les archives et les PDF déjà exportés restent inchangés. Le fichier `%LOCALAPPDATA%/Carrieres LU Rust/bases-legales.json` conserve ces adresses pour le compte Windows, en dehors du coffre et de ses sauvegardes. N’y saisir que des liens publics.
 
 ## Affichage
 

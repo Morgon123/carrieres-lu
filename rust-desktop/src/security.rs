@@ -134,6 +134,7 @@ impl State {
         ui.set_quick(false);
         ui.set_vault_exists(Vault::exists(&self.security.dir));
         ui.set_people(model(vec![]));
+        ui.set_link_items(model(vec![]));
         ui.set_search_m(ss(""));
         ui.set_search_n(ss(""));
         ui.set_search_p(ss(""));
@@ -200,7 +201,7 @@ impl State {
                 self.set_input(ui, &d.input);
                 self.archive = d.archive;
                 if let Some(a) = self.archive.as_ref() {
-                    display(ui, &a.fiche);
+                    display(ui, &a.fiche, &self.links);
                 }
                 ui.set_can_save(self.fresh);
                 self.refresh_revisions(ui)?;
@@ -302,6 +303,62 @@ impl State {
         }
         Ok(())
     }
+    fn edit_links(&self, ui: &App) {
+        page(ui, "links");
+        ui.set_link_items(model(
+            self.links
+                .sources
+                .iter()
+                .map(|s| LinkRow {
+                    title: ss(&s.title),
+                    url: ss(&s.current),
+                    original: ss(&s.original),
+                    error: ss(""),
+                })
+                .collect(),
+        ));
+        if self.links_fallback {
+            ui.set_security_error(ss("Fichier local illisible. Les liens par défaut sont affichés. Enregistrer remplacera le fichier."));
+        }
+    }
+    fn save_links(&mut self, ui: &App) -> Result<()> {
+        let items = ui.get_link_items();
+        let mut next = LegalLinks::catalogue()?;
+        ensure!(
+            items.row_count() == next.sources.len(),
+            "Liste des sources incomplète."
+        );
+        let mut valid = true;
+        for (i, s) in next.sources.iter_mut().enumerate() {
+            let mut row = items.row_data(i).context("Adresse manquante.")?;
+            match links::checked_address(row.url.as_str()) {
+                Ok(address) => s.current = address,
+                Err(err) => {
+                    row.error = ss(err.to_string());
+                    items.set_row_data(i, row);
+                    valid = false;
+                }
+            }
+        }
+        ensure!(
+            valid,
+            "Corrigez les adresses signalées avant d’enregistrer."
+        );
+        let file = &self.links_file;
+        std::fs::create_dir_all(
+            file.parent()
+                .context("Dossier des paramètres introuvable.")?,
+        )
+        .context("Impossible de créer le dossier des paramètres.")?;
+        atomic_write(file, &next.to_json()?)
+            .context("Impossible d’enregistrer les liens. Vérifiez les droits d’écriture.")?;
+        self.links = next;
+        self.links_fallback = false;
+        if let Some(a) = &self.archive {
+            ui.set_conditions(model(conditions_rows(&a.fiche, &self.links)));
+        }
+        Ok(())
+    }
     fn security_command(&mut self, ui: &App, cmd: &str) -> Result<()> {
         let current = ui.get_page();
         if self.security.dialog.is_some() && cmd != "lock" {
@@ -311,6 +368,25 @@ impl State {
         ui.set_security_error(ss(""));
         match cmd {
             "submit" => self.submit_access(ui)?,
+            "links" if current == "home" || current.is_empty() => self.edit_links(ui),
+            "links-save" | "links-cancel" if current == "links" => {
+                let save = cmd == "links-save";
+                if save {
+                    self.save_links(ui)?;
+                }
+                ui.set_link_items(model(vec![]));
+                if ui.get_quick() || self.session.is_some() {
+                    page(ui, "");
+                    if save {
+                        status(ui, "Liens des bases légales enregistrés.");
+                    }
+                } else {
+                    self.go_home(ui)?;
+                    if save {
+                        ui.set_notice(ss("Liens des bases légales enregistrés."));
+                    }
+                }
+            }
             "privacy" if current == "home" || current.is_empty() => page(ui, "privacy"),
             "privacy-back" if current == "privacy" => {
                 if self.session.is_some() || ui.get_quick() {
@@ -424,7 +500,7 @@ impl State {
                     .archive
                     .as_ref()
                     .context("Aucun résultat à exporter.")?;
-                let data = exports::export_pdf(a, &self.rf)?;
+                let data = exports::export_with_links(a, &self.rf, &self.links)?;
                 ensure!(!lock_pending(), "Session verrouillée.");
                 atomic_write(&path, &data)?;
                 status(

@@ -38,6 +38,9 @@ for name in ("test-0", "test-1", "simulation"):
     conditions, = [j for j, t in enumerate(pages) if t.startswith("Conditions et hypothèses")]
     legal, = [j for j, t in enumerate(pages) if t.startswith("Bases légales")]
     assert 0 < conditions < legal
+    if name != "test-1":
+        career = " ".join(" ".join(pages[:conditions]).split())
+        assert career.count("Examen de promotion supposé réussi") == 1
     assert any(p.get("/Annots") for p in pdf.pages[legal:])
     for index, page in enumerate(pdf.pages):
         for ref in page.get("/Annots", []):

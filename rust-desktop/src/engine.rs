@@ -289,6 +289,13 @@ pub struct Transition {
     pub examen_2: bool,
     pub rang_utile: bool,
 }
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Requirements {
+    pub exam: bool,
+    pub second_exam: bool,
+    pub training12: bool,
+    pub training30: bool,
+}
 pub struct Ref {
     pub careers: HashMap<String, Row>,
     pub subgroups: Vec<Row>,
@@ -416,17 +423,20 @@ impl Ref {
         self.situation(c, dest, (i + 1 + usize::from(terminal)).min(grid.len()))
     }
     pub fn transition(&self, d: &Dossier, c: &str, g: &str) -> Option<Transition> {
-        let mut t = self.transitions.get(&(c.into(), g.into()))?.clone();
-        if d.sous_groupe_id == "A1_ENSEIGNEMENT" && t.nature == "PROMOTION_SUPERIEUR" {
+        let t = self.transitions.get(&(c.into(), g.into()))?;
+        Some(Self::for_subgroup(t.clone(), &d.sous_groupe_id))
+    }
+    fn for_subgroup(mut t: Transition, subgroup: &str) -> Transition {
+        if subgroup == "A1_ENSEIGNEMENT" && t.nature == "PROMOTION_SUPERIEUR" {
             t.nature = "AVANCEMENT_GENERAL".into();
             t.mois_precedent = Some(12);
         }
-        if d.employee() && d.teaching() {
+        if subgroup.starts_with("E_") && subgroup.ends_with("_ENSEIGNEMENT") {
             t.nature = "AVANCEMENT_GENERAL".into();
             t.examen = false;
             t.dispense_age = None;
         }
-        Some(t)
+        t
     }
     pub fn grades(&self, c: &str) -> Result<Vec<String>> {
         let mut out = vec![self.careers[c]["grade_computation"].clone()];
@@ -438,6 +448,21 @@ impl Ref {
             out.push(t.destination.clone());
         }
         Ok(out)
+    }
+    pub fn requirements(&self, subgroup: &str) -> Requirements {
+        let mut fields = Requirements::default();
+        if let Ok(sg) = self.subgroup(subgroup) {
+            for ((career, _), t) in &self.transitions {
+                if career == &sg["carriere_id"] {
+                    let t = Self::for_subgroup(t.clone(), subgroup);
+                    fields.exam |= t.examen;
+                    fields.second_exam |= t.examen_2 || t.rang_utile;
+                    fields.training12 |= t.formation == Some(12);
+                    fields.training30 |= t.formation == Some(30);
+                }
+            }
+        }
+        fields
     }
     pub fn exam_required(&self, d: &Dossier, c: &str) -> bool {
         self.transitions

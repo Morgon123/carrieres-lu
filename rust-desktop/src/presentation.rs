@@ -33,6 +33,34 @@ pub struct Fiche {
     #[serde(default)]
     pub conditions_structure: Option<Conditions>,
 }
+/// Keep the calculation record intact. Apply the same formatting to archived
+/// and new careers, in the Windows table and in exported PDFs.
+pub fn career_lines(f: &Fiche) -> impl Iterator<Item = Vec<String>> + '_ {
+    const NOTE: &str = "Examen de promotion supposé réussi";
+    let mut seen = false;
+    f.lignes.iter().cloned().map(move |mut line| {
+        if let Some(remark) = line.get_mut(5) {
+            if remark.contains(NOTE) {
+                if seen {
+                    *remark = remark
+                        .split(" — ")
+                        .filter_map(|part| {
+                            let rest = part
+                                .split("; ")
+                                .filter(|n| *n != NOTE)
+                                .collect::<Vec<_>>()
+                                .join("; ");
+                            (!rest.is_empty()).then_some(rest)
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" — ");
+                }
+                seen = true;
+            }
+        }
+        line
+    })
+}
 pub fn entry(d: &Dossier) -> &'static str {
     if d.employee() {
         "Engagement"
@@ -80,19 +108,7 @@ pub fn end(d: &Dossier, r: &Career) -> &'static str {
         _ => "Progression bloquée : deuxième examen de promotion non renseigné.",
     }
 }
-pub fn legal_url(s: &str) -> bool {
-    url::Url::parse(s).is_ok_and(|u| {
-        u.scheme() == "https"
-            && matches!(
-                u.host_str(),
-                Some("data.legilux.public.lu" | "legilux.public.lu" | "maint.gouvernement.lu")
-            )
-            && u.username().is_empty()
-            && u.password().is_none()
-            && u.port_or_known_default() == Some(443)
-            && !s.chars().any(|c| c.is_control() || c.is_whitespace())
-    })
-}
+pub use crate::links::legal_url;
 pub fn legal(d: &Dossier, r: &Career, rf: &Ref) -> Result<Vec<Rubric>> {
     let refs: HashMap<_, _> = rows("references_legales.csv")?
         .into_iter()
@@ -156,21 +172,7 @@ pub fn legal(d: &Dossier, r: &Career, rf: &Ref) -> Result<Vec<Rubric>> {
             if !url.starts_with("https://") {
                 continue;
             }
-            let label = [
-                ("ENS_", "Loi du 26.07.2023 — Enseignement musical"),
-                ("F_", "RGD du 28.07.2017 — Fonctionnaires"),
-                ("EC_", "RGD du 28.07.2017 — Employés"),
-                ("L1985_", "Loi du 24.12.1985 — Statut général"),
-                (
-                    "R20170814_",
-                    "RGD du 14.08.2017 — Réduction du service provisoire",
-                ),
-                ("CIRC", "Circulaire n° 3757"),
-            ]
-            .iter()
-            .find(|(p, _)| id.starts_with(p))
-            .map(|(_, x)| *x)
-            .unwrap_or(&source["intitule"]);
+            let label = crate::links::title(id, &source["intitule"]);
             let article = &source["article"];
             if let Some(x) = groups
                 .iter_mut()
@@ -181,7 +183,7 @@ pub fn legal(d: &Dossier, r: &Career, rf: &Ref) -> Result<Vec<Rubric>> {
                 }
             } else {
                 groups.push((
-                    label.into(),
+                    label,
                     source["intitule"].clone(),
                     url.clone(),
                     vec![article.clone()],

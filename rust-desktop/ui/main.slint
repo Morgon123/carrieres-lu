@@ -1,9 +1,47 @@
-import { Button, LineEdit, ComboBox, CheckBox, ScrollView, ListView } from "std-widgets.slint";
+import { LineEdit, ComboBox, CheckBox, ScrollView, ListView } from "std-widgets.slint";
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    callback clicked();
+    min-width: caption.preferred-width + 24px;
+    min-height: max(32px, caption.preferred-height + 10px);
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: 5px;
+    border-color: !enabled ? #d8e0e5 : focus.has-focus ? #155c80 : area.has-hover ? #5097bb : #96c3db;
+    border-width: focus.has-focus ? 2px : 1px;
+    background: !enabled ? #f1f4f6 : area.pressed ? #99cde8 : area.has-hover ? #b7dff5 : primary ? #c7e7fa : #dceffa;
+    caption := Text {
+        text: root.text; color: root.enabled ? #143f58 : #778994;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-weight: root.primary ? 600 : 500;
+    }
+    accessible-role: button;
+    accessible-label: text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    forward-focus: focus;
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    focus := FocusScope {
+        width: 0px; enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == Key.Space) { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+}
 
 export struct FormErrors { matricule: string, surname: string, firstname: string, group-error: string, subgroup-error: string, duration: string, birth: string, entry: string, reduction: string, exam: string, exam2: string, training12: string, training30: string }
 export struct PeriodError { employer: string, start: string, end: string }
 export struct PeriodRow { employer: string, start-date: string, end-date: string }
 export struct TableRow { a: string, b: string, c: string, d: string, e: string, f: string, g: string, strong: bool }
+export struct LinkRow { title: string, url: string, original: string, error: string }
 export struct ConditionRow { text: string, url: string, heading: bool, muted: bool }
 export struct PersonRow { matricule: string, name: string, first: string, birth: string, count: string }
 
@@ -53,7 +91,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.2.1 expérimental";
+    title: "Carrières LU — Rust / Slint 0.2.2 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -76,7 +114,9 @@ export component App inherits Window {
     in property <bool> has-revision;
     in property <bool> can-save;
     in property <bool> can-export;
-    in property <bool> teaching;
+    in property <bool> needs-exam;
+    in property <bool> needs-training12;
+    in property <bool> needs-training30;
     in property <bool> transport;
     in property <bool> management;
     in property <[string]> groups;
@@ -120,6 +160,7 @@ export component App inherits Window {
     callback period-remove(int);
     callback person-open(string);
     callback person-delete(string);
+    in property <[LinkRow]> link-items;
     callback open-link(string);
     callback format-date(string) -> string;
     callback search();
@@ -172,6 +213,9 @@ export component App inherits Window {
             MenuSeparator {}
             MenuItem { title: "Paramètres de sécurité…"; activated => { root.security("settings"); } }
         }
+        Menu { title: "Paramètres"; enabled: (root.working || root.page == "home") && !root.dialog-busy && root.dialog-mode == "";
+            MenuItem { title: "Bases légales…"; activated => { root.security("links"); } }
+        }
         Menu { title: "Aide"; enabled: (root.working || root.page == "home") && !root.dialog-busy && root.dialog-mode == "";
             MenuItem { title: "Confidentialité et sécurité"; activated => { root.security("privacy"); } }
         }
@@ -186,6 +230,50 @@ export component App inherits Window {
             if root.unlocked: HorizontalLayout {
                 alignment: center;
                 Button { text: "Verrouiller maintenant"; clicked => { root.security("lock"); } }
+            }
+        }
+    }
+    if root.page == "links": Rectangle {
+        background: #edf3f6;
+        Rectangle {
+            x: (parent.width - self.width)/2; y: (parent.height - self.height)/2;
+            width: min(990px, parent.width - 44px); height: min(712px, parent.height - 36px);
+            border-width: 1px; border-color: #ccdce5; border-radius: 12px; background: white;
+            VerticalLayout {
+                padding: 22px; spacing: 12px;
+                HorizontalLayout {
+                    Text { text: "Bases légales"; font-size: 22px; font-weight: 700; color: #17364b; horizontal-stretch: 1; }
+                    if root.unlocked: Button { text: "Verrouiller"; clicked => { root.security("lock"); } }
+                }
+                Cell { text: "Chaque adresse s’applique à tous les articles du texte concerné, à l’écran et dans les prochains PDF. Les règles de calcul restent inchangées."; }
+                Label { text: "Adresses HTTPS acceptées sur legilux.public.lu, data.legilux.public.lu et maint.gouvernement.lu."; }
+                ScrollView {
+                    content-width: self.visible-width;
+                    content-height: links-layout.preferred-height;
+                    links-layout := VerticalLayout {
+                        width: parent.width; spacing: 12px; padding-right: 10px;
+                        for item in root.link-items: VerticalLayout {
+                            spacing: 4px;
+                            Text { text: item.title; font-size: 14px; font-weight: 600; color: #17364b; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                LineEdit {
+                                    horizontal-stretch: 1; height: 32px; text: item.url;
+                                    edited(t) => { item.url = t; item.error = ""; }
+                                }
+                                Button { text: "Par défaut"; enabled: item.url != item.original; clicked => { item.url = item.original; item.error = ""; } }
+                            }
+                            if item.error != "": ValidationText { text: item.error; }
+                        }
+                    }
+                }
+                if root.security-error != "": ValidationText { text: root.security-error; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Label { text: "Paramètres locaux de ce compte Windows"; horizontal-stretch: 1; }
+                    Button { text: "Annuler"; clicked => { root.security("links-cancel"); } }
+                    Button { text: "Enregistrer"; primary: true; clicked => { root.security("links-save"); } }
+                }
             }
         }
     }
@@ -226,7 +314,7 @@ export component App inherits Window {
             }
         }
     }
-    if !root.working && !root.dialog-busy && root.page != "privacy": Rectangle {
+    if !root.working && !root.dialog-busy && root.page != "privacy" && root.page != "links": Rectangle {
         background: #edf3f6;
         Rectangle {
             width: min(616px, parent.width - 48px);
@@ -343,7 +431,7 @@ export component App inherits Window {
         }
         if root.has-revision: Label { text: root.revision-dates; horizontal-alignment: right; }
         HorizontalLayout { spacing: 4px;
-            for name[i] in (root.quick ? ["Situation individuelle","Résultat","Conditions et bases légales"] : ["Situation individuelle","Résultat","Conditions et bases légales","Dossiers enregistrés"]): Rectangle {
+            for name[i] in (root.quick ? ["Situation individuelle","Carrière","Conditions et bases légales"] : ["Situation individuelle","Carrière","Conditions et bases légales","Dossiers enregistrés"]): Rectangle {
                 height: 34px; background: root.tab == i ? #205c76 : #e1e9ee; border-radius: 4px;
                 Text { text: name; font-size: 13px; font-weight: 600; color: root.tab == i ? white : #17364b; horizontal-alignment: center; vertical-alignment: center; }
                 TouchArea { clicked => { root.tab = i; if i == 3 { root.search(); } } }
@@ -388,6 +476,7 @@ export component App inherits Window {
                     Rectangle { height: 1px; background: #d6e0e6; }
                     Heading { text: "Bonification d’ancienneté — périodes antérieures"; }
                     Label { text: "JJ-MM-AAAA — 01012020 devient 01-01-2020. La période automatique est incluse."; }
+                    Text { text: root.auto-preview; font-size: 14px; font-weight: 600; color: #205c76; wrap: word-wrap; }
                     HorizontalLayout { spacing: 6px; Label { text: "Employeur (facultatif)"; horizontal-stretch: 1; } Label { text: "Début *"; width: 180px; } Label { text: "Fin *"; width: 180px; } Rectangle { width: 95px; } }
                     for p[i] in root.periods: HorizontalLayout {
                         private property <int> request: root.validation-request;
@@ -418,15 +507,14 @@ export component App inherits Window {
                         }
                     }
                     HorizontalLayout { Button { text: "Ajouter une période"; enabled: root.career-enabled && root.periods.length < 100; clicked => { root.action("add-period"); } } Rectangle { horizontal-stretch: 1; } }
-                    Text { text: root.auto-preview; font-size: 12px; color: #205c76; wrap: word-wrap; }
                     Rectangle { height: 1px; background: #d6e0e6; }
-                    exam-heading := Heading { text: "Examens et formations"; }
-                    Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; error: root.form-errors.exam; date-field: true; locked: !root.career-enabled || (root.status-index == 1 && root.teaching) || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed("exam"); } }
-                    HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.career-enabled && !(root.status-index == 1 && root.teaching); toggled => { if self.checked { root.exam = ""; } root.changed("exam"); } } Rectangle { horizontal-stretch: 1; } }
-                    Field { label: "Deuxième examen (transport)"; value <=> root.exam2; error: root.form-errors.exam2; date-field: true; locked: !root.career-enabled || !root.transport; edited(t) => { root.exam2 = root.format-date(t); root.changed("exam2"); } }
-                    Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; error: root.form-errors.training12; date-field: true; locked: !root.career-enabled; edited(t) => { root.training12 = root.format-date(t); root.changed("training12"); } }
-                    Field { label: "Formation 30 jours"; value <=> root.training30; error: root.form-errors.training30; date-field: true; locked: !root.career-enabled; edited(t) => { root.training30 = root.format-date(t); root.changed("training30"); } }
-                    Text { font-size: 12px; color: #526474; wrap: word-wrap; text: "Date vide : condition présumée remplie à la première date utile, sauf deuxième examen des agents de transport."; }
+                    exam-heading := Heading { text: root.needs-exam ? "Examens et formations" : "Formations"; visible: root.needs-exam || root.needs-training12 || root.needs-training30 || root.transport; }
+                    if root.needs-exam: Field { label: root.status-index == 1 ? "Examen de carrière" : "Examen de promotion"; value <=> root.exam; error: root.form-errors.exam; date-field: true; locked: !root.career-enabled || root.exam-failed; edited(t) => { root.exam = root.format-date(t); root.changed("exam"); } }
+                    if root.needs-exam: HorizontalLayout { Rectangle { width: 215px; } CheckBox { text: "Examen non réussi / non présenté"; checked <=> root.exam-failed; enabled: root.career-enabled; toggled => { if self.checked { root.exam = ""; } root.changed("exam"); } } Rectangle { horizontal-stretch: 1; } }
+                    if root.transport: Field { label: "Deuxième examen (transport)"; value <=> root.exam2; error: root.form-errors.exam2; date-field: true; locked: !root.career-enabled; edited(t) => { root.exam2 = root.format-date(t); root.changed("exam2"); } }
+                    if root.needs-training12: Field { label: root.management ? "Cycle de management public" : "Formation 12 jours"; value <=> root.training12; error: root.form-errors.training12; date-field: true; locked: !root.career-enabled; edited(t) => { root.training12 = root.format-date(t); root.changed("training12"); } }
+                    if root.needs-training30: Field { label: "Formation 30 jours"; value <=> root.training30; error: root.form-errors.training30; date-field: true; locked: !root.career-enabled; edited(t) => { root.training30 = root.format-date(t); root.changed("training30"); } }
+                    if root.needs-exam || root.needs-training12 || root.needs-training30: Text { font-size: 12px; color: #526474; wrap: word-wrap; text: root.transport ? "Une date vide vaut condition remplie à la première date utile, sauf pour le deuxième examen." : "Sans date, la condition est présumée remplie à la première date utile."; }
                 }
             }
             if root.tab == 1: VerticalLayout { padding: 12px; spacing: 5px;
@@ -451,16 +539,20 @@ export component App inherits Window {
                 Heading { text: "Dossiers enregistrés"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search-edited(); } }
-                    LineEdit { text <=> root.search-n; placeholder-text: "Nom"; edited => { root.search-edited(); } }
-                    LineEdit { text <=> root.search-p; placeholder-text: "Prénom"; edited => { root.search-edited(); } }
+                    LineEdit { text <=> root.search-n; placeholder-text: "Tout ou partie du nom"; edited => { root.search-edited(); } }
+                    LineEdit { text <=> root.search-p; placeholder-text: "Tout ou partie du prénom"; edited => { root.search-edited(); } }
                     Button { text: "Rechercher"; clicked => { root.search(); } }
                 }
                 HorizontalLayout { spacing: 8px; Label { text: "Matricule"; width: 145px; } Label { text: "Nom"; } Label { text: "Prénom"; } Label { text: "Naissance"; width: 120px; } Label { text: "Révisions"; width: 65px; } Rectangle { width: 180px; } }
                 ListView { content-width: self.visible-width;
-                    for p[i] in root.people: Rectangle { width: parent.width - 12px; height: 42px; background: mod(i,2)==0 ? #f3f6f8 : white;
+                    for p[i] in root.people: Rectangle { width: parent.width - 12px; height: 42px; background: open-row.has-hover ? #e4f3fc : mod(i,2)==0 ? #f3f6f8 : white;
+                        open-row := TouchArea {
+                            width: open-button.x;
+                            double-clicked => { root.person-open(p.matricule); }
+                        }
                         HorizontalLayout { padding: 4px; spacing: 8px;
                             Cell { text: p.matricule; width: 145px; } Cell { text: p.name; } Cell { text: p.first; } Cell { text: p.birth; width: 120px; } Cell { text: p.count; width: 65px; }
-                            Button { text: "Ouvrir"; width: 80px; clicked => { root.person-open(p.matricule); } }
+                            open-button := Button { text: "Ouvrir"; width: 80px; clicked => { root.person-open(p.matricule); } }
                             Button { text: "Supprimer"; width: 92px; clicked => { root.person-delete(p.matricule); } }
                         }
                     }

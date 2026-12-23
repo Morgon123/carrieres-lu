@@ -98,12 +98,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.1-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.1-windows-x64.zip
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.2-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.2-windows-x64.zip
           "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.2.1-windows-x64
+          name: CarrieresLU-Rust-Slint-0.2.2-windows-x64
           path: packages/*
           if-no-files-found: error
           retention-days: 30

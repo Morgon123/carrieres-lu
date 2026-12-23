@@ -13,6 +13,8 @@ use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 pub struct Revision {
     pub id: i64,
     pub numero: i64,
+    pub statut: String,
+    pub groupe: String,
     pub description: String,
     pub cree_utc: String,
     pub modifie_utc: String,
@@ -210,7 +212,11 @@ impl Db {
         Ok(out)
     }
     pub fn revisions(&self, m: &str) -> Result<Vec<Revision>> {
-        let mut s=self.conn.prepare("SELECT id,numero,description,cree_utc,modifie_utc FROM revisions WHERE matricule=? ORDER BY numero DESC")?;
+        let mut s = self.conn.prepare(
+            "SELECT id, numero, description, cree_utc, modifie_utc,
+                    json_extract(entrees, '$.statut'), json_extract(entrees, '$.groupe')
+             FROM revisions WHERE matricule=? ORDER BY numero DESC",
+        )?;
         let rows = s
             .query_map([m], |r| {
                 Ok(Revision {
@@ -219,6 +225,8 @@ impl Db {
                     description: r.get(2)?,
                     cree_utc: r.get(3)?,
                     modifie_utc: r.get(4)?,
+                    statut: r.get(5)?,
+                    groupe: r.get(6)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;

@@ -8,6 +8,7 @@ use carrieres_lu_rust::{
     database::{Archive, Db, DuplicateMatricule, Revision},
     engine::*,
     exports,
+    links::{self, LegalLinks},
     presentation::{self, Fiche},
     vault::Vault,
 };
@@ -31,6 +32,15 @@ fn fmt(s: &str) -> String {
     } else {
         parse_date(s).map(fr).unwrap_or_else(|_| s.to_string())
     }
+}
+fn revision_date(timestamp: &str) -> String {
+    chrono::DateTime::parse_from_rfc3339(timestamp)
+        .map(|dt| {
+            dt.with_timezone(&chrono::Local)
+                .format("%d-%m-%Y")
+                .to_string()
+        })
+        .unwrap_or_else(|_| "—".into())
 }
 fn digits_date(s: &str) -> String {
     if s.len() == 8 && s.bytes().all(|c| c.is_ascii_digit()) {
@@ -76,12 +86,12 @@ fn period_row(p: &PeriodInput) -> PeriodRow {
         end_date: ss(&p.fin),
     }
 }
-fn conditions_rows(f: &Fiche) -> Vec<ConditionRow> {
+fn conditions_rows(f: &Fiche, links: &LegalLinks) -> Vec<ConditionRow> {
     let mut out = vec![];
     let mut add = |t: &str, u: &str, head: bool, muted: bool| {
         out.push(ConditionRow {
             text: ss(t),
-            url: ss(if presentation::legal_url(u) { u } else { "" }),
+            url: ss(links.resolve(u).unwrap_or_default()),
             heading: head,
             muted,
         })
@@ -119,7 +129,7 @@ fn conditions_rows(f: &Fiche) -> Vec<ConditionRow> {
     }
     out
 }
-fn display(ui: &App, f: &Fiche) {
+fn display(ui: &App, f: &Fiche, links: &LegalLinks) {
     ui.set_resume(ss(&f.resume));
     ui.set_retained(model(
         f.retenues
@@ -128,12 +138,11 @@ fn display(ui: &App, f: &Fiche) {
             .collect(),
     ));
     ui.set_results(model(
-        f.lignes
-            .iter()
-            .map(|l| table_row(l, l.first().is_some_and(|s| !s.is_empty())))
+        presentation::career_lines(f)
+            .map(|l| table_row(&l, l.first().is_some_and(|s| !s.is_empty())))
             .collect(),
     ));
-    ui.set_conditions(model(conditions_rows(f)));
+    ui.set_conditions(model(conditions_rows(f, links)));
     ui.set_can_export(true);
 }
 fn clear_result(ui: &App) {
@@ -327,6 +336,9 @@ struct State {
     session: Option<Vault>,
     security: security::Security,
     rf: Ref,
+    links: LegalLinks,
+    links_file: PathBuf,
+    links_fallback: bool,
     active: Option<String>,
     revision: Option<i64>,
     revisions: Vec<Revision>,
@@ -346,7 +358,21 @@ impl State {
         Ok(&self.session.as_ref().context("Dossiers verrouillés.")?.db)
     }
     fn new(dir: PathBuf) -> Result<Self> {
+        let links_file = dir.with_file_name("bases-legales.json");
+        let (links, links_fallback) = match std::fs::read(&links_file) {
+            Ok(bytes) => match LegalLinks::from_json(&bytes) {
+                Ok(links) => (links, false),
+                Err(_) => (LegalLinks::catalogue()?, true),
+            },
+            Err(err) => (
+                LegalLinks::catalogue()?,
+                err.kind() != std::io::ErrorKind::NotFound,
+            ),
+        };
         Ok(Self {
+            links,
+            links_file,
+            links_fallback,
             session: None,
             security: security::Security::new(dir),
             rf: Ref::new()?,
@@ -451,16 +477,24 @@ impl State {
             .get(ui.get_subgroup_index().max(0) as usize)
             .map(String::as_str)
             .unwrap_or("");
-        let teach = id.ends_with("_ENSEIGNEMENT");
-        ui.set_teaching(teach);
-        ui.set_transport(id == "C2bis_TRANSPORT");
+        let fields = self.rf.requirements(id);
+        ui.set_needs_exam(fields.exam);
+        ui.set_transport(fields.second_exam);
+        ui.set_needs_training12(fields.training12);
+        ui.set_needs_training30(fields.training30);
         ui.set_management(management(id));
-        if ui.get_status_index() == 1 && teach {
+        if !fields.exam {
             ui.set_exam("".into());
             ui.set_exam_failed(false);
         }
-        if id != "C2bis_TRANSPORT" {
+        if !fields.second_exam {
             ui.set_exam2("".into());
+        }
+        if !fields.training12 {
+            ui.set_training12("".into());
+        }
+        if !fields.training30 {
+            ui.set_training30("".into());
         }
     }
     fn set_periods(&mut self, ui: &App) {
@@ -482,7 +516,6 @@ impl State {
         ui.set_birth(ss(fmt(&v.naissance)));
         ui.set_status_index(if v.statut == "EMPLOYE" { 1 } else { 0 });
         self.set_groups(ui, &v.groupe);
-        self.set_subgroups(ui, &v.sous_groupe_id);
         ui.set_duration_index(if v.duree_service == "36" { 1 } else { 0 });
         ui.set_reduction(ss(&v.reduction));
         ui.set_entry_date(ss(fmt(&v.nomination_provisoire)));
@@ -491,6 +524,7 @@ impl State {
         ui.set_exam2(ss(fmt(&v.examen_2)));
         ui.set_training12(ss(fmt(&v.formation_12)));
         ui.set_training30(ss(fmt(&v.formation_30)));
+        self.set_subgroups(ui, &v.sous_groupe_id);
         self.periods = v
             .periodes
             .iter()
@@ -578,19 +612,23 @@ impl State {
             self.revisions
                 .iter()
                 .map(|r| {
+                    let statut = match r.statut.as_str() {
+                        "EMPLOYE" => "EC",
+                        "FONCTIONNAIRE" => "FON",
+                        other => other,
+                    };
+                    let description = if r.description.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" — {}", r.description)
+                    };
                     ss(format!(
-                        "R{}{}  ({})",
+                        "R{} · {} - {} · {}{}",
                         r.numero,
-                        if r.description.is_empty() {
-                            String::new()
-                        } else {
-                            format!(" — {}", r.description)
-                        },
-                        r.modifie_utc
-                            .get(..16)
-                            .unwrap_or(&r.modifie_utc)
-                            .replace('T', " ")
-                            + " UTC"
+                        statut,
+                        r.groupe,
+                        revision_date(&r.modifie_utc),
+                        description
                     ))
                 })
                 .collect()
@@ -601,7 +639,8 @@ impl State {
             .map(|i| {
                 format!(
                     "Créée : {}  |  Modifiée : {}",
-                    self.revisions[i].cree_utc, self.revisions[i].modifie_utc
+                    revision_date(&self.revisions[i].cree_utc),
+                    revision_date(&self.revisions[i].modifie_utc)
                 )
             })
             .unwrap_or_default()));
@@ -663,17 +702,15 @@ impl State {
                 "surname" => e.surname = ss(""),
                 "firstname" => e.firstname = ss(""),
                 "birth" => e.birth = ss(""),
-                "group" | "status" => {
-                    e.group_error = ss("");
-                    e.subgroup_error = ss("");
-                    e.exam2 = ss("");
-                }
-                "subgroup" => {
-                    e.subgroup_error = ss("");
-                    e.exam2 = ss("");
-                    if ui.get_teaching() && ui.get_status_index() == 1 {
-                        e.exam = ss("");
+                "group" | "status" | "subgroup" => {
+                    if field != "subgroup" {
+                        e.group_error = ss("");
                     }
+                    e.subgroup_error = ss("");
+                    e.exam = ss("");
+                    e.exam2 = ss("");
+                    e.training12 = ss("");
+                    e.training30 = ss("");
                 }
                 "entry" => e.entry = ss(""),
                 "duration" => e.duration = ss(""),
@@ -835,7 +872,7 @@ impl State {
         self.set_input(ui, &a.input);
         self.active = Some(m.into());
         self.revision = Some(id);
-        display(ui, &a.fiche);
+        display(ui, &a.fiche, &self.links);
         self.archive = Some(a);
         self.fresh = false;
         self.dirty = false;
@@ -894,7 +931,7 @@ impl State {
             Err(err) => return Err(err),
         };
         let pdf = exports::pdf(&d, &result, &fiche, &self.rf)?;
-        display(ui, &fiche);
+        display(ui, &fiche, &self.links);
         self.archive = Some(Archive {
             input,
             result,
@@ -1343,6 +1380,27 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     ui.show().map_err(renderer_startup)?;
     security::self_test(&ui, &state, out, headless)?;
+    // Switch careers with populated dates. Irrelevant values must not leak into a new calculation.
+    let mut transport = demo();
+    transport.groupe = "C2bis".into();
+    transport.sous_groupe_id = "C2bis_TRANSPORT".into();
+    transport.examen = "2004-01-01".into();
+    transport.examen_2 = "2015-01-01".into();
+    transport.formation_12 = "2013-01-01".into();
+    state.borrow_mut().set_input(&ui, &transport);
+    ensure!(
+        ui.get_transport() && ui.get_needs_exam() && ui.get_needs_training12(),
+        "Champs transport manquants."
+    );
+    ui.invoke_status_changed(1);
+    ensure!(
+        !ui.get_transport()
+            && ui.get_exam2().is_empty()
+            && ui.get_exam().is_empty()
+            && ui.get_training12().is_empty(),
+        "Dates masquées conservées."
+    );
+    state.borrow_mut().reset(&ui)?;
     // Real UI field properties and save actions, not just the standalone validator.
     let mut v = demo();
     state.borrow_mut().set_input(&ui, &v);
@@ -1424,6 +1482,79 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
             "Révision: {}",
             ui.get_error_message()
         );
+        let label = ui
+            .get_revisions()
+            .row_data(0)
+            .context("Libellé de révision manquant.")?;
+        ensure!(
+            label.contains(if i == 0 { "FON - B1" } else { "EC - B1" })
+                && !label.contains(':')
+                && ui.get_revision_dates().matches(':').count() == 2,
+            "Statut, groupe ou dates de révision incorrects."
+        );
+        ensure!(
+            ui.get_needs_exam() == (i == 0) && !ui.get_transport(),
+            "Champs d’examen incorrects."
+        );
+        if i == 0 {
+            ensure!(
+                ui.get_results()
+                    .iter()
+                    .filter(|row| row.f.contains("Examen de promotion supposé réussi"))
+                    .count()
+                    == 1,
+                "Remarque d’examen répétée."
+            );
+            ui.invoke_security(ss("links"));
+            ensure!(
+                ui.get_page() == "links" && ui.get_link_items().row_count() == 6,
+                "Paramètres des liens inaccessibles."
+            );
+            if headless {
+                snapshot(&ui, &out.join("liens.ppm"))?;
+            }
+            let items = ui.get_link_items();
+            let mut item = items.row_data(0).unwrap();
+            let original = item.original.clone();
+            item.url = ss("https://example.net/");
+            items.set_row_data(0, item.clone());
+            ui.invoke_security(ss("links-save"));
+            ensure!(
+                ui.get_page() == "links" && !items.row_data(0).unwrap().error.is_empty(),
+                "Adresse externe acceptée."
+            );
+            let edited = "https://legilux.public.lu/eli/etat/leg/rgd/2017/07/28/a678";
+            item.url = ss(edited);
+            items.set_row_data(0, item);
+            ui.invoke_security(ss("links-save"));
+            ensure!(
+                ui.get_page().is_empty()
+                    && ui.get_conditions().iter().any(|r| r.url == edited)
+                    && ui.get_can_export(),
+                "Lien enregistré non appliqué."
+            );
+            let loaded = State::new(temp.path().join("coffre"))?;
+            ensure!(
+                loaded.links.resolve(&original) == Some(edited),
+                "Paramètre non persisté."
+            );
+            ui.invoke_security(ss("links"));
+            let items = ui.get_link_items();
+            let mut item = items.row_data(0).unwrap();
+            item.url = original.clone();
+            items.set_row_data(0, item);
+            ui.invoke_security(ss("links-save"));
+            ensure!(
+                ui.get_conditions().iter().any(|r| r.url == original),
+                "Lien par défaut non rétabli."
+            );
+            ui.invoke_security(ss("links"));
+            ui.invoke_security(ss("links-cancel"));
+            ensure!(
+                ui.get_page().is_empty() && ui.get_tab() == 1,
+                "Annulation des paramètres impossible."
+            );
+        }
         let s = state.borrow();
         let m = s.active.clone().unwrap();
         let id = s.revision.unwrap();
@@ -1466,7 +1597,30 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         ui.get_people().row_count() == 2,
         "Liste des personnes actualisée"
     );
-    ui.invoke_person_open("0000000000001".into());
+    if headless {
+        // Exercise the non-button part of the only visible row at 1120 x 800.
+        use slint::platform::{PointerEventButton, WindowEvent};
+        ui.set_search_m(ss("0000000000001"));
+        ui.set_search_n(ss("xem"));
+        ui.invoke_search();
+        ensure!(
+            ui.get_people().row_count() == 1,
+            "Recherche partielle impossible."
+        );
+        snapshot(&ui, &out.join("recherche.ppm"))?;
+        let position = slint::LogicalPosition::new(220., 365.);
+        let button = PointerEventButton::Left;
+        for _ in 0..2 {
+            ui.window()
+                .dispatch_event(WindowEvent::PointerPressed { position, button });
+            ui.window()
+                .dispatch_event(WindowEvent::PointerReleased { position, button });
+        }
+        ui.set_search_m(ss(""));
+        ui.set_search_n(ss(""));
+    } else {
+        ui.invoke_person_open("0000000000001".into());
+    }
     ensure!(
         ui.get_saved_person() && ui.get_has_revision() && ui.get_can_export(),
         "Ouverture de la personne"
@@ -1527,7 +1681,8 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
                 .employer
                 .is_empty()
             && !errors.entry.is_empty()
-            && !errors.training30.is_empty(),
+            && errors.training30.is_empty()
+            && errors.exam.is_empty(),
         "Erreurs sur les dates concernées"
     );
     ensure!(
@@ -1547,6 +1702,14 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
         snapshot(&ui, &out.join("validation-formulaire.ppm"))?;
         ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     }
+    invalid.groupe = "B1".into();
+    invalid.sous_groupe_id = "B1_ADMIN".into();
+    state.borrow_mut().set_input(&ui, &invalid);
+    ui.invoke_action("calculate".into());
+    ensure!(
+        !ui.get_form_errors().training30.is_empty(),
+        "Contrôle des formations B1"
+    );
     ui.set_entry_date("01-09-1998".into());
     ui.invoke_changed("entry".into());
     ui.set_reduction("0".into());

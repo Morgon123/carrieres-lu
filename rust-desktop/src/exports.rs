@@ -1,5 +1,5 @@
 //! Offline PDF generation, using only the computed data and archived fiche.
-use crate::{engine::*, presentation::*};
+use crate::{engine::*, links::LegalLinks, presentation::*};
 use anyhow::Result;
 fn cell(v: &serde_json::Value) -> String {
     v.as_str()
@@ -231,15 +231,25 @@ const PDF_HEADER: &[u8] = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n%Carrieres-LU-layout-2\
 /// Render only the selected snapshot's visible data. Archived PDF bytes may
 /// contain metadata or attachments and must never be copied into an export.
 pub fn export_pdf(a: &crate::database::Archive, rf: &Ref) -> Result<Vec<u8>> {
+    export_with_links(a, rf, &LegalLinks::catalogue()?)
+}
+pub fn export_with_links(
+    a: &crate::database::Archive,
+    rf: &Ref,
+    links: &LegalLinks,
+) -> Result<Vec<u8>> {
     anyhow::ensure!(
         a.fiche.conditions_structure.is_some(),
         "Cette révision ne contient pas les conditions nécessaires à l’export."
     );
     let (_, d) = validate(&a.input, rf)?;
-    pdf(&d, &a.result, &a.fiche, rf)
+    render(&d, &a.result, &a.fiche, rf, links)
 }
 
 pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
+    render(d, r, f, rf, &LegalLinks::catalogue()?)
+}
+fn render(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref, links: &LegalLinks) -> Result<Vec<u8>> {
     let mut p = Pdf::new();
     let dark = "0.08 0.16 0.22";
     let muted = "0.25 0.34 0.4";
@@ -297,12 +307,12 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
     ]
     .map(str::to_owned);
     p.table(&headers, &widths, true);
-    for row in &f.lignes {
+    for row in career_lines(f) {
         if p.y < 112.0 {
             p.ensure(120.0);
             p.table(&headers, &widths, true);
         }
-        p.table(row, &widths, row.first().is_some_and(|v| !v.is_empty()));
+        p.table(&row, &widths, row.first().is_some_and(|v| !v.is_empty()));
     }
     p.y -= 12.0;
     p.paragraph(end(d, r), true, 10.0, dark, None);
@@ -369,7 +379,6 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
         p.new_page();
         p.paragraph("Bases légales", true, 13.0, dark, None);
         p.paragraph(&c.introduction, false, 10.0, muted, None);
-        let sources = rows("references_legales.csv")?;
         for r in &c.rubriques {
             p.paragraph(&r.titre, true, 11.0, dark, None);
             for l in &r.references {
@@ -378,10 +387,7 @@ pub fn pdf(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref) -> Result<Vec<u8>> {
                     false,
                     10.0,
                     "0.12 0.36 0.46",
-                    sources
-                        .iter()
-                        .any(|source| source["url"] == l.url)
-                        .then_some(l.url.as_str()),
+                    links.resolve(&l.url),
                 );
             }
             if !r.note.is_empty() {
