@@ -1,6 +1,54 @@
 //! Offline PDF generation, using only the computed data and archived fiche.
 use crate::{engine::*, links::LegalLinks, presentation::*};
 use anyhow::Result;
+
+/// Publish only a complete PDF, at the exact path confirmed by the save dialog.
+pub fn save_pdf(path: &std::path::Path, data: &[u8], locked: impl Fn() -> bool) -> Result<()> {
+    use std::{fs, io::Write};
+    anyhow::ensure!(!locked(), "Session verrouillée.");
+    if let Ok(info) = fs::symlink_metadata(path) {
+        anyhow::ensure!(info.is_file(), "Choisissez un fichier PDF ordinaire.");
+        anyhow::ensure!(
+            !info.permissions().readonly(),
+            "Ce PDF est en lecture seule. Choisissez un autre nom ou un autre dossier."
+        );
+    }
+    let dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+    // On Windows a normal file avoids publishing FILE_ATTRIBUTE_TEMPORARY
+    // when renaming through std instead of tempfile's MoveFileExW wrapper.
+    #[cfg(windows)]
+    let mut tmp = tempfile::Builder::new().make_in(dir, |p| fs::File::create_new(p))?;
+    #[cfg(not(windows))]
+    let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
+    tmp.write_all(data)?;
+    tmp.as_file().sync_all()?;
+    // Close the writer before replacement. std::fs::rename also tries
+    // FileRenameInfoEx on Windows when a viewer holds a shared handle.
+    // Never remove or truncate the destination first.
+    let mut ready = tmp.into_temp_path();
+    anyhow::ensure!(!locked(), "Session verrouillée.");
+    #[cfg(not(windows))]
+    fs::rename(&ready, path)?;
+    #[cfg(windows)]
+    {
+        let mut delays = [20, 40, 80].into_iter();
+        while let Err(e) = fs::rename(&ready, path) {
+            // Access denied, sharing violation or lock violation. A preview
+            // handler may briefly keep the file open after the dialog closes.
+            if !matches!(e.raw_os_error(), Some(5 | 32 | 33)) {
+                return Err(e.into());
+            }
+            let Some(ms) = delays.next() else {
+                anyhow::bail!("Impossible d’enregistrer le PDF. Fermez le document et son aperçu, puis réessayez. Vérifiez les droits d’écriture ou choisissez un autre nom.");
+            };
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            anyhow::ensure!(!locked(), "Session verrouillée.");
+        }
+    }
+    ready.disable_cleanup(true);
+    Ok(())
+}
+
 fn cell(v: &serde_json::Value) -> String {
     v.as_str()
         .map(str::to_owned)
@@ -397,4 +445,69 @@ fn render(d: &Dossier, r: &Career, f: &Fiche, rf: &Ref, links: &LegalLinks) -> R
     }
     p.paragraph(WARNING, true, 9.0, red, None);
     Ok(p.finish())
+}
+
+#[cfg(test)]
+mod file_tests {
+    use super::*;
+    use std::{cell::Cell, fs, io::Read};
+
+    #[test]
+    fn replace_pdf_while_a_shared_reader_is_open() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("Fiche déjà enregistrée.PDF");
+        save_pdf(&path, b"previous document with a long tail", || false)?;
+        let mut reader = fs::File::open(&path)?;
+        save_pdf(&path, b"new", || false)?;
+        assert_eq!(fs::read(&path)?, b"new");
+        let mut previous = String::new();
+        reader.read_to_string(&mut previous)?;
+        assert_eq!(previous, "previous document with a long tail");
+        drop(reader);
+        save_pdf(&path, b"another version", || false)?;
+        assert_eq!(fs::read(&path)?, b"another version");
+        assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn locked_session_and_read_only_pdf_keep_original() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("existing.pdf");
+        fs::write(&path, b"original")?;
+        let pending = Cell::new(false);
+        assert!(save_pdf(&path, b"pending", || pending.replace(true)).is_err());
+        assert_eq!(fs::read(&path)?, b"original");
+        let original = fs::metadata(&path)?.permissions();
+        let mut readonly = original.clone();
+        readonly.set_readonly(true);
+        fs::set_permissions(&path, readonly)?;
+        let error = save_pdf(&path, b"denied", || false).unwrap_err();
+        fs::set_permissions(&path, original)?;
+        assert!(error.to_string().contains("lecture seule"));
+        assert_eq!(fs::read(&path)?, b"original");
+        assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn exclusive_windows_lock_keeps_original_until_retry() -> Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("locked.pdf");
+        fs::write(&path, b"original")?;
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)?;
+        let error = save_pdf(&path, b"replacement", || false).unwrap_err();
+        assert!(error.to_string().contains("Fermez le document"));
+        drop(lock);
+        assert_eq!(fs::read(&path)?, b"original");
+        assert_eq!(fs::read_dir(dir.path())?.count(), 1);
+        save_pdf(&path, b"replacement", || false)?;
+        assert_eq!(fs::read(&path)?, b"replacement");
+        Ok(())
+    }
 }

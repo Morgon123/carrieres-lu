@@ -499,6 +499,7 @@ impl State {
         ensure!(!lock_pending(), "Session verrouillée.");
         match kind {
             Choice::Pdf { .. } => {
+                ui.set_status_message(ss(""));
                 ensure!(
                     path.extension()
                         .is_some_and(|s| s.eq_ignore_ascii_case("pdf")),
@@ -509,8 +510,7 @@ impl State {
                     .as_ref()
                     .context("Aucun résultat à exporter.")?;
                 let data = exports::export_with_links(a, &self.rf, &self.links)?;
-                ensure!(!lock_pending(), "Session verrouillée.");
-                atomic_write(&path, &data)?;
+                exports::save_pdf(&path, &data, lock_pending)?;
                 status(
                     ui,
                     "PDF enregistré en clair. Réservez-le aux destinataires autorisés.",
@@ -758,7 +758,12 @@ pub(super) fn self_test(
     action("privacy");
     action("privacy-back");
     ensure!(ui.get_quick() && ui.get_can_export(), "Simulation perdue.");
-    test_export(&mut state.borrow_mut(), ui, out.join("simulation.pdf"))?;
+    let pdf = out.join("simulation.pdf");
+    test_export(&mut state.borrow_mut(), ui, pdf.clone())?;
+    let expected = std::fs::read(&pdf)?;
+    std::fs::write(&pdf, b"Version precedente")?;
+    test_export(&mut state.borrow_mut(), ui, pdf.clone())?;
+    ensure!(std::fs::read(pdf)? == expected, "PDF non remplacé.");
     action("home");
     ui.invoke_action(ss("dialog-confirm"));
     action("setup");
