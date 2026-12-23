@@ -314,8 +314,8 @@ fn form_validation(v: &Input, career: bool, rf: &Ref) -> (FormErrors, Vec<Period
         } else if a.is_some_and(|x| entry.is_some_and(|y| x >= y)) {
             pe.start = ss("Avant la date d’entrée.");
         }
-        if b.is_some_and(|x| entry.is_some_and(|y| x >= y)) {
-            pe.end = ss("Avant la date d’entrée.");
+        if b.is_some_and(|x| entry.is_some_and(|y| x > y)) {
+            pe.end = ss("Au plus tard à la date d’entrée.");
         } else if matches!((a,b),(Some(a),Some(b)) if b<a) {
             pe.end = ss("Fin antérieure au début.");
         }
@@ -1798,6 +1798,34 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     if headless {
         snapshot(&ui, &out.join("validation-entree.ppm"))?;
     }
+    // Q01 : fin à la date d'entrée acceptée, lendemain refusé dans le formulaire.
+    let mut boundary = demo();
+    boundary.periodes = vec![PeriodInput {
+        employeur: "Période fictive".into(),
+        debut: "1998-07-01".into(),
+        fin: "1998-09-02".into(),
+    }];
+    state.borrow_mut().set_input(&ui, &boundary);
+    ui.invoke_action("calculate".into());
+    ensure!(
+        ui.get_tab() == 0
+            && ui.get_period_errors().row_data(0).unwrap().end
+                == "Au plus tard à la date d’entrée.",
+        "Fin postérieure à la date d’entrée refusée"
+    );
+    ui.invoke_period_changed(0, 2, "01-09-1998".into());
+    ui.invoke_action("calculate".into());
+    ensure!(
+        ui.get_tab() == 1
+            && ui.get_period_errors().row_data(0).unwrap().end.is_empty()
+            && state
+                .borrow()
+                .archive
+                .as_ref()
+                .is_some_and(|a| a.result.bonification_mois == 26),
+        "Fin égale à la date d’entrée admise, 26 mois sans double comptabilisation"
+    );
+    ui.set_tab(0);
     if headless {
         let mut lower = demo();
         lower.formation_30 = "31-02-2020".into();

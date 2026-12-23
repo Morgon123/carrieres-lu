@@ -554,7 +554,7 @@ pub fn validate(input: &Input, rf: &Ref) -> Result<(Input, Dossier)> {
         let a = parse_date(&p.debut)?;
         let b = parse_date(&p.fin)?;
         ensure!(
-            a > birth && a < entry && b < entry && b >= a,
+            a > birth && a < entry && b <= entry && b >= a,
             "Période {} : dates invalides.",
             i + 1
         );

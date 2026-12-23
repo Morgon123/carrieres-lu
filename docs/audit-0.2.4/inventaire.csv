@@ -13,7 +13,7 @@ REDUCTION_SERVICE_PROVISOIRE;1;7;DIRECT;TESTE_PARTIEL;"entry_dates_and_ordinary_
 SERVICE_PROVISOIRE_SANS_INTERRUPTION;1;1;CONVENTION;A_FAIRE;;Hypothèse de projection : vérifier qu’elle est claire dans la fiche.
 BONIFICATION;2;11;APPLICATION / DIRECT;TESTE;bonification_month_boundaries_and_continuity;
 BONIFICATION_ANCIENNE;2;1;NON_APPLIQUE;A_CLARIFIER;;Ancienne pondération non appliquée. Abrogation formelle à vérifier.
-BONIFICATION_CONTROLES;2;6;CONVENTION;A_CLARIFIER;"invalid_entry_reduction_and_periods_are_rejected; bonification_month_boundaries_and_continuity";"Frontière fin = entrée à clarifier; reste des contrôles couvert."
+BONIFICATION_CONTROLES;2;6;CONVENTION;TESTE;"invalid_entry_reduction_and_periods_are_rejected; bonification_month_boundaries_and_continuity; bonification_end_on_entry_date";"Q01 résolue le 23.12.2026 : fin au plus tard à la date d’entrée; décompte semi-ouvert."
 BONIFICATION_PROCEDURE;2;1;A_REVOIR;A_CLARIFIER;;"Texte consolidé du 14.08.2017 à retrouver; procédure non automatisée."
 BONIFICATION_REPORT;2;6;DIRECT;TESTE;bonification_month_boundaries_and_continuity;
 BONIFICATION_SERVICE_PROVISOIRE;2;7;APPLICATION;TESTE;"entry_dates_and_ordinary_initiation_for_all_subgroups; bonification_month_boundaries_and_continuity";

@@ -324,12 +324,35 @@ fn invalid_entry_reduction_and_periods_are_rejected() {
         period("2025-06-15", "2025-12-01"),
     ];
     assert!(engine::validate(&v, &rf).is_err());
-    // Une période se terminant la veille de l'entrée peut être reportée à celle-ci.
-    v.periodes = vec![period("2026-07-01", "2026-08-31")];
-    assert_eq!(calculate(&rf, &v).bonification_mois, 26);
-    // Q01 : figer le comportement actuel en attendant l'arbitrage métier.
-    v.periodes = vec![period("2026-07-01", "2026-09-01")];
-    assert!(engine::validate(&v, &rf).is_err());
+}
+
+#[test]
+fn bonification_end_on_entry_date() {
+    // Q01 : décision métier du 23.12.2026. Fin exclusive pour le
+    // décompte, borne inclusive pour la saisie.
+    let rf = Ref::new().unwrap();
+    for &(career, _, subgroups) in grilles::CAREERS {
+        for subgroup in subgroups {
+            let mut v = input(career, subgroup);
+            v.periodes = vec![period("2026-07-01", "2026-08-31")];
+            let before = calculate(&rf, &v);
+            v.periodes[0].fin = "2026-09-01".into();
+            let equal = calculate(&rf, &v);
+            assert_eq!(equal.bonification_mois, 26, "{subgroup}");
+            assert_eq!(equal.debut_fictif, date("2026-07-01"), "{subgroup}");
+            assert_eq!(before.computation, equal.computation, "{subgroup}");
+            assert_eq!(before.carriere, equal.carriere, "{subgroup}");
+            assert_eq!(before.bonification_mois, equal.bonification_mois);
+            assert_eq!(before.debut_fictif, equal.debut_fictif);
+            let manual = equal.periodes.iter().find(|p| !p.automatique).unwrap();
+            assert_eq!(manual.fin_retenue, date("2026-09-01"));
+            assert_eq!(manual.mois, 2);
+            v.periodes[0].fin = "2026-09-02".into();
+            assert!(engine::validate(&v, &rf).is_err(), "{subgroup}");
+            v.periodes = vec![period("2026-09-01", "2026-09-01")];
+            assert!(engine::validate(&v, &rf).is_err(), "{subgroup}");
+        }
+    }
 }
 
 #[test]

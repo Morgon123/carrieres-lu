@@ -1,6 +1,6 @@
 # Carrières LU — audit juridique et métier 0.2.4
 
-**État : chantier ouvert, première tranche contrôlée.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
+**État : chantier ouvert, première tranche contrôlée, Q01 résolue.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
 
 ## Méthode de contrôle
 
@@ -15,7 +15,7 @@ Le [catalogue](../../data/references_legales.csv) et les [correspondances](../..
 | Phase | Objet | État au premier contrôle |
 |---|---|---|
 | 1 | Admission, durée, réduction et fin du service ou de l'initiation | Cas ordinaires testés ; réduction individuelle non déterminée |
-| 2 | Bonification et début fictif | Cas ordinaires testés ; frontière de saisie à clarifier |
+| 2 | Bonification et début fictif | Cas ordinaires et frontière de saisie contrôlés (Q01) |
 | 3 | Classement initial et grilles | Grilles des parcours proposés contrôlées ; cas dérogatoires à distinguer |
 | 4 | Avancement en échelon | Premières échéances et concomitance au début contrôlées ; reste à traiter |
 | 5 | Avancement en grade et classement | À traiter |
@@ -81,7 +81,7 @@ Exemple transcrit de la spécification métier, contrôle par calcul manuel :
 
 Total 70 mois ; début fictif 01.03.2021. Avec réduction du service de six mois, nomination définitive 01.07.2026 et total 64 mois, même début fictif. B1 : échéances fictives G7/E3 (194) le 01.03.2021, E4 (203) le 01.03.2022, E5 (212) le 01.03.2024, E6 (221) le 01.03.2026. À la nomination définitive du 01.01.2027 : G7/E6, puis E7 (230) le 01.03.2028.
 
-Les essais vérifient le passage d'année, le 29 février, les durées nulles après report, le tri des périodes, deux périodes successives et le refus d'un chevauchement sur les dates originales. La frontière spécifique « fin déclarée = date d'entrée » fait l'objet de Q01.
+Les essais vérifient le passage d'année, le 29 février, les durées nulles après report, le tri des périodes, deux périodes successives et le refus d'un chevauchement sur les dates originales. La frontière spécifique « fin déclarée = date d'entrée » a été confirmée le 23.12.2026 (Q01) : date de fin au plus tard à la nomination provisoire ou à l'engagement. Le début de la période doit toujours précéder la date d'entrée. Le 31.08.2026 et le 01.09.2026 donnent la même fin retenue (01.09.2026) et le même nombre de mois lorsque l'entrée a lieu le 01.09.2026 ; la période automatique ne crée aucun double comptage. Le 02.09.2026 reste interdit. Le formulaire de l'ancienne version Python demeure inchangé ; son moteur de calcul acceptait déjà cette borne inclusive.
 
 ## Phase 3 — Classement initial et données indiciaires
 
@@ -95,7 +95,7 @@ Une note recopiée dans trois liens du catalogue (employés enseignement A1, A2,
 
 | ID | Question / constat | Suite |
 |---|---|---|
-| Q01 | La date de fin déclarée peut-elle être égale à la date d'entrée ? La spécification du 14.12.2026 prévoyait une frontière inclusive pour la saisie et des intervalles semi-ouverts pour le décompte. Le moteur et le formulaire exigent actuellement une date de fin strictement antérieure. | Décision métier demandée. Conserver le comportement actuel tant que la réponse manque. |
+| Q01 | Date de fin déclarée égale à la date d'entrée. | **Résolue le 23.12.2026** : égalité autorisée, fin exclusive pour le décompte. Moteur et formulaire alignés sur la spécification métier et le moteur Python. Tests de frontière ajoutés pour les 34 sous-groupes. |
 | Q02 | Conditions individuelles et procédure du RGD du 14.08.2017, notamment art. 9. | Retrouver la version applicable. Le calcul du droit individuel demeure hors périmètre. |
 | Q03 | Art. 7 F et art. 33/76(4) M : rédaction du « deuxième échelon » alors que la computation débute au troisième. Le calendrier 12 mois puis 24 mois est la règle métier confirmée historiquement. | Distinguer interprétation du libellé et tests techniques ; contrôle du régime ordinaire E à poursuivre. |
 | Q04 | Loi M du 26.07.2023 : modifications ultérieures éventuelles ; statut général S après août 2024. | Contrôle d'actualité des textes au 01.08.2026 encore nécessaire. |
@@ -110,4 +110,4 @@ Dans `rust-desktop` :
 cargo test --locked --test legal_audit -- --nocapture
 ```
 
-Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes. Les faits vérifiés ici ne valent pas validation officielle des carrières. Le code de calcul reste inchangé à cette étape, en attente des arbitrages et de la poursuite de l'audit.
+Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes, notamment 34 scénarios Q01 ajoutés à l'oracle Python (374 scénarios au total), construits à partir du moteur de référence sans modifier son ancien formulaire. Les faits vérifiés ici ne valent pas validation officielle des carrières. Seule la validation de la borne de fin des périodes a été modifiée (Q01) ; le calcul des mois et les autres règles restent inchangés.

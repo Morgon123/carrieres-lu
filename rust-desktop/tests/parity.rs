@@ -22,7 +22,15 @@ fn fixture() -> Vec<Case> {
 fn python_parity() {
     let rf = Ref::new().unwrap();
     let cases = fixture();
-    assert!(cases.len() >= 330);
+    assert!(cases.len() >= 374);
+    assert_eq!(
+        cases
+            .iter()
+            .filter(|case| case.name.ends_with("-10"))
+            .count(),
+        rf.subgroups.len(),
+        "Scénarios Q01 manquants"
+    );
     for case in &cases {
         let (_, _, r, f) =
             simulate(&case.input, &rf).unwrap_or_else(|e| panic!("{}: {e}", case.name));
