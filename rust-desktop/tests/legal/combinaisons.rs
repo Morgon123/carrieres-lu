@@ -572,3 +572,179 @@ fn late_exam_opens_supplement_without_retroactivity() {
     assert_eq!(lines[i].prime, 68);
     assert_eq!(lines.last().unwrap().prime, 0);
 }
+
+// Chaque état ayant encore un échelon à acquérir : les deux ordres sont
+// comparés aux grilles transcrites, indépendamment de la date de promotion.
+#[test]
+fn simultaneous_grade_and_echelon_all_classifications() {
+    let rf = Ref::new().unwrap();
+    let mut counts = [0; 3]; // égalité, grade d'abord, échelon d'abord
+    let mut echelon_first = Vec::new();
+    for &(career, grades, _) in grilles::CAREERS {
+        for pair in grades.windows(2) {
+            let (origin, destination) = (pair[0], pair[1]);
+            let source = grilles::expected(career, origin, false);
+            let target = grilles::expected(career, destination, false);
+            // Au maximum du grade, aucune échéance biennale n'est en attente.
+            for step in 0..source.len() - 1 {
+                let initial = engine::Situation {
+                    grade: origin.into(),
+                    echelon: step + 1,
+                    points: source[step],
+                };
+                let a1 = classified(&source, step, &target);
+                let a2 = (a1 + 1).min(target.len() - 1);
+                let b1 = step + 1;
+                let b2 = classified(&source, b1, &target);
+                let actual_a1 = rf.change(career, &initial, destination).unwrap();
+                let actual_a2 = rf.next(career, &actual_a1).unwrap();
+                let actual_b1 = rf.next(career, &initial).unwrap();
+                let actual_b2 = rf.change(career, &actual_b1, destination).unwrap();
+                let ctx = format!("{career}/{origin}/{} -> {destination}", step + 1);
+                for (actual, grade, grid, index) in [
+                    (&actual_a1, destination, &target, a1),
+                    (&actual_a2, destination, &target, a2),
+                    (&actual_b1, origin, &source, b1),
+                    (&actual_b2, destination, &target, b2),
+                ] {
+                    assert_eq!(
+                        (actual.grade.as_str(), actual.echelon, actual.points),
+                        (grade, index + 1, grid[index]),
+                        "{ctx}"
+                    );
+                }
+                match a2.cmp(&b2) {
+                    std::cmp::Ordering::Equal => counts[0] += 1,
+                    std::cmp::Ordering::Greater => counts[1] += 1,
+                    std::cmp::Ordering::Less => {
+                        counts[2] += 1;
+                        echelon_first.push((
+                            career,
+                            origin,
+                            step + 1,
+                            destination,
+                            target[a2],
+                            target[b2],
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(counts, [436, 54, 3]);
+    assert_eq!(
+        echelon_first,
+        vec![
+            ("C2bis_TRANSPORT", "7bis", 2, "8", 230, 239),
+            ("C2bis_TRANSPORT", "7bis", 11, "8", 320, 332),
+            ("C2bis_TRANSPORT", "8", 8, "8bis", 286, 296),
+        ]
+    );
+    println!(
+        "493 états concomitants théoriques : {} égalités, {} grade d'abord, {} échelon d'abord.",
+        counts[0], counts[1], counts[2]
+    );
+}
+
+// Témoins de carrières complètes : antériorité en mois, date de simultanéité,
+// grade/échelon avant le changement, destination, points des deux ordres.
+// Dates de départ communes : entrée le 01.09.2026, nomination le 01.09.2028.
+// La recherche de témoins ne constitue pas un oracle de calcul : toutes
+// les échéances et les deux classements sont ensuite vérifiés séparément.
+#[test]
+fn simultaneous_unequal_orders_in_complete_careers() {
+    let rf = Ref::new().unwrap();
+    let witnesses = [
+        ("A2", 96, "2031-09-01", "10", 9, "11", 380, 365),
+        ("B1", 36, "2034-09-01", "8", 7, "9", 290, 278),
+        ("B1", 36, "2040-09-01", "10", 9, "11", 380, 365),
+        ("B1", 120, "2031-09-01", "7", 10, "8", 287, 275),
+        ("C1", 36, "2040-09-01", "6", 11, "7bis", 290, 280),
+        ("C1", 72, "2031-09-01", "4", 8, "5", 226, 217),
+        ("C2", 24, "2031-09-01", "2", 6, "3", 174, 167),
+        ("C2bis_TRANSPORT", 48, "2031-09-01", "3", 7, "5", 199, 190),
+        ("C2bis_TRANSPORT", 48, "2043-09-01", "7bis", 10, "8", 320, 311),
+        ("C2bis_TRANSPORT", 96, "2043-09-01", "7bis", 11, "8", 320, 332),
+        ("C2bis_MUNICIPAL", 48, "2031-09-01", "3", 7, "5", 199, 190),
+        ("E_A2", 84, "2032-09-01", "10", 9, "11", 380, 365),
+        ("E_B1", 24, "2035-09-01", "8", 7, "9", 290, 278),
+        ("E_B1", 108, "2032-09-01", "7", 10, "8", 287, 275),
+        ("E_C1", 60, "2032-09-01", "4", 8, "5", 226, 217),
+        ("E_C2", 24, "2031-09-01", "2", 6, "3", 174, 167),
+    ];
+    let entry = date("2026-09-01");
+    let def = date("2028-09-01");
+    let mut coverage = Coverage::default();
+    let mut witness_counts = [0; 2];
+    for (career, prior, day, origin, step, destination, a, b) in witnesses {
+        let (_, grades, subgroups) = grilles::CAREERS
+            .iter()
+            .find(|(c, _, _)| *c == career)
+            .copied()
+            .unwrap();
+        let fictive = entry.checked_sub_months(Months::new(prior)).unwrap();
+        let birth = fictive.checked_sub_months(Months::new(216)).unwrap();
+        for subgroup in subgroups {
+            let music = subgroup.ends_with("_ENSEIGNEMENT");
+            let grids = grades
+                .iter()
+                .map(|g| grilles::expected(career, g, music))
+                .collect::<Vec<_>>();
+            let mut v = input(career, subgroup);
+            v.naissance = birth.to_string();
+            v.periodes = vec![period(&fictive.to_string(), &entry.to_string())];
+            if career == "C2bis_TRANSPORT" {
+                v.examen_2 = "2040-09-01".into();
+            }
+            let (_, d) = engine::validate(&v, &rf).unwrap();
+            let r = engine::calculate(&d, &rf).unwrap();
+            let ctx = format!("{subgroup}/{origin}/{step} -> {destination}/{day}");
+            assert_eq!(r.debut_fictif, fictive, "{ctx}");
+            assert_eq!(r.nomination_definitive, def, "{ctx}");
+            let (changes, reason) = expected_changes(career, music, &d, def);
+            assert_eq!(r.motif_fin, reason, "{ctx}");
+            check_base(&r, grades, &grids, &changes, def, fictive, &mut coverage, &ctx);
+            check_supplement(&rf, &d, &r, grades, &grids, &mut coverage, &ctx);
+
+            let day = date(day);
+            let i = r.carriere.iter().position(|e| e.date == day).unwrap();
+            let old = &r.carriere[i - 1].situation;
+            let source = grilles::expected(career, origin, music);
+            let target = grilles::expected(career, destination, music);
+            assert_eq!(
+                (old.grade.as_str(), old.echelon, old.points),
+                (origin, step, source[step - 1]),
+                "{ctx}"
+            );
+            let a1 = classified(&source, step - 1, &target);
+            let a2 = (a1 + 1).min(target.len() - 1);
+            let b2 = classified(&source, step, &target);
+            assert_eq!((target[a2], target[b2]), (a, b), "{ctx}");
+            let first = &r.carriere[i];
+            let second = &r.carriere[i + 1];
+            assert_eq!((first.date, second.date, first.ordre, second.ordre), (day, day, 1, 2), "{ctx}");
+            assert_eq!((second.situation.grade.as_str(), second.situation.points), (destination, a.max(b)), "{ctx}");
+            if a > b {
+                witness_counts[0] += 1;
+                assert_eq!(first.situation.grade, destination, "{ctx}");
+                assert_eq!(second.nature, "AVANCEMENT_ECHELON", "{ctx}");
+            } else {
+                witness_counts[1] += 1;
+                assert_eq!(first.nature, "AVANCEMENT_ECHELON", "{ctx}");
+                assert!(matches!(second.nature.as_str(), "PROMOTION" | "AVANCEMENT_GRADE"), "{ctx}");
+            }
+            // Les deux exemples pivots gardent aussi leurs états intermédiaires
+            // explicites afin d'éviter une régression dans l'ordre des lignes.
+            if career == "B1" && origin == "7" {
+                event(first, "2031-09-01", "AVANCEMENT_GRADE", "8", 9, 275);
+                event(second, "2031-09-01", "AVANCEMENT_ECHELON", "8", 10, 287);
+            }
+            if career == "C2bis_TRANSPORT" && origin == "7bis" && step == 11 {
+                event(first, "2043-09-01", "AVANCEMENT_ECHELON", "7bis", 12, 310);
+                event(second, "2043-09-01", "PROMOTION", "8", 14, 332);
+            }
+        }
+    }
+    assert_eq!(witness_counts, [39, 1]);
+    println!("16 états distincts réalisables dans les simulations, {} témoins grade d'abord et {} échelon d'abord répartis entre sous-groupes.", witness_counts[0], witness_counts[1]);
+}

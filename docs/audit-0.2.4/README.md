@@ -18,7 +18,7 @@ Le [catalogue](../../data/references_legales.csv) et les [correspondances](../..
 | 2 | Bonification et début fictif | Cas ordinaires et frontière de saisie contrôlés (Q01) |
 | 3 | Classement initial et grilles | Grilles des parcours proposés contrôlées ; cas dérogatoires à distinguer |
 | 4 | Avancement en échelon | Cadence, continuité et reprise après maximum testées ; renvoi juridique E à documenter |
-| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et 1 530 combinaisons d'échéances vérifiés ; ordre inverse non rencontré |
+| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et 1 530 combinaisons vérifiés ; 493 comparaisons de simultanéité et 40 témoins ajoutés (recette Rust à exécuter) |
 | 6 | Examens, formation, report des dates | Décisions métier Q08–Q10 intégrées, combinaisons de dates et conditions testées |
 | 7 | Âges de 50 et 55 ans | Exemples B1, employés et transport, puis combinaisons et ouverture tardive du supplément vérifiés ; Q11 supprime la borne historique |
 | 8 | Allongements et fonctions particulières | Grilles vérifiées ; conditions et exclusions à revoir |
@@ -132,9 +132,36 @@ Les profils combinent ancienneté nulle, 46 mois discontinus et 272 mois, pério
 
 Un cas manuel supplémentaire contrôle le supplément ouvert par la réussite tardive de l'examen : C1, naissance le 26.02.1969, entrée le 01.08.2008, réussite le 15.02.2025. Dispense à 50 ans, aucun supplément à 55 ans tant que l'examen n'est pas réussi. Le 01.03.2025, promotion G7bis/E9, 280 points, puis ouverture du supplément de **68 points** (348 − 280), sans rétroactivité.
 
-Limite : dans les scénarios combinés, les deux classements simultanés donnent toujours le même résultat final. Aucun parcours n'a exercé le choix effectif « échelon d'abord ». Le contrôle élémentaire des 542 classements demeure applicable, mais ne couvre pas à lui seul cette branche en situation de carrière. La réserve sur la simultanéité reste donc explicite dans l'inventaire.
+Dans le premier lot de 1 530 scénarios combinés, les deux classements simultanés donnent toujours le même résultat final : ce lot ne suffisait donc pas à exercer le choix effectif « échelon d'abord ». Le lot ciblé ci-dessous traite cette lacune.
 
 Résultat du lot : **16 tests indépendants réussis**, ainsi que les 374 comparaisons Python (374 carrières de base identiques, 372 fiches identiques et 2 écarts attendus Q11). Exécution sur les modules réels de calcul et de présentation Rust dans le projet de test réduit, sans compilation native Windows, ni recette de persistance ou d'export à ce stade. Aucune nouvelle question de calcul n'a été mise en évidence dans ces essais.
+
+### Complément — choix de l'ordre des avancements simultanés
+
+L'exemple B1 fourni par l'utilisateur montre pourquoi les 648 égalités du lot précédent ne suffisent pas. Une comparaison exhaustive des grilles (49 transitions, 542 échelons d'origine dont 49 derniers échelons sans biennale en attente) identifie **493 états théoriques** :
+
+| Résultat des deux ordres | Nombre d'états |
+|---|---:|
+| Égalité (grade d'abord par convention) | 436 |
+| Grade d'abord strictement plus favorable | 54 |
+| Échelon d'abord strictement plus favorable | 3 |
+
+Le test `simultaneous_grade_and_echelon_all_classifications` vérifie les quatre états intermédiaires et finaux des deux ordres pour chacun des 493 états, à partir des grilles transcrites. Pour les trois états où l'ordre échelon puis grade est préférable, le résultat est :
+
+| Carrière | Départ | Destination | Grade puis échelon | Échelon puis grade |
+|---|---|---|---:|---:|
+| Transport | 7bis/E2 (210) | 8 | 230 | **239** |
+| Transport | 7bis/E11 (300) | 8 | 320 | **332** |
+| Transport | 8/E8 (266) | 8bis | 286 | **296** |
+
+Deux exemples complets particulièrement importants (entrée 01.09.2026, nomination définitive 01.09.2028) :
+
+- **B1 :** ancienneté antérieure de 10 ans, début fictif 01.09.2016. Le 01.09.2031, G7/E10 = 257 avant les deux événements : changement de grade G8/E9 = 275, puis biennale G8/E10 = **287**. L'ordre inverse donne 275.
+- **Transport :** ancienneté antérieure de huit ans, début fictif 01.09.2018 ; deuxième examen le 01.09.2040, autres conditions présumées remplies. Le 01.09.2043, G7bis/E11 = 300 avant les deux événements : biennale G7bis/E12 = 310 puis promotion G8/E14 = **332**. L'ordre grade puis biennale ne donnerait que 320.
+
+La recherche exploratoire sur le moteur Python figé (77 237 simulations avec anciennetés, durées, réductions et dates de conditions variées) a identifié 16 des 57 états inégaux effectivement atteints dans une carrière complète, dont le cas transport à 332 points. Les 16 témoins sont reproduits dans `simultaneous_unequal_orders_in_complete_careers`, soit **40 scénarios** répartis entre sous-groupes (39 où le grade d'abord gagne, un où l'échelon d'abord gagne). Ils ont été vérifiés sur le moteur Python de référence ; les assertions Rust vérifient indépendamment les dates, les deux classements, l'ordre retenu, la carrière complète et les suppléments. Les 41 autres états inégaux (dont les deux autres cas transport préférant l'échelon) n'ont pas été atteints dans cette recherche ; cela ne prouve pas leur impossibilité. Ils sont néanmoins couverts par le test élémentaire des deux classements.
+
+Aucun changement de comportement du moteur ni du catalogue. Le workflow `rust-calculation-audit.yml` déclenche uniquement les tests indépendants du moteur, sans produire d'exécutable ni de publication. Le script `rust-desktop/scripts/test_calculation_audit.py` permet aussi de réexécuter la tranche légère localement avec les versions de dépendances du verrou de production. La nouvelle recette Rust doit être confirmée par ce workflow (outil Rust absent dans l'environnement local de ce complément).
 
 ## Questions et réserves
 

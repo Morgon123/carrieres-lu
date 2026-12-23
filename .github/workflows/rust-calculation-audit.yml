@@ -1,0 +1,35 @@
+name: Rust — audit du moteur de calcul
+on:
+  push:
+    branches: ['audit/rust-0.2.4']
+    paths:
+      - 'rust-desktop/src/engine.rs'
+      - 'rust-desktop/tests/legal/**'
+      - 'rust-desktop/tests/legal_audit.rs'
+      - 'rust-desktop/scripts/test_calculation_audit.py'
+      - 'rust-desktop/Cargo.lock'
+      - 'rust-desktop/Cargo.toml'
+      - 'data/**'
+      - 'docs/audit-0.2.4/**'
+      - '.github/workflows/rust-calculation-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calculation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Outil Rust stable
+        run: |
+          rustup default stable
+          rustc --version
+      - name: Contrôles indépendants du moteur
+        run: python3 rust-desktop/scripts/test_calculation_audit.py
