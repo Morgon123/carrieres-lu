@@ -91,7 +91,7 @@ component DataRow inherits Rectangle {
     }
 }
 export component App inherits Window {
-    title: "Carrières LU — Rust / Slint 0.2.2 expérimental";
+    title: "Carrières LU — Rust / Slint 0.2.3 expérimental";
     preferred-width: 1120px; preferred-height: 800px;
     min-width: 940px; min-height: 640px; background: #f7f9fa; default-font-size: 13px;
     in-out property <int> tab: 0;
@@ -168,6 +168,7 @@ export component App inherits Window {
     in-out property <string> page: "home";
     in property <bool> quick;
     in property <bool> vault-exists;
+    in property <bool> can-create;
     in property <bool> unlocked;
     in property <bool> can-print;
     in-out property <string> credential;
@@ -338,8 +339,8 @@ export component App inherits Window {
                     if root.page == "home" && !root.vault-exists: VerticalLayout {
                         spacing: 10px;
                         Heading { text: "Gestion de dossiers"; }
-                        Text { color: #395465; wrap: word-wrap; text: "Créez un espace chiffré sur cet ordinateur pour enregistrer des personnes et leurs révisions. Aucun compte en ligne requis."; }
-                        Button { text: "Créer mes dossiers protégés"; primary: true; clicked => { root.security("setup"); } }
+                        if root.can-create: Text { color: #395465; wrap: word-wrap; text: "Créez un espace chiffré sur cet ordinateur pour enregistrer des personnes et leurs révisions. Aucun compte en ligne requis."; }
+                        if root.can-create: Button { text: "Créer mes dossiers protégés"; primary: true; clicked => { root.security("setup"); } }
                         Button { text: "Restaurer une sauvegarde…"; clicked => { root.security("restore"); } }
                     }
                     if root.page == "setup": Text { color: #395465; wrap: word-wrap; text: "Utilisez une phrase unique d’au moins 12 caractères. Vous recevrez ensuite une clé de récupération à conserver séparément."; }
@@ -536,7 +537,10 @@ export component App inherits Window {
                 }
             }
             if root.tab == 3 && root.unlocked: VerticalLayout { padding: 12px; spacing: 8px;
-                Heading { text: "Dossiers enregistrés"; }
+                HorizontalLayout {
+                    Heading { text: "Dossiers enregistrés"; horizontal-stretch: 1; }
+                    Label { text: root.people.length == 1 ? "1 résultat" : root.people.length + " résultats"; }
+                }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.search-m; placeholder-text: "Matricule"; edited => { root.search-edited(); } }
                     LineEdit { text <=> root.search-n; placeholder-text: "Tout ou partie du nom"; edited => { root.search-edited(); } }

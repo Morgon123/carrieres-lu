@@ -1,10 +1,10 @@
-# Carrières LU — Rust / Slint, prototype 0.2.2
+# Carrières LU — Rust / Slint, prototype 0.2.3
 
 ## Démarrage sous Windows x64
 
 Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
 
-La version 0.2.2 ouvre directement les coffres chiffrés et les sauvegardes des versions 0.2.0 et 0.2.1. Avant la mise à jour, sauvegarder les dossiers avec la version actuelle et fermer l’application. Le format du coffre et les règles de calcul restent inchangés.
+La version 0.2.3 conserve le format des coffres chiffrés et des sauvegardes des versions 0.2.0 à 0.2.2. Avant la mise à jour, sauvegarder les dossiers avec la version actuelle et fermer l’application. Le format du coffre et les règles de calcul restent inchangés.
 
 ## Choisir un mode
 
@@ -42,6 +42,8 @@ La notice est accessible depuis l’accueil et le menu **Aide**. Le calcul et le
 
 Le dossier `%LOCALAPPDATA%/Carrieres LU Rust/coffre-v1` contient la base chiffrée, le fichier d’accès `acces.json` et le verrou de session. Ne jamais séparer la base du fichier d’accès. Utiliser le format `.clubak` pour transporter les données. Une seule instance à la fois peut ouvrir le coffre.
 
+Si la base est présente mais que le fichier `acces.json` manque, l’application signale le problème et bloque la création d’un nouveau coffre. Fermer l’application et conserver une copie du dossier complet avant toute intervention. Rétablir le fichier d’accès correspondant à cette base ou restaurer une sauvegarde chiffrée valide. La restauration rend disponibles les dossiers contenus dans la sauvegarde. Elle ne récupère pas les modifications postérieures. La clé de récupération seule ne remplace pas le fichier d’accès.
+
 Les versions antérieures à la 0.2.0 utilisaient `dossiers.sqlite3`. **Aucune migration** n’est effectuée. Les anciennes bases et leurs copies restent en clair à leur emplacement initial. Cette version ne les ouvre pas.
 
 Le format 1 utilise une clé maîtresse aléatoire de 256 bits et deux copies protégées par XChaCha20-Poly1305. La protection par mot de passe repose sur Argon2id (64 Mio, 3 passes, parallélisme 1, sel aléatoire). La clé de récupération est générée indépendamment avec 160 bits aléatoires. HKDF-SHA-256 sépare les clés de base, de brouillon et d’authentification des sauvegardes. La sauvegarde inclut les accès protégés et les données SQLCipher, authentifiés par HMAC-SHA-256.
@@ -55,7 +57,7 @@ Le chiffrement protège les données au repos. Il ne garantit pas la confidentia
 3. Dans **Carrière**, **Enregistrer** ouvre la même fenêtre que la commande du menu. Créer une révision ou remplacer celle qui est ouverte. La description est facultative. Chaque libellé identifie le numéro, le statut (FON pour les fonctionnaires ou EC pour les employés communaux), le groupe et la date de modification. Les dates de création et de modification sont affichées au format JJ-MM-AAAA. **Annuler** conserve le calcul en cours.
 4. **Exporter** enregistre un PDF fixe. **Conditions et hypothèses** et **Bases légales** commencent chacune sur une nouvelle page. Les références sont cliquables. Les polices Helvetica standard utilisent WinAnsi et certains caractères hors de cette gamme sont remplacés.
 
-**Dossiers enregistrés** permet de rechercher une personne par matricule, nom et prénom. La recherche accepte une partie du nom ou du prénom, sans tenir compte des majuscules ni des accents. Par exemple, « agner » trouve « Wagner ». Double-cliquer sur la ligne ou cliquer sur **Ouvrir** pour accéder au dossier. La dernière révision s’ouvre par défaut. La liste en haut de **Situation individuelle** et de **Carrière** permet d’en choisir une autre. Le menu permet de recharger, renommer et supprimer une révision. La numérotation est propre à chaque personne. Les numéros supprimés ne sont pas réutilisés.
+**Dossiers enregistrés** permet de rechercher une personne par matricule, nom et prénom. Le compteur indique le nombre de correspondances et la liste donne accès à toutes les personnes trouvées. La recherche accepte une partie du nom ou du prénom, sans tenir compte des majuscules ni des accents. Par exemple, « agner » trouve « Wagner ». Double-cliquer sur la ligne ou cliquer sur **Ouvrir** pour accéder au dossier. La dernière révision s’ouvre par défaut. La liste en haut de **Situation individuelle** et de **Carrière** permet d’en choisir une autre. Le menu permet de recharger, renommer et supprimer une révision. La numérotation est propre à chaque personne. Les numéros supprimés ne sont pas réutilisés.
 
 ## Liens des bases légales
 
@@ -82,5 +84,15 @@ GitHub Actions interroge RustSec à chaque construction Windows et chaque lundi 
 Le fichier `tests/fixtures/v020.clubak` contient uniquement un dossier fictif produit avec la version 0.2.0. Les tests vérifient son ouverture, une nouvelle révision, la restauration et la récupération. La recette simule les réponses de sélecteurs natifs et le verrouillage Windows. Pour un essai manuel, régler le délai sur une minute, lancer un export PDF et patienter au-delà du délai. Vérifier que le coffre se verrouille, qu’une validation tardive ne produit aucun PDF et que le brouillon revient après déverrouillage. Répéter avec le verrouillage Windows pendant un choix de sauvegarde ou d’imprimante et avec une clé fictive.
 
 Les tests comparent les résultats structurés et les fiches de tous les sous-groupes aux résultats Python (oracle 0.3), testent la validation et la persistance, puis vérifient les sauts de page et les liens PDF avec pypdf. La parité visuelle, les interactions humaines et les données de l'utilisateur restent à valider avant diffusion.
+
+## Recette de fiabilité 0.2.3
+
+Les tests de la bibliothèque utilisent exclusivement des données fictives et des répertoires temporaires. Ils couvrent notamment les recherches de plus de 501 personnes, les bases incomplètes, les sauvegardes tronquées, les écritures refusées et les interruptions du processus. Les erreurs de place disponible et de lecture seule sont simulées dans SQLite. Le test de base tronquée provoque volontairement une erreur de lecture SQLCipher.
+
+Pour mesurer les performances sur une machine de test disposant d’au moins 8 Gio libres sur le volume temporaire, exécuter `cargo test --locked --release --lib database::audit::volume -- --ignored --nocapture`. Le test crée successivement 100, 500, 2 000 et 10 000 dossiers fictifs de cinq révisions chacun. La variable `CARRIERES_AUDIT_MAX` permet d’arrêter le test à l’un de ces paliers. Chaque révision contient un PDF et une carrière B1. Les données sont préparées par lots, puis le coffre est rouvert avec les réglages habituels. Les opérations chronométrées passent par les fonctions utilisées par l’application.
+
+La recherche, l’ouverture des données, le changement de révision et la génération du PDF sont mesurés neuf fois. Le journal indique leur médiane en millisecondes. Les autres durées correspondent à une opération par palier. Le pic mémoire concerne le processus de test depuis son lancement. Le temps de création de la fenêtre est mesuré séparément. Ces mesures excluent la réaction du poste de travail et les choix dans les dialogues Windows.
+
+Avant diffusion, contrôler aussi le rendu à différents facteurs d’échelle, la veille et la reprise, les droits d’un compte Windows standard, les dialogues d’impression et la restauration sur un autre ordinateur avec des dossiers fictifs.
 
 Interface réalisée avec [Slint](https://slint.dev/) 1.19.1. Vérifier les conditions de licence de Slint et des autres dépendances avant toute distribution publique.

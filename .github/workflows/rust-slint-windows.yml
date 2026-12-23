@@ -1,7 +1,7 @@
 name: Rust Slint — Windows x64
 on:
   push:
-    branches: ['experiment/rust-slint']
+    branches: ['experiment/rust-slint', 'audit/rust-0.2.3']
     paths:
       - 'rust-desktop/**'
       - 'docs/rust-desktop.md'
@@ -48,6 +48,10 @@ jobs:
         working-directory: rust-desktop
         run: |
           cargo test --locked --release --lib --test parity -- --nocapture
+      - name: Essai de charge des coffres chiffrés
+        if: github.ref_name == 'audit/rust-0.2.3' || github.event_name == 'workflow_dispatch'
+        working-directory: rust-desktop
+        run: cargo test --locked --release --lib database::audit::volume -- --ignored --nocapture
       - name: Construction release Windows
         working-directory: rust-desktop
         run: cargo build --locked --release --bin carrieres-lu-rust
@@ -58,6 +62,7 @@ jobs:
           $exe = Join-Path $PWD 'rust-desktop/target/release/carrieres-lu-rust.exe'
           $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"' + $out + '"')) -PassThru -Wait
           if ($p.ExitCode -ne 0) { if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt" }; throw "Démarrage graphique échoué : $($p.ExitCode)" }
+          Get-Content "$out/DEMARRAGE.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
           Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
@@ -78,6 +83,7 @@ jobs:
           Get-Content "$out/DIALOGUES.txt" -ErrorAction Stop
           Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
+          Get-Content "$out/DEMARRAGE.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Recette avec rendu logiciel forcé (secours)
         shell: pwsh
@@ -90,6 +96,7 @@ jobs:
           Get-Content "$out/SUCCES.txt" -ErrorAction Stop
           Get-Content "$out/SECURITE.txt" -ErrorAction Stop
           Get-Content "$out/VALIDATION.txt" -ErrorAction Stop
+          Get-Content "$out/DEMARRAGE.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Vérification indépendante des PDF
         shell: bash
@@ -98,12 +105,12 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.2-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.2-windows-x64.zip
+          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.3-windows-x64.zip
+          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.3-windows-x64.zip
           "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.2.2-windows-x64
+          name: CarrieresLU-Rust-Slint-0.2.3-windows-x64
           path: packages/*
           if-no-files-found: error
           retention-days: 30

@@ -195,7 +195,8 @@ fn lease(dir: &Path) -> Result<File> {
 }
 fn load(dir: &Path) -> Result<Header> {
     let mut buf = Vec::new();
-    File::open(dir.join(ACCESS))?
+    File::open(dir.join(ACCESS))
+        .context("Fichier d’accès acces.json manquant ou inaccessible.")?
         .take(MAX_HEADER as u64 + 1)
         .read_to_end(&mut buf)?;
     Header::parse(&buf)
@@ -204,9 +205,23 @@ impl Vault {
     pub fn exists(dir: &Path) -> bool {
         dir.join(ACCESS).exists()
     }
+    // A missing header is not evidence that the vault directory is empty.
+    // Check once for the welcome screen, then again under the exclusive lease.
+    pub fn check_new(dir: &Path) -> Result<()> {
+        if !dir.try_exists()? {
+            return Ok(());
+        }
+        for item in fs::read_dir(dir)? {
+            let item = item?;
+            ensure!(item.file_name() != ACCESS, "Un coffre existe déjà.");
+            ensure!(!item.path().extension().is_some_and(|ext|ext.eq_ignore_ascii_case("db")),
+                "Une base chiffrée existe sans fichier d’accès acces.json. Conservez le dossier du coffre. Remettez le fichier d’accès correspondant en place ou restaurez une sauvegarde .clubak.");
+        }
+        Ok(())
+    }
     pub fn create(dir: &Path, password: &str, code: &str) -> Result<Self> {
         let lock = lease(dir)?;
-        ensure!(!dir.join(ACCESS).try_exists()?, "Un coffre existe déjà.");
+        Self::check_new(dir)?;
         check_password(password)?;
         let master = random::<32>()?;
         let salt = *random()?;
@@ -221,13 +236,15 @@ impl Vault {
             )?,
             recovery: Sealed::new(&*master, &recovery_key(code)?, b"CLU/slot/recovery/v1")?,
         };
-        let db = Db::encrypted(
-            &header.path(dir),
-            &derive(&*master, b"CLU/sqlcipher/v1"),
-            true,
-        )?;
+        // Own only the newly created file. Normal errors (including a full
+        // disk) must not leave a partial database blocking the next attempt.
+        let path = header.path(dir);
+        File::create_new(&path)?;
+        let mut pending = tempfile::TempPath::try_from_path(path)?;
+        let db = Db::encrypted(&pending, &derive(&*master, b"CLU/sqlcipher/v1"), true)?;
         db.verify()?;
         header.commit(dir)?;
+        pending.disable_cleanup(true);
         Ok(Self {
             db,
             dir: dir.into(),
@@ -398,8 +415,16 @@ impl Vault {
             None
         };
         h.generation = *random()?;
-        temp.persist_noclobber(h.path(dir))?;
-        h.commit(dir)?;
+        let destination = h.path(dir);
+        temp.persist_noclobber(&destination)?;
+        #[cfg(test)]
+        crate::database::audit::interrupt("restore", None)?;
+        if let Err(e) = h.commit(dir) {
+            // Only our unpublished generation can be removed. The previous
+            // access file and its database have never been modified.
+            let _ = fs::remove_file(destination);
+            return Err(e);
+        }
         Ok(previous)
     }
     pub fn database_path(&self) -> PathBuf {

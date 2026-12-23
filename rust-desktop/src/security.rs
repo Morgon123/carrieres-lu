@@ -133,6 +133,13 @@ impl State {
         ui.set_unlocked(false);
         ui.set_quick(false);
         ui.set_vault_exists(Vault::exists(&self.security.dir));
+        ui.set_can_create(false);
+        if !ui.get_vault_exists() {
+            match Vault::check_new(&self.security.dir) {
+                Ok(()) => ui.set_can_create(true),
+                Err(e) => ui.set_security_error(ss(storage_message(&e))),
+            }
+        }
         ui.set_people(model(vec![]));
         ui.set_link_items(model(vec![]));
         ui.set_search_m(ss(""));
@@ -232,6 +239,7 @@ impl State {
                         self.session.is_none() && !Vault::exists(&dir),
                         "Un coffre existe déjà."
                     );
+                    Vault::check_new(&dir)?;
                     new_password(ui)?
                 } else {
                     let v = self.session.as_ref().context("Coffre verrouillé.")?;
@@ -410,7 +418,7 @@ impl State {
                 self.reset(ui)?;
             }
             "home" if ui.get_quick() => self.request_navigation(ui, Pending::Home)?,
-            "setup" if current == "home" && !ui.get_vault_exists() => page(ui, "setup"),
+            "setup" if current == "home" && ui.get_can_create() => page(ui, "setup"),
             "recover" if current == "home" && ui.get_vault_exists() => page(ui, "recover"),
             "restore"
                 if (current == "home" && !ui.get_vault_exists())
@@ -600,7 +608,7 @@ impl State {
             if ui.get_page().is_empty() {
                 return Err(e);
             }
-            ui.set_security_error(ss(e.to_string()));
+            ui.set_security_error(ss(storage_message(&e)));
             ui.set_credential(ss(""));
         }
         Ok(())
@@ -648,7 +656,7 @@ pub(super) fn connect_security(ui: &App, state: Rc<RefCell<State>>) {
             if ui.get_page().is_empty() {
                 error(&ui, e);
             } else {
-                ui.set_security_error(ss(e.to_string()));
+                ui.set_security_error(ss(storage_message(&e)));
                 ui.set_credential(ss(""));
             }
         }
@@ -703,6 +711,28 @@ pub(super) fn self_test(
     let password = TEST_PASSWORD;
     let next = "nouveau secret de test";
     snap("accueil")?;
+    // The test state uses an isolated, initially empty temporary directory.
+    let dir = state.borrow().security.dir.clone();
+    std::fs::create_dir(&dir)?;
+    std::fs::write(dir.join("test.db"), b"fictif")?;
+    state.borrow_mut().go_home(ui)?;
+    ensure!(
+        !ui.get_can_create() && ui.get_security_error().contains("acces.json"),
+        "Fichier d’accès manquant non signalé."
+    );
+    snap("acces-manquant")?;
+    action("setup");
+    ensure!(
+        ui.get_page() == "home",
+        "Création autorisée malgré une base existante."
+    );
+    std::fs::remove_file(dir.join("test.db"))?;
+    std::fs::remove_dir(&dir)?;
+    state.borrow_mut().go_home(ui)?;
+    ensure!(
+        ui.get_can_create(),
+        "Création indisponible sur installation vierge."
+    );
     action("privacy");
     ensure!(ui.get_page() == "privacy", "Notice inaccessible.");
     snap("confidentialite")?;

@@ -2,7 +2,7 @@ use crate::{
     engine::{catalogue_hash, text_valid, Career, Input, Person},
     presentation::Fiche,
 };
-use anyhow::{anyhow, bail, ensure, Result};
+use anyhow::{anyhow, bail, ensure, Context, Result};
 use chrono::Utc;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::Serialize;
@@ -87,10 +87,9 @@ impl Db {
     pub(crate) fn encrypted(path: &Path, key: &[u8; 32], create: bool) -> Result<Self> {
         use rusqlite::{ffi, OpenFlags};
         use zeroize::Zeroizing;
-        if create {
-            std::fs::File::create_new(path)?;
-        }
-        let info = std::fs::symlink_metadata(path)?;
+        let info = std::fs::symlink_metadata(path).context(
+            "Base chiffrée introuvable ou inaccessible. Conservez le coffre et vérifiez votre sauvegarde.",
+        )?;
         ensure!(
             info.is_file() && (create || info.len() > 0),
             "Base chiffrée introuvable ou vide."
@@ -99,6 +98,10 @@ impl Db {
             path,
             OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
         )?;
+        ensure!(
+            !conn.is_readonly("main")?,
+            "Base en lecture seule. Vérifiez les droits d’écriture du dossier du coffre."
+        );
         // SQLCipher raw key syntax. Pass bytes directly, never through an SQL
         // statement, log, process argument or connection string.
         let mut raw = Zeroizing::new([0u8; 67]);
@@ -192,7 +195,15 @@ impl Db {
         person_query(&self.conn, m)
     }
     pub fn search(&self, m: &str, n: &str, p: &str) -> Result<Vec<PersonRow>> {
-        let mut stmt=self.conn.prepare("SELECT d.matricule,d.nom,d.prenom,d.naissance,(SELECT count(*) FROM revisions r WHERE r.matricule=d.matricule) FROM dossiers d WHERE instr(d.matricule,?)>0 AND instr(d.nom_recherche,?)>0 AND instr(d.prenom_recherche,?)>0 ORDER BY d.nom_recherche,d.prenom_recherche,d.matricule LIMIT 501")?;
+        // The Slint ListView displays only visible rows. Return all matches,
+        // ordered deterministically even when several people share a name.
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT d.matricule,d.nom,d.prenom,d.naissance,
+            (SELECT count(*) FROM revisions r WHERE r.matricule=d.matricule)
+            FROM dossiers d WHERE instr(d.matricule,?)>0
+                AND instr(d.nom_recherche,?)>0 AND instr(d.prenom_recherche,?)>0
+            ORDER BY d.nom_recherche,d.prenom_recherche,d.matricule",
+        )?;
         let out = stmt
             .query_map(
                 params![m.trim(), normalize(n.trim()), normalize(p.trim())],
@@ -318,6 +329,8 @@ impl Db {
             )?;
             id
         };
+        #[cfg(test)]
+        audit::interrupt("save", Some(&tx))?;
         tx.commit()?;
         Ok(id)
     }
@@ -360,3 +373,6 @@ impl Db {
         Ok(())
     }
 }
+
+#[cfg(test)]
+pub(crate) mod audit;

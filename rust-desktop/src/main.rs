@@ -49,8 +49,39 @@ fn digits_date(s: &str) -> String {
         s.to_owned()
     }
 }
-fn error(ui: &App, e: impl std::fmt::Display) {
-    let message = ss(format!("{e}"));
+fn storage_message(e: &anyhow::Error) -> String {
+    use rusqlite::ErrorCode;
+    use std::io::ErrorKind;
+    let sql = e
+        .downcast_ref::<rusqlite::Error>()
+        .and_then(|e| e.sqlite_error_code());
+    let io = e.downcast_ref::<std::io::Error>().map(|e| e.kind());
+    match (sql, io) {
+        (Some(ErrorCode::DiskFull), _)
+        | (_, Some(ErrorKind::StorageFull | ErrorKind::QuotaExceeded)) => {
+            "Espace disque insuffisant. Libérez de l’espace et réessayez.".into()
+        }
+        (Some(ErrorCode::ReadOnly | ErrorCode::PermissionDenied), _)
+        | (_, Some(ErrorKind::PermissionDenied | ErrorKind::ReadOnlyFilesystem)) => {
+            "Écriture ou accès refusé. Vérifiez les droits sur le fichier et son dossier.".into()
+        }
+        (Some(ErrorCode::CannotOpen | ErrorCode::SystemIoFailure), _) => {
+            "Base inaccessible. Vérifiez le disque et les droits d’accès.".into()
+        }
+        (Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked), _) => {
+            "La base est occupée. Fermez toute autre instance et réessayez.".into()
+        }
+        (Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase), _) => {
+            "Base illisible ou endommagée. Conservez le coffre et vérifiez votre sauvegarde.".into()
+        }
+        (_, Some(ErrorKind::UnexpectedEof)) => {
+            "Fichier incomplet. Vérifiez la copie et réessayez.".into()
+        }
+        _ => e.to_string(),
+    }
+}
+fn error(ui: &App, e: anyhow::Error) {
+    let message = ss(storage_message(&e));
     if ui.get_dialog_mode().is_empty() {
         ui.set_error_message(message);
     } else {
@@ -598,6 +629,10 @@ impl State {
         } else {
             vec![]
         };
+        self.display_revisions(ui);
+        Ok(())
+    }
+    fn display_revisions(&self, ui: &App) {
         let index = self
             .revisions
             .iter()
@@ -645,7 +680,6 @@ impl State {
             })
             .unwrap_or_default()));
         self.refresh_active(ui);
-        Ok(())
     }
     fn search(&self, ui: &App) -> Result<()> {
         // The list is refreshed on entry to the tab, not on unrelated saves or startup.
@@ -764,7 +798,7 @@ impl State {
         // A selected ComboBox index can change before its callback runs.
         // Restore the actual revision while waiting for confirmation.
         if matches!(pending, Pending::LoadRevision { .. }) {
-            self.refresh_revisions(ui)?;
+            self.display_revisions(ui);
         }
         if self.dirty {
             self.ask(ui,pending,"Dossier non enregistré","Abandonner les modifications non enregistrées ? Les révisions déjà enregistrées seront conservées.","Abandonner");
@@ -851,7 +885,7 @@ impl State {
         let p = self.db()?.person(m)?;
         let rev = self.db()?.revisions(m)?;
         if let Some(r) = rev.first() {
-            return self.load_revision(ui, m, r.id, tab);
+            return self.show_revision(ui, m, r.id, tab, rev);
         }
         let mut v = Input::default();
         v.set_person(&p);
@@ -868,6 +902,17 @@ impl State {
         Ok(())
     }
     fn load_revision(&mut self, ui: &App, m: &str, id: i64, tab: i32) -> Result<()> {
+        let rows = self.db()?.revisions(m)?;
+        self.show_revision(ui, m, id, tab, rows)
+    }
+    fn show_revision(
+        &mut self,
+        ui: &App,
+        m: &str,
+        id: i64,
+        tab: i32,
+        rows: Vec<Revision>,
+    ) -> Result<()> {
         let a = self.db()?.load(m, id)?;
         self.set_input(ui, &a.input);
         self.active = Some(m.into());
@@ -879,7 +924,8 @@ impl State {
         ui.set_can_save(false);
         ui.set_tab(tab);
         self.close_dialog(ui);
-        self.refresh_revisions(ui)?;
+        self.revisions = rows;
+        self.display_revisions(ui);
         status(ui, "Révision chargée sans recalcul.");
         Ok(())
     }
@@ -922,8 +968,10 @@ impl State {
         let (input, d, result, fiche) = match presentation::simulate(&v, &self.rf) {
             Ok(values) => values,
             Err(err) if err.is::<DateLimit>() => {
-                let mut errors = FormErrors::default();
-                errors.entry = ss("La carrière dépasse la limite des dates. Vérifiez la date d’entrée et les échéances.");
+                let errors = FormErrors {
+                    entry:ss("La carrière dépasse la limite des dates. Vérifiez la date d’entrée et les échéances."),
+                    ..Default::default()
+                };
                 ui.set_form_errors(errors);
                 Self::reveal_errors(ui, None);
                 return Ok(());
@@ -1156,7 +1204,7 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
                     let Ok(mut $s)=state.try_borrow_mut() else {return;};
                     if $s.session.is_none() && !$u.get_quick() {return;}
                     $s.security.activity();
-                    let result=(||->Result<()> {$body})();
+                    let result: Result<()> = $body;
                     if let Err(e)=result {error(&$u,e);}
                 }
             });
@@ -1251,14 +1299,16 @@ fn connect(ui: &App, state: Rc<RefCell<State>>) {
             let id = r.id;
             if Some(id) != s.revision {
                 if let Some(m) = s.active.clone() {
-                    s.request_navigation(
+                    if let Err(e) = s.request_navigation(
                         &u,
                         Pending::LoadRevision {
                             matricule: m,
                             id,
                             tab: u.get_tab(),
                         },
-                    )?;
+                    ) {
+                        error(&u, e);
+                    }
                 }
             }
         }
@@ -1350,7 +1400,7 @@ fn snapshot(ui: &App, path: &Path) -> Result<()> {
     slint::platform::update_timers_and_animations();
     let buf = ui.window().take_snapshot()?;
     let mut ppm = format!("P6\n{} {}\n255\n", buf.width(), buf.height()).into_bytes();
-    for px in buf.as_bytes().chunks_exact(4) {
+    for px in buf.as_bytes().as_chunks::<4>().0 {
         ppm.extend_from_slice(&px[..3]);
     }
     std::fs::write(path, ppm)?;
@@ -1373,12 +1423,14 @@ fn self_test(out: &Path, headless: bool) -> Result<()> {
     std::fs::create_dir_all(out)?;
     let temp = tempfile::tempdir()?;
     let mut initial = State::new(temp.path().join("coffre"))?;
+    let started = std::time::Instant::now();
     let ui = App::new().map_err(renderer_startup)?;
     initial.go_home(&ui)?;
     let state = Rc::new(RefCell::new(initial));
     connect(&ui, state.clone());
     ui.window().set_size(slint::PhysicalSize::new(1120, 800));
     ui.show().map_err(renderer_startup)?;
+    std::fs::write(out.join("DEMARRAGE.txt"),format!("Création et affichage initial de la fenêtre hors lancement du processus et déverrouillage : {:.1} ms", started.elapsed().as_secs_f64()*1000.))?;
     security::self_test(&ui, &state, out, headless)?;
     // Switch careers with populated dates. Irrelevant values must not leak into a new calculation.
     let mut transport = demo();

@@ -40,13 +40,17 @@ pub fn rows(name: &str) -> Result<Vec<Row>> {
         .collect::<std::result::Result<_, _>>()?)
 }
 pub fn catalogue_hash() -> String {
-    let mut h = Sha256::new();
-    for (n, v) in CATALOGUE {
-        h.update(n.as_bytes());
-        h.update([0]);
-        h.update(Sha256::digest(v.as_bytes()));
-    }
-    format!("{:x}", h.finalize())
+    // All catalogue bytes are compiled into the executable.
+    static HASH: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let mut h = Sha256::new();
+        for (n, v) in CATALOGUE {
+            h.update(n.as_bytes());
+            h.update([0]);
+            h.update(Sha256::digest(v.as_bytes()));
+        }
+        format!("{:x}", h.finalize())
+    });
+    HASH.clone()
 }
 #[derive(Debug)]
 pub struct DateLimit;
@@ -309,7 +313,8 @@ impl Ref {
             .map(|r| (r["carriere_id"].clone(), r))
             .collect();
         let subgroups = rows("sous_groupes.csv")?;
-        let mut ordered: HashMap<(String, String), Vec<(usize, usize, i32)>> = HashMap::new();
+        type OrderedGrid = Vec<(usize, usize, i32)>;
+        let mut ordered: HashMap<(String, String), OrderedGrid> = HashMap::new();
         for r in rows("echelons.csv")? {
             ordered
                 .entry((r["carriere_id"].clone(), r["grade"].clone()))
