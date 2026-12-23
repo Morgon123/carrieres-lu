@@ -4,7 +4,7 @@
 
 Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
 
-La version 0.2.3 conserve le format des coffres chiffrés et des sauvegardes des versions 0.2.0 à 0.2.2. Avant la mise à jour, sauvegarder les dossiers avec la version actuelle et fermer l’application. Le format du coffre et les règles de calcul restent inchangés.
+La version 0.2.3 conserve les règles de calcul et le format des coffres et des sauvegardes des versions 0.2.0 à 0.2.2. Avant la mise à jour, sauvegarder les dossiers et fermer l’application. Sous Windows, une ancienne version peut échouer lors de la sauvegarde d’une base de plus de 1 Gio. Dans ce cas, fermer complètement l’application et conserver une copie du dossier du coffre entier, y compris `acces.json`, sur un support protégé. La version 0.2.3 corrige la copie de cette zone réservée par SQLite. Créer ensuite une sauvegarde `.clubak` et tester sa restauration sur un poste de test.
 
 ## Choisir un mode
 
