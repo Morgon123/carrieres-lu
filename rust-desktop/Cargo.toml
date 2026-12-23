@@ -1,6 +1,6 @@
 [package]
 name = "carrieres-lu-rust"
-version = "0.2.3"
+version = "0.2.4-rc1"
 edition = "2021"
 
 [dependencies]

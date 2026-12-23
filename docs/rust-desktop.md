@@ -1,10 +1,10 @@
-# Carrières LU — Rust / Slint, prototype 0.2.3
+# Carrières LU — Rust / Slint, version candidate 0.2.4-rc1
 
 ## Démarrage sous Windows x64
 
-Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
+Extraire l’archive, puis lancer **CarrieresLU-Rust.exe**. Le calcul, la gestion des dossiers et la récupération fonctionnent hors ligne. L’exécutable expérimental n’est pas signé. **Version candidate destinée aux essais, pas une bêta publique.** Utiliser des données fictives. Les résultats restent à vérifier avant toute utilisation administrative.
 
-La version 0.2.3 conserve les règles de calcul et le format des coffres et des sauvegardes des versions 0.2.0 à 0.2.2. Avant la mise à jour, sauvegarder les dossiers et fermer l’application. Sous Windows, une ancienne version peut échouer lors de la sauvegarde d’une base de plus de 1 Gio. Dans ce cas, fermer complètement l’application et conserver une copie du dossier du coffre entier, y compris `acces.json`, sur un support protégé. La version 0.2.3 corrige la copie de cette zone réservée par SQLite. Créer ensuite une sauvegarde `.clubak` et tester sa restauration sur un poste de test.
+La version 0.2.4-rc1 conserve le format des coffres et des sauvegardes des versions 0.2.0 à 0.2.3. Les règles simulées sont celles du 01.08.2026, quelle que soit la date saisie. Par rapport à 0.2.3, la fin d'une période de bonification peut être égale à la nomination provisoire ou à l'engagement (sans double comptage) ; la borne historique du 01.05.2022 du supplément de l'agent de transport au grade 7 est supprimée. Les révisions déjà enregistrées ne sont pas recalculées automatiquement : créer une nouvelle révision si nécessaire. Avant la mise à jour, sauvegarder les dossiers et fermer l’application. Sous Windows, une ancienne version peut échouer lors de la sauvegarde d’une base de plus de 1 Gio. Dans ce cas, fermer complètement l’application et conserver une copie du dossier du coffre entier, y compris `acces.json`, sur un support protégé. La version 0.2.3 corrige la copie de cette zone réservée par SQLite. Créer ensuite une sauvegarde `.clubak` et tester sa restauration sur un poste de test.
 
 ## Choisir un mode
 
@@ -69,14 +69,14 @@ Les changements s’appliquent aux liens affichés et aux futurs exports PDF, y 
 
 ## Affichage
 
-Windows essaie le rendu graphique accéléré FemtoVG. Si le pilote échoue à initialiser la fenêtre, le processus de lancement relance automatiquement l’application avec le rendu logiciel, avant toute interaction. Un processus parent léger attend la fermeture. Aucune relance après un échec en cours d’utilisation. Pour forcer le rendu logiciel sous PowerShell : `$env:SLINT_BACKEND="winit-software"; .\CarrieresLU-Rust.exe`. La liste des dossiers crée seulement les lignes visibles. La recherche automatique est temporisée de 180 ms, et le bouton Recherche reste immédiat. Le moteur de calcul reste inchangé.
+Windows essaie le rendu graphique accéléré FemtoVG. Si le pilote échoue à initialiser la fenêtre, le processus de lancement relance automatiquement l’application avec le rendu logiciel, avant toute interaction. Un processus parent léger attend la fermeture. Aucune relance après un échec en cours d’utilisation. Pour forcer le rendu logiciel sous PowerShell : `$env:SLINT_BACKEND="winit-software"; .\CarrieresLU-Rust.exe`. La liste des dossiers crée seulement les lignes visibles. La recherche automatique est temporisée de 180 ms, et le bouton Recherche reste immédiat. Le périmètre fonctionnel et l’interface restent inchangés par rapport à 0.2.3.
 
 ## Construction et tests
 
 Depuis la racine, générer les cas de référence avec `python rust-desktop/scripts/oracle.py oracle.json` (dépendances Python openpyxl et reportlab). Définir `CARRIERES_ORACLE` au chemin absolu de oracle.json. Exécuter les commandes suivantes dans `rust-desktop`. La compilation Windows utilise MSVC et Perl pour la construction d’OpenSSL intégré.
 
 - `cargo install cargo-audit --version 0.23.0 --locked` puis `cargo audit --deny unsound`
-- `cargo test --locked --lib --test parity -- --nocapture`
+- `cargo test --locked --lib --test parity --test legal_audit -- --nocapture`
 - `cargo build --locked --release`
 - `carrieres-lu-rust --self-test DOSSIER_DE_RECETTE` (exécutable natif, données fictives)
 - `carrieres-lu-rust --headless-test DOSSIER_DE_RECETTE` (rendu logiciel, captures PPM)
@@ -99,6 +99,6 @@ Avant diffusion, contrôler aussi le rendu à différents facteurs d’échelle,
 
 Interface réalisée avec [Slint](https://slint.dev/) 1.19.1. Vérifier les conditions de licence de Slint et des autres dépendances avant toute distribution publique.
 
-## Audit juridique et métier 0.2.4 en préparation
+## Audit juridique et métier 0.2.4 — version candidate
 
-Voir [registre et méthode de vérification](audit-0.2.4/README.md). Les tests indépendants `cargo test --locked --test legal_audit -- --nocapture` reposent sur des valeurs et dates transcrites séparément des résultats Python. Il s’agit d’un chantier d’audit, sans validation administrative ni nouvelle diffusion à ce stade.
+Voir le [registre et la méthode de vérification](https://github.com/Morgon123/carrieres-lu/tree/audit/rust-0.2.4/docs/audit-0.2.4). Les tests indépendants `cargo test --locked --test legal_audit -- --nocapture` reposent sur des valeurs et dates transcrites séparément des résultats Python. Le candidat comprend les décisions Q01 à Q11 et les tests ciblés des deux ordres d'avancement simultané. Certaines réserves documentaires (Q02 à Q04), la recette manuelle Windows, la restauration sur un poste de test, la licence et les conditions de diffusion restent à vérifier. Il ne s'agit ni d'une validation administrative ni d'une autorisation de diffusion publique.

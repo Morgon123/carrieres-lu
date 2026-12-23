@@ -1,7 +1,7 @@
 name: Rust Slint — Windows x64
 on:
   push:
-    branches: ['experiment/rust-slint', 'audit/rust-0.2.3']
+    branches: ['experiment/rust-slint', 'audit/rust-0.2.3', 'audit/rust-0.2.4']
     paths:
       - 'rust-desktop/**'
       - 'docs/rust-desktop.md'
@@ -32,6 +32,21 @@ jobs:
         with:
           python-version: '3.12'
           architecture: x64
+      - name: Identifier le candidat
+        id: package_info
+        shell: pwsh
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('rust-desktop/Cargo.toml', 'rb'))['package']['version'])"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw "Version invalide" }
+          if ($env:GITHUB_REF_NAME -eq 'audit/rust-0.2.4' -and $version -notmatch '^0\.2\.4-rc[0-9]+$') { throw "Version candidate 0.2.4 attendue" }
+          $package = "CarrieresLU-Rust-Slint-$version-windows-x64"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "name=$package" >> $env:GITHUB_OUTPUT
+          "CARRIERES_VERSION=$version" >> $env:GITHUB_ENV
+          "CARRIERES_PACKAGE=$package" >> $env:GITHUB_ENV
+          $reports = Join-Path $env:RUNNER_TEMP 'carrieres-rust-reports'
+          New-Item -ItemType Directory -Force $reports | Out-Null
+          "CARRIERES_REPORTS=$reports" >> $env:GITHUB_ENV
       - name: Oracle Python (tests only)
         shell: pwsh
         run: |
@@ -47,11 +62,14 @@ jobs:
       - name: Regression et persistance
         working-directory: rust-desktop
         run: |
-          cargo test --locked --release --lib --test parity --test legal_audit -- --nocapture
+          cargo test --locked --release --lib --test parity --test legal_audit -- --nocapture 2>&1 | Tee-Object -FilePath "$env:CARRIERES_REPORTS/regression.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Essai de charge des coffres chiffrés
-        if: github.ref_name == 'audit/rust-0.2.3' || github.event_name == 'workflow_dispatch'
+        if: github.ref_name == 'audit/rust-0.2.3' || github.ref_name == 'audit/rust-0.2.4' || github.event_name == 'workflow_dispatch'
         working-directory: rust-desktop
-        run: cargo test --locked --release --lib database::audit::volume -- --ignored --nocapture
+        run: |
+          cargo test --locked --release --lib database::audit::volume -- --ignored --nocapture 2>&1 | Tee-Object -FilePath "$env:CARRIERES_REPORTS/volume.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Construction release Windows
         working-directory: rust-desktop
         run: cargo build --locked --release --bin carrieres-lu-rust
@@ -99,18 +117,57 @@ jobs:
           Get-Content "$out/DEMARRAGE.txt" -ErrorAction Stop
           Get-Content "$out/RENDERER.txt" -ErrorAction Stop
       - name: Vérification indépendante des PDF
-        shell: bash
-        run: python rust-desktop/scripts/verify_exports.py
+        shell: pwsh
+        run: |
+          python rust-desktop/scripts/verify_exports.py 2>&1 | Tee-Object -FilePath "$env:CARRIERES_REPORTS/pdf.txt"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Rassembler les preuves de recette (données fictives)
+        shell: pwsh
+        run: |
+          foreach ($kind in @('demarrage', 'recette', 'software')) {
+            $from = Join-Path $env:RUNNER_TEMP "carrieres-rust-$kind"
+            $to = Join-Path $env:CARRIERES_REPORTS $kind
+            New-Item -ItemType Directory -Force $to | Out-Null
+            foreach ($name in @('SUCCES.txt', 'DIALOGUES.txt', 'SECURITE.txt', 'VALIDATION.txt', 'DEMARRAGE.txt', 'RENDERER.txt')) {
+              Copy-Item (Join-Path $from $name) $to -ErrorAction Stop
+            }
+          }
+          $pdf = Join-Path $env:CARRIERES_REPORTS 'pdf-fictifs'
+          New-Item -ItemType Directory -Force $pdf | Out-Null
+          foreach ($name in @('test-0.pdf', 'test-1.pdf', 'simulation.pdf')) {
+            Copy-Item (Join-Path $env:RUNNER_TEMP "carrieres-rust-recette/$name") $pdf -ErrorAction Stop
+          }
+          @("Version: $env:CARRIERES_VERSION", "Commit: $env:GITHUB_SHA", "Actions run: $env:GITHUB_RUN_ID", "Données fictives uniquement") | Set-Content -Encoding utf8 "$env:CARRIERES_REPORTS/CONSTRUCTION.txt"
       - name: Archive autonome et somme SHA256
         shell: pwsh
         run: |
+          $package = Join-Path $env:RUNNER_TEMP 'carrieres-rust'
+          @("Version: $env:CARRIERES_VERSION", "Commit: $env:GITHUB_SHA", "Actions run: $env:GITHUB_RUN_ID", "Windows x64; exécutable expérimental non signé", "Destiné aux essais sur données fictives; pas de release publique") | Set-Content -Encoding utf8 "$package/CONSTRUCTION.txt"
           New-Item -ItemType Directory -Force packages | Out-Null
-          Compress-Archive -Path "$env:RUNNER_TEMP/carrieres-rust/*" -DestinationPath packages/CarrieresLU-Rust-Slint-0.2.3-windows-x64.zip
-          $f = Get-Item packages/CarrieresLU-Rust-Slint-0.2.3-windows-x64.zip
-          "$((Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower())  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
+          $zip = "packages/$env:CARRIERES_PACKAGE.zip"
+          Compress-Archive -Path "$package/*" -DestinationPath $zip
+          $f = Get-Item $zip -ErrorAction Stop
+          $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($f.Name)" | Set-Content -Encoding ascii ($f.FullName + '.sha256')
+          Write-Host "SHA256 $hash  $($f.Name)"
+          # Reopen the actual archive and verify that it contains the tested binary.
+          $check = Join-Path $env:RUNNER_TEMP 'carrieres-rust-archive-check'
+          Expand-Archive -Path $zip -DestinationPath $check
+          foreach ($name in @('CarrieresLU-Rust.exe', 'LISEZ-MOI.md', 'CONSTRUCTION.txt')) {
+            $original = (Get-FileHash (Join-Path $package $name) -Algorithm SHA256).Hash
+            $extracted = (Get-FileHash (Join-Path $check $name) -Algorithm SHA256).Hash
+            if ($original -ne $extracted) { throw "Archive incorrecte : $name" }
+          }
+          Write-Host "Archive vérifiée : $($f.Length) octets, fichiers identiques."
       - uses: actions/upload-artifact@v4
         with:
-          name: CarrieresLU-Rust-Slint-0.2.3-windows-x64
+          name: ${{ steps.package_info.outputs.name }}
           path: packages/*
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package_info.outputs.name }}-recette
+          path: ${{ env.CARRIERES_REPORTS }}/**
           if-no-files-found: error
           retention-days: 30
