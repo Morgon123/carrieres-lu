@@ -18,7 +18,7 @@ Le [catalogue](../../data/references_legales.csv) et les [correspondances](../..
 | 2 | Bonification et début fictif | Cas ordinaires et frontière de saisie contrôlés (Q01) |
 | 3 | Classement initial et grilles | Grilles des parcours proposés contrôlées ; cas dérogatoires à distinguer |
 | 4 | Avancement en échelon | Cadence, continuité et reprise après maximum testées ; renvoi juridique E à documenter |
-| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et 1 530 combinaisons vérifiés ; 493 comparaisons de simultanéité et 40 témoins ajoutés (recette Rust à exécuter) |
+| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et 1 530 combinaisons vérifiés ; 493 comparaisons de simultanéité et 40 témoins supplémentaires vérifiés en Rust |
 | 6 | Examens, formation, report des dates | Décisions métier Q08–Q10 intégrées, combinaisons de dates et conditions testées |
 | 7 | Âges de 50 et 55 ans | Exemples B1, employés et transport, puis combinaisons et ouverture tardive du supplément vérifiés ; Q11 supprime la borne historique |
 | 8 | Allongements et fonctions particulières | Grilles vérifiées ; conditions et exclusions à revoir |
@@ -161,7 +161,7 @@ Deux exemples complets particulièrement importants (entrée 01.09.2026, nominat
 
 La recherche exploratoire sur le moteur Python figé (77 237 simulations avec anciennetés, durées, réductions et dates de conditions variées) a identifié 16 des 57 états inégaux effectivement atteints dans une carrière complète, dont le cas transport à 332 points. Les 16 témoins sont reproduits dans `simultaneous_unequal_orders_in_complete_careers`, soit **40 scénarios** répartis entre sous-groupes (39 où le grade d'abord gagne, un où l'échelon d'abord gagne). Ils ont été vérifiés sur le moteur Python de référence ; les assertions Rust vérifient indépendamment les dates, les deux classements, l'ordre retenu, la carrière complète et les suppléments. Les 41 autres états inégaux (dont les deux autres cas transport préférant l'échelon) n'ont pas été atteints dans cette recherche ; cela ne prouve pas leur impossibilité. Ils sont néanmoins couverts par le test élémentaire des deux classements.
 
-Aucun changement de comportement du moteur ni du catalogue. Le workflow `rust-calculation-audit.yml` déclenche uniquement les tests indépendants du moteur, sans produire d'exécutable ni de publication. Le script `rust-desktop/scripts/test_calculation_audit.py` permet aussi de réexécuter la tranche légère localement avec les versions de dépendances du verrou de production. La nouvelle recette Rust doit être confirmée par ce workflow (outil Rust absent dans l'environnement local de ce complément).
+Aucun changement de comportement du moteur ni du catalogue. Le workflow `rust-calculation-audit.yml` déclenche uniquement les tests indépendants du moteur, sans produire d'exécutable ni de publication. Le script `rust-desktop/scripts/test_calculation_audit.py` permet aussi de réexécuter la tranche légère localement avec les versions de dépendances du verrou de production. La nouvelle recette Rust a réussi sur [GitHub Actions, exécution 51349403704](https://github.com/Morgon123/carrieres-lu/actions/runs/51349403704), commit `e3276c2dad2c6ee39f4f73efe86ffca524866877` : **18 tests réussis, aucun échec**, dépendances conformes au verrou de production. Les deux exemples pivots ont donc exercé les deux choix effectifs du moteur. Il s'agit de la recette légère du moteur et non de la construction native Windows.
 
 ## Questions et réserves
 
