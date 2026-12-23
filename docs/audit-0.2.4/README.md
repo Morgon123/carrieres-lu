@@ -1,6 +1,6 @@
 # Carrières LU — audit juridique et métier 0.2.4
 
-**État : chantier ouvert, décisions métier du 23.12.2026 intégrées, essais indépendants des parcours ordinaires et cas ciblés.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
+**État : chantier ouvert, décisions métier du 23.12.2026 intégrées, essais indépendants des parcours ordinaires, cas ciblés et 1 530 combinaisons.** La version 0.2.3 ayant reçu la correction d'export PDF est conservée au commit `873c5d4d2465ed2f28720d98968abb64c8d66865` sur `audit/rust-0.2.3`. La recette manuelle de sauvegarde et restauration demeure à effectuer. Le chantier 0.2.4 conserve l'interface, le format des coffres et le périmètre de simulation. Il ne valide ni une décision administrative individuelle ni la mise en paiement d'une rémunération.
 
 ## Méthode de contrôle
 
@@ -18,12 +18,12 @@ Le [catalogue](../../data/references_legales.csv) et les [correspondances](../..
 | 2 | Bonification et début fictif | Cas ordinaires et frontière de saisie contrôlés (Q01) |
 | 3 | Classement initial et grilles | Grilles des parcours proposés contrôlées ; cas dérogatoires à distinguer |
 | 4 | Avancement en échelon | Cadence, continuité et reprise après maximum testées ; renvoi juridique E à documenter |
-| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et exemples de délais tardifs vérifiés ; interactions à compléter |
-| 6 | Examens, formation, report des dates | Décisions métier Q08–Q10 intégrées, cas ciblés testés ; combinaisons restantes à compléter |
-| 7 | Âges de 50 et 55 ans | Exemples B1, employés et transport vérifiés ; Q11 supprime la seule borne historique ; autres combinaisons à compléter |
+| 5 | Avancement en grade et classement | 34 parcours ordinaires, 542 classements et 1 530 combinaisons d'échéances vérifiés ; ordre inverse non rencontré |
+| 6 | Examens, formation, report des dates | Décisions métier Q08–Q10 intégrées, combinaisons de dates et conditions testées |
+| 7 | Âges de 50 et 55 ans | Exemples B1, employés et transport, puis combinaisons et ouverture tardive du supplément vérifiés ; Q11 supprime la borne historique |
 | 8 | Allongements et fonctions particulières | Grilles vérifiées ; conditions et exclusions à revoir |
 | 9 | Enseignement musical | Début, tableaux, parcours ordinaires et délais tardifs vérifiés sur texte publié et conventions ; actualité du texte à vérifier |
-| 10 | Interactions, revue des limites et décision de diffusion | À compléter ; recette Windows et sauvegarde/restauration manuelle restent à faire |
+| 10 | Interactions, revue des limites et décision de diffusion | Interactions sélectionnées testées ; réserves documentaires, recette Windows et sauvegarde/restauration manuelle restent à faire |
 
 ## Corpus effectivement relu
 
@@ -113,6 +113,29 @@ La parité avec le moteur Python figé est contrôlée sans le modifier : les 37
 - Cas -9 : ouverture au 01.07.2021 au lieu du 01.05.2022, 36 points (réussite de l'examen et accès au grade 7).
 Toutes les autres lignes, conditions et données de ces deux fiches doivent également être identiques à la référence.
 
+## Phase 10 — interactions des règles
+
+Le lot suivant ne modifie **ni le moteur ni les données de référence**, uniquement les tests et l'inventaire. Le module `tests/legal/combinaisons.rs` compare le moteur à un calendrier attendu établi à partir de la spécification métier confirmée, aux grilles transcrites et à des assertions sur les événements. Les attentes ne sont pas obtenues par le moteur Python, par les CSV de transitions ni par les fonctions Rust de reclassement.
+
+| Contrôle | Couverture observée |
+|---|---:|
+| Scénarios combinés (34 sous-groupes × 3 naissances × 3 profils d'ancienneté × 5 profils de conditions) | 1 530 |
+| Événements de carrière et de computation contrôlés | 26 997 |
+| Dates de contrôle du supplément (événements et seuils) | 26 718 |
+| Changements de grade concomitants à un avancement en échelon | 648 |
+| Égalité des résultats des deux ordres, changement de grade d'abord | 648 |
+| Échelon concomitant sans effet au maximum de destination | 3 |
+| Reprise de la cadence après maximum | 1 695 |
+| Classement initial au maximum du grade | 510 |
+
+Les profils combinent ancienneté nulle, 46 mois discontinus et 272 mois, périodes contiguës au service automatique, réductions de 0, 6 ou 12 mois, dates de naissance au premier du mois, au 29 février ou en milieu de mois, réussite présumée, précoce ou tardive, échec et dates de formation tardives. Les assertions portent sur chaque échelon, état indiciaire, changement de grade, ordre concomitant, motif de fin, ainsi que le supplément net en fin de journée à chaque événement et échéance pertinente (55 ans, 20 ans employés, examen et conditions transport). Les profils ne sont pas tous juridiquement réalisables dans une carrière réelle : il s'agit d'essais de la projection sans limite d'âge de départ à la retraite. Les 1 530 combinaisons sont des cas de test, pas 1 530 interprétations de droit distinctes.
+
+Un cas manuel supplémentaire contrôle le supplément ouvert par la réussite tardive de l'examen : C1, naissance le 26.02.1969, entrée le 01.08.2008, réussite le 15.02.2025. Dispense à 50 ans, aucun supplément à 55 ans tant que l'examen n'est pas réussi. Le 01.03.2025, promotion G7bis/E9, 280 points, puis ouverture du supplément de **68 points** (348 − 280), sans rétroactivité.
+
+Limite : dans les scénarios combinés, les deux classements simultanés donnent toujours le même résultat final. Aucun parcours n'a exercé le choix effectif « échelon d'abord ». Le contrôle élémentaire des 542 classements demeure applicable, mais ne couvre pas à lui seul cette branche en situation de carrière. La réserve sur la simultanéité reste donc explicite dans l'inventaire.
+
+Résultat du lot : **16 tests indépendants réussis**, ainsi que les 374 comparaisons Python (374 carrières de base identiques, 372 fiches identiques et 2 écarts attendus Q11). Exécution sur les modules réels de calcul et de présentation Rust dans le projet de test réduit, sans compilation native Windows, ni recette de persistance ou d'export à ce stade. Aucune nouvelle question de calcul n'a été mise en évidence dans ces essais.
+
 ## Questions et réserves
 
 | ID | Question / constat | Suite |
@@ -137,4 +160,4 @@ Dans `rust-desktop` :
 cargo test --locked --test legal_audit -- --nocapture
 ```
 
-Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes, notamment 34 scénarios Q01 ajoutés à l'oracle Python (374 scénarios au total), construits à partir du moteur de référence sans modifier son ancien formulaire. Les faits vérifiés ici ne valent pas validation officielle des carrières. Le lot modifie la borne de saisie des périodes (Q01) et supprime la borne historique du supplément transport (Q11). Les décisions Q06 à Q10 confirment les comportements déjà présents ; le moteur de base et le format du coffre restent inchangés. Les tests de ce lot ont été exécutés sur les modules Rust réels de calcul, de présentation et de références dans un projet de test réduit, sans reconstruire Slint. La recette native Windows et les vérifications de sources Q02–Q04 restent à effectuer avant diffusion.
+Un contrôle automatique vérifie les effectifs de liens et la présence de chaque identifiant dans l’inventaire. En complément, exécuter les tests de bibliothèque et la parité Python existante, la recette Slint et les vérifications PDF. Les 218 cas de durée/réduction/classement couvrent les 34 sous-groupes sélectionnables. Les cas de bonification et de validation ajoutent des frontières distinctes, notamment 34 scénarios Q01 ajoutés à l'oracle Python (374 scénarios au total), construits à partir du moteur de référence sans modifier son ancien formulaire. Les faits vérifiés ici ne valent pas validation officielle des carrières. Le lot modifie la borne de saisie des périodes (Q01) et supprime la borne historique du supplément transport (Q11). Les décisions Q06 à Q10 confirment les comportements déjà présents ; le moteur de base et le format du coffre restent inchangés. Les tests de ce lot et des combinaisons ont été exécutés sur les modules Rust réels de calcul, de présentation et de références dans un projet de test réduit, sans reconstruire Slint. La recette native Windows et les vérifications de sources Q02–Q04 restent à effectuer avant diffusion.

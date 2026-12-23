@@ -1,5 +1,7 @@
 // Tests d'attentes indépendantes. Les résultats attendus ne sont jamais
 // produits par le moteur Python ou le moteur Rust.
+#[path = "legal/combinaisons.rs"]
+mod combinaisons;
 #[path = "legal/grilles.rs"]
 mod grilles;
 use carrieres_lu_rust::engine::{self, Career, Event, Input, PeriodInput, Ref};
